@@ -12,6 +12,7 @@ import {
   Gift,
   Link2,
   Linkedin,
+  Loader2,
   Mail,
   Send,
   ShieldAlert,
@@ -42,114 +43,34 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReferralTierPanel } from "@/components/referrals/ReferralTierPanel";
 import { REFERRAL_TIER_QUERY_KEY } from "@/hooks/useReferralTier";
+import { useReferralProgramme } from "@/hooks/useReferralProgramme";
 import { useWallet } from "@/context/WalletContext";
 import {
   type AttributedReferral,
-  type ReferralAccountStage,
-  type ReferralRewardState,
-  calculateReferralDashboardMetrics,
   generateInstitutionalReferralCsv,
-  processRewardReversal,
   validateReferralAttribution,
 } from "@/lib/referralAttribution";
 
 const REWARD_PER_REFERRAL = 25;
 const REWARD_CURRENCY = "XLM";
 
-const INITIAL_ATTRIBUTED_REFERRALS: AttributedReferral[] = [
-  {
-    id: "ref-101",
-    referralCode: "STELLAR-7K2Q9A",
-    referrerWallet: "G_CURRENT_USER_WALLET",
-    refereeWallet: "GDA4N3Z7257FAGI5L4U6OPQRV7W72A5U4W6L8F3X5Z2G8Q",
-    refereeName: "Amara Okafor",
-    stage: "retained",
-    rewardState: "paid",
-    investedAmount: 1500,
-    reward: REWARD_PER_REFERRAL,
-    attributedAt: "2026-08-12T10:00:00Z",
-    qualifiedAt: "2026-08-13T11:00:00Z",
-    fundedAt: "2026-08-14T12:00:00Z",
-    retainedAt: "2026-09-15T10:00:00Z",
-    privateEmail: "amara@example.com",
-    privateKycDocId: "KYC-DOC-98213",
-    privateIp: "192.168.1.101",
-  },
-  {
-    id: "ref-102",
-    referralCode: "STELLAR-7K2Q9A",
-    referrerWallet: "G_CURRENT_USER_WALLET",
-    refereeWallet: "GBV47289XNDS8372648719284729183748291029384729",
-    refereeName: "Jonas Weber",
-    stage: "qualified",
-    rewardState: "pending",
-    investedAmount: 0,
-    reward: 0,
-    attributedAt: "2026-09-02T14:30:00Z",
-    qualifiedAt: "2026-09-03T16:00:00Z",
-    privateEmail: "jonas@example.com",
-    privateKycDocId: "KYC-DOC-11244",
-    privateIp: "192.168.1.102",
-  },
-  {
-    id: "ref-103",
-    referralCode: "STELLAR-7K2Q9A",
-    referrerWallet: "G_CURRENT_USER_WALLET",
-    refereeWallet: "GCF982736451029384756102938475610293847561029",
-    refereeName: "Priya Nair",
-    stage: "funded",
-    rewardState: "pending",
-    investedAmount: 1200,
-    reward: REWARD_PER_REFERRAL,
-    attributedAt: "2026-09-18T09:15:00Z",
-    qualifiedAt: "2026-09-18T10:00:00Z",
-    fundedAt: "2026-09-19T14:00:00Z",
-    privateEmail: "priya@example.com",
-    privateKycDocId: "KYC-DOC-44781",
-    privateIp: "192.168.1.103",
-  },
-  {
-    id: "ref-104",
-    referralCode: "STELLAR-7K2Q9A",
-    referrerWallet: "G_CURRENT_USER_WALLET",
-    refereeWallet: "GDF827361928475610293847561029384756102938475",
-    refereeName: "Diego Santos",
-    stage: "pending",
-    rewardState: "pending",
-    investedAmount: 0,
-    reward: 0,
-    attributedAt: "2026-09-25T11:45:00Z",
-    privateEmail: "diego@example.com",
-    privateKycDocId: "KYC-DOC-55102",
-    privateIp: "192.168.1.104",
-  },
-  {
-    id: "ref-105",
-    referralCode: "STELLAR-7K2Q9A",
-    referrerWallet: "G_CURRENT_USER_WALLET",
-    refereeWallet: "GEX998877665544332211009988776655443322110099",
-    refereeName: "Syndicate Bot Alpha",
-    stage: "qualified",
-    rewardState: "reversed",
-    investedAmount: 500,
-    reward: REWARD_PER_REFERRAL,
-    attributedAt: "2026-09-28T08:00:00Z",
-    qualifiedAt: "2026-09-28T08:30:00Z",
-    reversedAt: "2026-09-30T10:00:00Z",
-    reversalReason: "Compliance reversal: duplicate wallet cluster detected.",
-    privateEmail: "bot@example.com",
-    privateKycDocId: "KYC-DOC-99999",
-    privateIp: "10.0.0.1",
-  },
-];
-
 export function ReferralProgramme() {
   const { address } = useWallet();
-  const currentWallet = address || "G_CURRENT_USER_WALLET";
+  const currentWallet = address || null;
 
-  const [referralCode, setReferralCode] = useState("STELLAR-7K2Q9A");
+  const {
+    referralCode,
+    referrals,
+    metrics,
+    isLoading,
+    error,
+    isRegenerating,
+    regenerateCode,
+    addReferral,
+    reverseReward,
+  } = useReferralProgramme(currentWallet);
+
   const [copied, setCopied] = useState(false);
-  const [referrals, setReferrals] = useState<AttributedReferral[]>(INITIAL_ATTRIBUTED_REFERRALS);
   const [filterTab, setFilterTab] = useState<string>("all");
 
   // Attribution test/creation inputs
@@ -166,11 +87,6 @@ export function ReferralProgramme() {
         : "https://stellarsettle.app";
     return `${base}/signup?ref=${referralCode}`;
   }, [referralCode]);
-
-  const metrics = useMemo(
-    () => calculateReferralDashboardMetrics(referrals),
-    [referrals],
-  );
 
   // Invalidate referral tier when paid rewards change
   const previousPaid = useRef(metrics.paidRewardsTotal);
@@ -202,6 +118,18 @@ export function ReferralProgramme() {
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleRegenerateCode = async () => {
+    const confirmed = window.confirm(
+      "Generating a new referral code invalidates the current code. Existing links with the old code will stop working. Continue?"
+    );
+    if (!confirmed) return;
+    try {
+      await regenerateCode();
+    } catch {
+      // error surfaced via hook state
+    }
+  };
+
   const handleExportCsv = () => {
     const csvContent = generateInstitutionalReferralCsv(referrals);
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -220,7 +148,7 @@ export function ReferralProgramme() {
     setAttributionSuccess(null);
 
     const validation = validateReferralAttribution(
-      currentWallet,
+      currentWallet ?? "",
       newRefereeWallet,
       referrals,
     );
@@ -233,7 +161,7 @@ export function ReferralProgramme() {
     const newReferral: AttributedReferral = {
       id: `ref-${Date.now()}`,
       referralCode,
-      referrerWallet: currentWallet,
+      referrerWallet: currentWallet ?? "",
       refereeWallet: newRefereeWallet.trim(),
       refereeName: `Investor ${newRefereeWallet.slice(0, 6)}...`,
       stage: "qualified",
@@ -242,20 +170,15 @@ export function ReferralProgramme() {
       reward: 0,
       attributedAt: new Date().toISOString(),
       qualifiedAt: new Date().toISOString(),
-      privateEmail: "confidential@example.com",
-      privateKycDocId: "KYC-PRIVATE-001",
-      privateIp: "127.0.0.1",
     };
 
-    setReferrals((prev) => [newReferral, ...prev]);
+    addReferral(newReferral);
     setNewRefereeWallet("");
     setAttributionSuccess("Referral successfully attributed and validated.");
   };
 
   const handleReverseReward = (id: string, reason: string) => {
-    setReferrals((prev) =>
-      prev.map((r) => (r.id === id ? processRewardReversal(r, reason) : r)),
-    );
+    reverseReward(id, reason);
   };
 
   const filteredReferrals = useMemo(() => {
@@ -315,6 +238,27 @@ export function ReferralProgramme() {
           <Download className="h-4 w-4" /> Export Institutional CSV
         </Button>
       </div>
+
+      {isLoading && (
+        <div
+          className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground"
+          data-testid="referral-loading-state"
+        >
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading referral code and attributed accounts…
+        </div>
+      )}
+
+      {error && (
+        <div
+          className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          data-testid="referral-error-state"
+          role="alert"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {/* Account Stages Breakdown */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="referral-account-stages">
@@ -449,16 +393,24 @@ export function ReferralProgramme() {
             </div>
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <p id="referral-code-hint">
-                Your unique referral code: <span className="font-mono font-medium text-foreground" data-testid="referral-code-display">{referralCode}</span>
+                Your unique referral code: <span className="font-mono font-medium text-foreground" data-testid="referral-code-display">{referralCode || "—"}</span>
               </p>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setReferralCode(`STELLAR-${Math.random().toString(36).substring(2, 8).toUpperCase()}`)}
+                onClick={handleRegenerateCode}
+                disabled={isRegenerating || !referralCode}
                 className="text-xs h-7 text-primary"
                 data-testid="regenerate-code-btn"
               >
-                Generate New Code
+                {isRegenerating ? (
+                  <>
+                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  "Generate New Code"
+                )}
               </Button>
             </div>
           </div>
@@ -624,6 +576,16 @@ export function ReferralProgramme() {
               ))}
             </TableBody>
           </Table>
+          {!isLoading && filteredReferrals.length === 0 && (
+            <div
+              className="py-8 text-center text-sm text-muted-foreground"
+              data-testid="referral-empty-state"
+            >
+              {referrals.length === 0
+                ? "No attributed referrals yet. Share your code to start earning rewards."
+                : "No referrals match this filter."}
+            </div>
+          )}
         </CardContent>
       </Card>
 
