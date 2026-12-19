@@ -12,6 +12,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { DefaultResolutionView } from "@/components/invoices/DefaultResolutionView";
 import { InvoiceFinancials } from "@/components/invoices/InvoiceFinancials";
+import { CollateralHealthCard } from "@/components/invoices/CollateralHealthCard";
+import { InsuranceCoveragePanel } from "@/components/invoices/InsuranceCoveragePanel";
 import { InvoiceTermsPanel } from "@/components/invoices/InvoiceTermsPanel";
 import { InvoiceMaturitySection } from "@/components/invoices/InvoiceMaturitySection";
 import { InvoiceMetaTags } from "@/components/invoices/InvoiceMetaTags";
@@ -298,6 +300,11 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
         maturityDate={invoice.due_date}
         minInvestment={minInvestment}
       />
+
+      {(invoice.status === "funded" || invoice.status === "settled") && (
+        <CollateralHealthCard invoiceId={invoice.id} />
+      )}
+      <InsuranceCoveragePanel invoiceId={invoice.id} />
 
       <RecoursePanel invoiceId={invoice.id} investorPosition={investorClaim} />
 
