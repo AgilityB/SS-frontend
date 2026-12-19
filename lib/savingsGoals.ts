@@ -46,6 +46,8 @@ export interface GoalAllocation {
   status: AllocationStatus;
   /** ISO timestamp the commitment was confirmed, or null while pending. */
   confirmedAt: string | null;
+  /** Last change timestamp; drives account sync conflict resolution (#830). */
+  updatedAt?: string;
 }
 
 export interface GoalProgress {
