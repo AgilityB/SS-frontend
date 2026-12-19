@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 
 import {
   DEFAULT_PREFERENCES,
@@ -6,7 +6,10 @@ import {
   applyPreferences,
   parsePreferences,
   preferencesToAttributes,
+  readPreferences,
+  writePreferences,
 } from "../preferences";
+import { STORAGE_KEYS } from "../storage";
 
 describe("display preferences", () => {
   it("falls back to defaults for missing, malformed or wrong-typed storage", () => {
@@ -43,6 +46,21 @@ describe("display preferences", () => {
 
   it("uses a single compact storage key", () => {
     expect(PREFERENCES_STORAGE_KEY).toBe("ss-preferences");
+  });
+
+  it("migrates preferences stored under the legacy key", () => {
+    window.localStorage.clear();
+    const saved = { density: "compact", textSize: "115", palette: "high-contrast" };
+    window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(saved));
+
+    expect(readPreferences()).toEqual(saved);
+    expect(window.localStorage.getItem(STORAGE_KEYS.preferences)).toBe(JSON.stringify(saved));
+  });
+
+  it("round-trips preferences through the storage wrapper", () => {
+    window.localStorage.clear();
+    writePreferences({ density: "spacious", textSize: "90", palette: "default" });
+    expect(readPreferences()).toEqual({ density: "spacious", textSize: "90", palette: "default" });
   });
 
   it("writes attributes and root font size to the document element", () => {

@@ -6,6 +6,14 @@
  * font-size so CSS variables can drive every consumer without a re-render.
  */
 
+import { z } from "zod";
+import {
+  getStorageItem,
+  migrateLegacyKey,
+  setStorageItem,
+  STORAGE_KEYS,
+} from "./storage";
+
 export type Density = "comfortable" | "compact" | "spacious";
 export type TextSize = "90" | "100" | "115" | "130";
 export type Palette = "default" | "high-contrast" | "color-blind";
@@ -16,6 +24,7 @@ export interface Preferences {
   palette: Palette;
 }
 
+/** Legacy key kept so existing stored values survive migration to STORAGE_KEYS. */
 export const PREFERENCES_STORAGE_KEY = "ss-preferences";
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -28,14 +37,14 @@ export const DENSITIES: readonly Density[] = ["comfortable", "compact", "spaciou
 export const TEXT_SIZES: readonly TextSize[] = ["90", "100", "115", "130"];
 export const PALETTES: readonly Palette[] = ["default", "high-contrast", "color-blind"];
 
+export const preferencesSchema: z.ZodType<Preferences> = z.object({
+  density: z.enum(["comfortable", "compact", "spacious"]),
+  textSize: z.enum(["90", "100", "115", "130"]),
+  palette: z.enum(["default", "high-contrast", "color-blind"]),
+});
+
 export function isPreferences(value: unknown): value is Preferences {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    DENSITIES.includes(candidate.density as Density) &&
-    TEXT_SIZES.includes(candidate.textSize as TextSize) &&
-    PALETTES.includes(candidate.palette as Palette)
-  );
+  return preferencesSchema.safeParse(value).success;
 }
 
 /** Parses a stored string, falling back to defaults for missing/invalid data. */
@@ -63,21 +72,12 @@ export function parsePreferences(raw: string | null | undefined): Preferences {
 }
 
 export function readPreferences(): Preferences {
-  if (typeof window === "undefined" || !window.localStorage) return DEFAULT_PREFERENCES;
-  try {
-    return parsePreferences(window.localStorage.getItem(PREFERENCES_STORAGE_KEY));
-  } catch {
-    return DEFAULT_PREFERENCES;
-  }
+  migrateLegacyKey(PREFERENCES_STORAGE_KEY, STORAGE_KEYS.preferences, preferencesSchema);
+  return getStorageItem(STORAGE_KEYS.preferences, preferencesSchema, DEFAULT_PREFERENCES);
 }
 
 export function writePreferences(preferences: Preferences): void {
-  if (typeof window === "undefined" || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
-  } catch {
-    // Private browsing can deny writes; preferences still apply for this session.
-  }
+  setStorageItem(STORAGE_KEYS.preferences, preferences);
 }
 
 /** Attributes applied to <html>; shared by the runtime hook and pre-paint script. */
