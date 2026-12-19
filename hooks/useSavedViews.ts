@@ -96,18 +96,19 @@ async function syncViews(): Promise<SavedViewsState> {
     }
 
     const deletedIds = readDeletedIds();
-    if (deletedIds.length > 0) {
-      for (const id of deletedIds) {
-        try {
-          await deleteSavedView(id);
-        } catch {
-          // Kept for the next sync.
-        }
+    const stillDeleted: string[] = [];
+    for (const id of deletedIds) {
+      try {
+        await deleteSavedView(id);
+      } catch {
+        stillDeleted.push(id);
       }
-      writeDeletedIds([]);
     }
+    writeDeletedIds(stillDeleted);
 
-    const merged = mergeByUpdatedAt(remote, readLocalViews());
+    const merged = mergeByUpdatedAt(remote, readLocalViews()).filter(
+      (view) => !deletedIds.includes(view.id),
+    );
     writeLocalViews(merged);
     return { views: merged, syncError: null };
   } catch {

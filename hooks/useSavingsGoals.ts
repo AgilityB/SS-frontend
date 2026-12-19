@@ -34,6 +34,8 @@ import { mergeByUpdatedAt, pendingPushes } from "@/lib/accountSync";
 
 const GOALS_STORAGE_KEY = "ss_savings_goals";
 const ALLOCATIONS_STORAGE_KEY = "ss_savings_goal_allocations";
+const GOALS_DELETED_KEY = "ss_savings_goals_deleted";
+const ALLOCATIONS_DELETED_KEY = "ss_savings_goal_allocations_deleted";
 
 export interface SavingsGoalsState {
   goals: SavingsGoal[];
@@ -71,6 +73,23 @@ function writeState(state: SavingsGoalsState): void {
     );
   } catch {
     // localStorage unavailable (private mode, quota); state stays in memory.
+  }
+}
+
+function readDeleted(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDeleted(key: string, ids: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids));
+  } catch {
+    // Best effort.
   }
 }
 
@@ -113,11 +132,36 @@ async function syncState(): Promise<{ state: SavingsGoalsState; syncError: strin
       }
     }
 
+    const deletedGoals = readDeleted(GOALS_DELETED_KEY);
+    const stillDeletedGoals: string[] = [];
+    for (const id of deletedGoals) {
+      try {
+        await deleteSavingsGoal(id);
+      } catch {
+        stillDeletedGoals.push(id);
+      }
+    }
+    const deletedAllocations = readDeleted(ALLOCATIONS_DELETED_KEY);
+    const stillDeletedAllocations: string[] = [];
+    for (const id of deletedAllocations) {
+      try {
+        await deleteGoalAllocation(id);
+      } catch {
+        stillDeletedAllocations.push(id);
+      }
+    }
+
     const state: SavingsGoalsState = {
-      goals: mergeByUpdatedAt(remoteGoals, local.goals),
-      allocations: mergeByUpdatedAt(remoteAllocations, local.allocations),
+      goals: mergeByUpdatedAt(remoteGoals, local.goals).filter(
+        (goal) => !deletedGoals.includes(goal.id),
+      ),
+      allocations: mergeByUpdatedAt(remoteAllocations, local.allocations).filter(
+        (allocation) => !deletedAllocations.includes(allocation.id),
+      ),
     };
     writeState(state);
+    writeDeleted(GOALS_DELETED_KEY, stillDeletedGoals);
+    writeDeleted(ALLOCATIONS_DELETED_KEY, stillDeletedAllocations);
     return { state, syncError: null };
   } catch {
     return {
@@ -223,6 +267,9 @@ export function useSavingsGoals() {
 
   const remove = useCallback(
     (id: string) => {
+      const allocationsForGoal = current.current.allocations.filter(
+        (a) => a.goalId === id,
+      );
       const next: SavingsGoalsState = {
         goals: removeGoalFromList(current.current.goals, id),
         allocations: current.current.allocations.filter(
@@ -230,10 +277,18 @@ export function useSavingsGoals() {
         ),
       };
       commit(next);
+      writeDeleted(GOALS_DELETED_KEY, [...readDeleted(GOALS_DELETED_KEY), id]);
+      writeDeleted(
+        ALLOCATIONS_DELETED_KEY,
+        [
+          ...readDeleted(ALLOCATIONS_DELETED_KEY),
+          ...allocationsForGoal.map((a) => a.id),
+        ],
+      );
       void deleteSavingsGoal(id).catch(() =>
         setSyncError("Could not sync savings goals. Your changes are cached and will sync later."),
       );
-      for (const allocation of current.current.allocations.filter((a) => a.goalId === id)) {
+      for (const allocation of allocationsForGoal) {
         void deleteGoalAllocation(allocation.id).catch(() => undefined);
       }
       toast.success("Savings goal deleted.");
