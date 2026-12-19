@@ -1,13 +1,13 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   QUESTIONS,
   canInvestInGrade,
   computeSuitabilityTier,
+  isAssessmentExpired,
   isComplete,
-  loadSuitabilityTier,
-  saveSuitabilityTier,
   scoreAnswers,
   type Answers,
+  type SuitabilityAssessment,
   type SuitabilityTier,
 } from "../suitability";
 
@@ -72,21 +72,33 @@ describe("canInvestInGrade", () => {
     expect(canInvestInGrade(null, "B")).toBe(true);
     expect(canInvestInGrade(null, "C")).toBe(false);
   });
+
+  it("blocks every investment when the assessment has expired", () => {
+    expect(canInvestInGrade("aggressive", "A", true)).toBe(false);
+    expect(canInvestInGrade("aggressive", undefined, true)).toBe(false);
+    expect(canInvestInGrade("aggressive", "A", false)).toBe(true);
+  });
 });
 
-describe("suitability persistence", () => {
-  beforeEach(() => localStorage.clear());
+describe("assessment expiry (#828)", () => {
+  const assessment: SuitabilityAssessment = {
+    tier: "moderate",
+    score: 4,
+    assessedAt: "2026-01-01T00:00:00Z",
+    expiresAt: "2026-07-01T00:00:00Z",
+  };
 
-  it("round-trips and overwrites on retake", () => {
-    expect(loadSuitabilityTier()).toBeNull();
-    saveSuitabilityTier("moderate");
-    expect(loadSuitabilityTier()).toBe("moderate");
-    saveSuitabilityTier("aggressive");
-    expect(loadSuitabilityTier()).toBe("aggressive");
+  it("is not expired before the expiry timestamp", () => {
+    expect(isAssessmentExpired(assessment, Date.parse("2026-06-30T23:59:59Z"))).toBe(false);
   });
 
-  it("ignores corrupt stored values", () => {
-    localStorage.setItem("ss-suitability-tier", "yolo");
-    expect(loadSuitabilityTier()).toBeNull();
+  it("is expired once the expiry timestamp has passed", () => {
+    expect(isAssessmentExpired(assessment, Date.parse("2026-07-01T00:00:01Z"))).toBe(true);
+    expect(isAssessmentExpired(assessment, Date.parse("2027-01-01T00:00:00Z"))).toBe(true);
+  });
+
+  it("treats a missing assessment as not expired", () => {
+    expect(isAssessmentExpired(null)).toBe(false);
+    expect(isAssessmentExpired(undefined)).toBe(false);
   });
 });

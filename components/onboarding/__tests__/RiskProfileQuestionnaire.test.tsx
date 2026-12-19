@@ -33,6 +33,11 @@ describe("RiskProfileQuestionnaire", () => {
 
     expect(screen.getByTestId("computed-tier")).toHaveTextContent("Aggressive");
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
-    expect(onComplete).toHaveBeenCalledWith("aggressive");
+    expect(onComplete).toHaveBeenCalledWith({
+      experience: "extensive",
+      tolerance: "buy",
+      income: "over15",
+      horizon: "long",
+    });
   });
 });
