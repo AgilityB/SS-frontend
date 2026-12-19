@@ -1,17 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import {
+  fetchAcceptedAgreements,
+  submitAgreementAcceptance,
+  type AcceptedAgreementRecord,
+} from "@/lib/api/agreements";
 
 export const CURRENT_TERMS_VERSION = "2.1.0";
-export const STORAGE_KEY_AGREEMENTS = "ss_accepted_agreements";
 
-export interface AcceptedAgreementRecord {
-  version: string;
-  acceptedAt: string; // ISO date string
-  termsTitle: string;
-  confirmationId: string;
-  downloadUrl?: string;
-}
+export type { AcceptedAgreementRecord };
 
 export interface TermsContent {
   version: string;
@@ -61,19 +59,13 @@ CURRENT_TERMS_CONTENT.fullText = CURRENT_TERMS_CONTENT.sections
 export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
   const [acceptedAgreements, setAcceptedAgreements] = useState<AcceptedAgreementRecord[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isAccepting, setIsAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
 
-  const loadAgreements = useCallback(() => {
-    if (typeof window === "undefined") return;
+  const loadAgreements = useCallback(async () => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY_AGREEMENTS);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setAcceptedAgreements(parsed);
-        }
-      } else {
-        setAcceptedAgreements([]);
-      }
+      const records = await fetchAcceptedAgreements();
+      setAcceptedAgreements(records);
     } catch {
       setAcceptedAgreements([]);
     } finally {
@@ -82,7 +74,7 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
   }, []);
 
   useEffect(() => {
-    loadAgreements();
+    void loadAgreements();
   }, [loadAgreements]);
 
   const acceptedCurrent = acceptedAgreements.find((a) => a.version === activeVersion);
@@ -90,33 +82,48 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
   const latestAcceptedVersion = acceptedAgreements.length > 0 ? acceptedAgreements[0].version : null;
 
   const acceptAgreement = useCallback(
-    (versionToAccept: string = activeVersion): AcceptedAgreementRecord => {
-      const now = new Date().toISOString();
-      const confirmationId = `AGR-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-
-      const newRecord: AcceptedAgreementRecord = {
-        version: versionToAccept,
-        acceptedAt: now,
-        termsTitle: CURRENT_TERMS_CONTENT.title,
-        confirmationId,
-      };
-
-      setAcceptedAgreements((prev) => {
-        const filtered = prev.filter((item) => item.version !== versionToAccept);
-        const updated = [newRecord, ...filtered];
-        if (typeof window !== "undefined") {
-          localStorage.setItem(STORAGE_KEY_AGREEMENTS, JSON.stringify(updated));
-        }
-        return updated;
-      });
-
-      return newRecord;
+    async (versionToAccept: string = activeVersion): Promise<AcceptedAgreementRecord> => {
+      setIsAccepting(true);
+      setAcceptError(null);
+      try {
+        const record = await submitAgreementAcceptance({
+          version: versionToAccept,
+          acceptedAt: new Date().toISOString(),
+          termsTitle: CURRENT_TERMS_CONTENT.title,
+        });
+        setAcceptedAgreements((prev) => {
+          const filtered = prev.filter((item) => item.version !== record.version);
+          return [record, ...filtered];
+        });
+        return record;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to record acceptance";
+        setAcceptError(message);
+        throw err instanceof Error ? err : new Error(message);
+      } finally {
+        setIsAccepting(false);
+      }
     },
     [activeVersion]
   );
 
   const downloadAgreement = useCallback((record: AcceptedAgreementRecord | string) => {
+    const resolved =
+      typeof record === "string"
+        ? acceptedAgreements.find((a) => a.version === record)
+        : record;
     const version = typeof record === "string" ? record : record.version;
+
+    if (resolved?.downloadUrl) {
+      const link = document.createElement("a");
+      link.href = resolved.downloadUrl;
+      link.download = `StellarState-Terms-v${version}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
     const content = `STELLARSTATE INVESTOR PARTICIPATION AGREEMENT\nVersion: ${version}\nDownloaded: ${new Date().toISOString()}\n\n` +
       CURRENT_TERMS_CONTENT.fullText;
 
@@ -129,7 +136,7 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  }, []);
+  }, [acceptedAgreements]);
 
   const isInvestingBlocked = !hasAcceptedCurrentVersion;
   const investingBlockReason = !hasAcceptedCurrentVersion
@@ -138,6 +145,8 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
 
   return {
     isLoaded,
+    isAccepting,
+    acceptError,
     currentVersion: activeVersion,
     currentTerms: CURRENT_TERMS_CONTENT,
     acceptedAgreements,

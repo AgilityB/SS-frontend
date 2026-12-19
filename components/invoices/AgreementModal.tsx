@@ -43,14 +43,18 @@ export function AgreementReviewContent({
     }
   };
 
-  const handleAccept = () => {
+  const handleAccept = async () => {
     if (!scrolledToEnd && !agreedCheckbox) {
       setError("Please scroll to the bottom of the agreement and check the confirmation.");
       return;
     }
     setError(null);
-    acceptAgreement(version);
-    onAccepted?.();
+    try {
+      await acceptAgreement(version);
+      onAccepted?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to record acceptance");
+    }
   };
 
   return (
