@@ -194,7 +194,10 @@ export function useSaveView() {
         return created;
       }
     },
-    (created, current) => [...current, created],
+    (created, current) => {
+      toast.success(`View "${created.name}" saved.`);
+      return [...current, created];
+    },
   );
 }
 
@@ -214,7 +217,10 @@ export function useRenameView() {
         return updated;
       }
     },
-    (updated, current) => current.map((v) => (v.id === updated.id ? updated : v)),
+    (updated, current) => {
+      toast.success(`View renamed to "${updated.name}".`);
+      return current.map((v) => (v.id === updated.id ? updated : v));
+    },
   );
 }
 
@@ -228,7 +234,10 @@ export function useDeleteView() {
       }
       return id;
     },
-    (id, current) => current.filter((view) => view.id !== id),
+    (id, current) => {
+      toast.success("View deleted.");
+      return current.filter((view) => view.id !== id);
+    },
   );
 }
 
