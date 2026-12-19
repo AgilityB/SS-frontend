@@ -1,21 +1,29 @@
 "use client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  deleteSavedView,
+  fetchSavedViews,
+  patchSavedView,
+  pushSavedView,
+  type SavedView,
+} from "@/lib/api/savedViews";
+import {
+  mergeByUpdatedAt,
+  pendingPushes,
+  toTimestamp,
+} from "@/lib/accountSync";
 
 export const MAX_VIEWS = 20;
 const LS_KEY = "tipz_saved_views";
+const DELETED_KEY = "tipz_saved_views_deleted";
 const VIEWS_QUERY_KEY = ["saved-views"] as const;
 
-export interface SavedView {
-  id: string;
-  name: string;
-  /** Encoded filter state as a URLSearchParams string */
-  params: string;
-  createdAt: string;
-}
+export type { SavedView };
 
 // ---------------------------------------------------------------------------
-// Local-storage helpers
+// Local cache (offline mirror, never the source of truth)
 // ---------------------------------------------------------------------------
 
 function readLocalViews(): SavedView[] {
@@ -29,26 +37,86 @@ function readLocalViews(): SavedView[] {
 }
 
 function writeLocalViews(views: SavedView[]): void {
-  localStorage.setItem(LS_KEY, JSON.stringify(views));
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(views));
+  } catch {
+    // Cache unavailable; the account copy still stands.
+  }
+}
+
+function readDeletedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDeletedIds(ids: string[]): void {
+  try {
+    localStorage.setItem(DELETED_KEY, JSON.stringify(ids));
+  } catch {
+    // Best effort.
+  }
+}
+
+function touch(view: Omit<SavedView, "createdAt" | "updatedAt"> & Partial<SavedView>): SavedView {
+  const now = new Date().toISOString();
+  return {
+    id: view.id,
+    name: view.name,
+    params: view.params,
+    createdAt: view.createdAt ?? now,
+    updatedAt: now,
+  };
 }
 
 // ---------------------------------------------------------------------------
-// API helpers (fall back to localStorage on 4xx)
+// Sync: account endpoints win, browser storage is only an offline cache
 // ---------------------------------------------------------------------------
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
+export interface SavedViewsState {
+  views: SavedView[];
+  syncError: string | null;
+}
 
-async function apiFetch<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<{ data: T; ok: true } | { ok: false; status: number }> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
-  if (!res.ok) return { ok: false, status: res.status };
-  const data: T = res.status === 204 ? (null as unknown as T) : await res.json();
-  return { ok: true, data };
+async function syncViews(): Promise<SavedViewsState> {
+  const local = readLocalViews();
+  try {
+    const remote = await fetchSavedViews();
+    const remoteIds = new Set(remote.map((view) => view.id));
+
+    for (const entry of pendingPushes(remote, local)) {
+      try {
+        await (remoteIds.has(entry.id) ? patchSavedView(entry) : pushSavedView(entry));
+      } catch {
+        // Left in the cache; the next sync retries it.
+      }
+    }
+
+    const deletedIds = readDeletedIds();
+    const stillDeleted: string[] = [];
+    for (const id of deletedIds) {
+      try {
+        await deleteSavedView(id);
+      } catch {
+        stillDeleted.push(id);
+      }
+    }
+    writeDeletedIds(stillDeleted);
+
+    const merged = mergeByUpdatedAt(remote, readLocalViews()).filter(
+      (view) => !deletedIds.includes(view.id),
+    );
+    writeLocalViews(merged);
+    return { views: merged, syncError: null };
+  } catch {
+    return {
+      views: local,
+      syncError: "Could not sync saved views. Your changes are cached and will sync later.",
+    };
+  }
 }
 
 export function encodeFilters(filters: Record<string, string>): string {
@@ -64,126 +132,120 @@ export function decodeFilters(params: string): Record<string, string> {
 // ---------------------------------------------------------------------------
 
 export function useSavedViews() {
-  return useQuery<SavedView[]>({
+  const query = useQuery<SavedViewsState>({
     queryKey: VIEWS_QUERY_KEY,
-    queryFn: async () => {
-      const result = await apiFetch<SavedView[]>("/views");
-      if (result.ok) return result.data;
-      // 4xx → fall back to localStorage
-      return readLocalViews();
-    },
+    queryFn: syncViews,
     staleTime: 60_000,
   });
+  return {
+    views: query.data?.views ?? [],
+    syncError: query.data?.syncError ?? null,
+    isLoading: query.isLoading,
+    updatedAt: query.data?.views.map((v) => v.updatedAt).join(",") ?? "",
+  };
 }
 
 // ---------------------------------------------------------------------------
-// Mutation: save a new view
+// Mutations: write through to the account, keep the cache in step
 // ---------------------------------------------------------------------------
 
-interface SaveViewVars {
-  name: string;
-  params: string;
+function useViewsMutation<TVars, TResult>(
+  run: (vars: TVars, current: SavedView[]) => Promise<TResult>,
+  apply: (result: TResult, current: SavedView[]) => SavedView[],
+) {
+  const queryClient = useQueryClient();
+
+  return async (vars: TVars): Promise<TResult> => {
+    const state = queryClient.getQueryData<SavedViewsState>(VIEWS_QUERY_KEY);
+    const current = state?.views ?? readLocalViews();
+    try {
+      const result = await run(vars, current);
+      const next = apply(result, current);
+      writeLocalViews(next);
+      queryClient.setQueryData<SavedViewsState>(VIEWS_QUERY_KEY, {
+        views: next,
+        syncError: null,
+      });
+      return result;
+    } catch (error) {
+      // Keep the optimistic cache entry so offline changes sync later.
+      writeLocalViews(current);
+      queryClient.setQueryData<SavedViewsState>(VIEWS_QUERY_KEY, {
+        views: current,
+        syncError:
+          error instanceof Error ? error.message : "Could not sync saved views.",
+      });
+      throw error;
+    }
+  };
 }
 
 export function useSaveView() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ name, params }: SaveViewVars) => {
-      const current = queryClient.getQueryData<SavedView[]>(VIEWS_QUERY_KEY) ?? [];
+  return useViewsMutation<{ name: string; params: string }, SavedView>(
+    async ({ name, params }, current) => {
       if (current.length >= MAX_VIEWS) {
         throw new Error(`You have reached the maximum of ${MAX_VIEWS} saved views.`);
       }
-      const newView: SavedView = {
-        id: crypto.randomUUID(),
-        name,
-        params,
-        createdAt: new Date().toISOString(),
-      };
-      const result = await apiFetch<SavedView>("/views", {
-        method: "POST",
-        body: JSON.stringify({ name, params }),
-      });
-      if (!result.ok) {
-        // Fallback: save locally
-        const updated = [...current, newView];
-        writeLocalViews(updated);
-        return newView;
+      const created = touch({ id: crypto.randomUUID(), name, params });
+      try {
+        return await pushSavedView(created);
+      } catch {
+        // Offline: the cached copy is picked up by the next sync.
+        return created;
       }
-      return result.data;
     },
-    onSuccess: (newView) => {
-      queryClient.setQueryData<SavedView[]>(VIEWS_QUERY_KEY, (old = []) => [
-        ...old,
-        newView,
-      ]);
-      toast.success(`View "${newView.name}" saved.`);
+    (created, current) => {
+      toast.success(`View "${created.name}" saved.`);
+      return [...current, created];
     },
-    onError: (err: Error) => {
-      toast.error(err.message ?? "Could not save view.");
-    },
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Mutation: rename a view
-// ---------------------------------------------------------------------------
-
-interface RenameViewVars {
-  id: string;
-  name: string;
+  );
 }
 
 export function useRenameView() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, name }: RenameViewVars) => {
-      const result = await apiFetch<SavedView>(`/views/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ name }),
+  return useViewsMutation<{ id: string; name: string }, SavedView>(
+    async ({ id, name }, current) => {
+      const existing = current.find((view) => view.id === id);
+      const updated = touch({
+        id,
+        name,
+        params: existing?.params ?? "",
+        createdAt: existing?.createdAt,
       });
-      if (!result.ok) {
-        // Fallback: update locally
-        const current = readLocalViews();
-        writeLocalViews(current.map((v) => (v.id === id ? { ...v, name } : v)));
-        return { id, name } as SavedView;
+      try {
+        return await patchSavedView(updated);
+      } catch {
+        return updated;
       }
-      return result.data;
     },
-    onSuccess: ({ id, name }) => {
-      queryClient.setQueryData<SavedView[]>(VIEWS_QUERY_KEY, (old = []) =>
-        old.map((v) => (v.id === id ? { ...v, name } : v)),
-      );
-      toast.success(`View renamed to "${name}".`);
+    (updated, current) => {
+      toast.success(`View renamed to "${updated.name}".`);
+      return current.map((v) => (v.id === updated.id ? updated : v));
     },
-    onError: () => {
-      toast.error("Could not rename view.");
-    },
-  });
+  );
 }
 
-// ---------------------------------------------------------------------------
-// Mutation: delete a view
-// ---------------------------------------------------------------------------
-
 export function useDeleteView() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const result = await apiFetch(`/views/${id}`, { method: "DELETE" });
-      if (!result.ok) {
-        const current = readLocalViews();
-        writeLocalViews(current.filter((v) => v.id !== id));
+  return useViewsMutation<string, string>(
+    async (id) => {
+      try {
+        await deleteSavedView(id);
+      } catch {
+        writeDeletedIds([...readDeletedIds().filter((x) => x !== id), id]);
       }
       return id;
     },
-    onSuccess: (id) => {
-      queryClient.setQueryData<SavedView[]>(VIEWS_QUERY_KEY, (old = []) =>
-        old.filter((v) => v.id !== id),
-      );
+    (id, current) => {
       toast.success("View deleted.");
+      return current.filter((view) => view.id !== id);
     },
-    onError: () => {
-      toast.error("Could not delete view.");
-    },
-  });
+  );
+}
+
+/** Marks a view as changed locally so conflict resolution keeps the newest edit. */
+export function stampView(view: SavedView): SavedView {
+  return { ...view, updatedAt: new Date().toISOString() };
+}
+
+export function isViewNewer(a: SavedView, b: SavedView): boolean {
+  return toTimestamp(a.updatedAt) > toTimestamp(b.updatedAt);
 }

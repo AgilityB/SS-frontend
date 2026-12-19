@@ -37,13 +37,14 @@ function filtersEqual(a: Record<string, string>, b: Record<string, string>): boo
 }
 
 export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps) {
-  const { data: views = [] } = useSavedViews();
+  const { views, syncError } = useSavedViews();
   const saveView = useSaveView();
   const renameView = useRenameView();
   const deleteView = useDeleteView();
 
   const [newName, setNewName] = useState("");
   const [savingOpen, setSavingOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [appliedViewId, setAppliedViewId] = useState<string | null>(null);
@@ -67,21 +68,22 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
     if (views.some((v) => v.name.toLowerCase() === trimmed.toLowerCase())) {
       return; // duplicate name — form shows inline error
     }
-    saveView.mutate(
-      { name: trimmed, params: encodeFilters(currentFilters) },
-      {
-        onSuccess: () => {
-          setNewName("");
-          setSavingOpen(false);
-        },
-      },
-    );
+    setIsSaving(true);
+    void saveView({ name: trimmed, params: encodeFilters(currentFilters) })
+      .then(() => {
+        setNewName("");
+        setSavingOpen(false);
+      })
+      .catch(() => {
+        // Sync error is surfaced from the hook.
+      })
+      .finally(() => setIsSaving(false));
   }
 
   function handleRenameSubmit(id: string) {
     const trimmed = renameValue.trim();
     if (!trimmed || trimmed.length > 40) return;
-    renameView.mutate({ id, name: trimmed });
+    void renameView({ id, name: trimmed });
     setRenamingId(null);
     setRenameValue("");
   }
@@ -104,6 +106,15 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-64">
+        {syncError && (
+          <p
+            role="alert"
+            className="mx-2 mb-1 rounded border border-amber-300 bg-amber-50 p-1.5 text-[11px] text-amber-900"
+            data-testid="saved-views-sync-error"
+          >
+            {syncError}
+          </p>
+        )}
         {views.length === 0 ? (
           <DropdownMenuLabel className="text-muted-foreground font-normal text-xs">
             No saved views yet
@@ -180,7 +191,7 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
                       className="p-1 rounded hover:bg-destructive/10 text-destructive"
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteView.mutate(view.id);
+                        void deleteView(view.id);
                         if (appliedViewId === view.id) setAppliedViewId(null);
                       }}
                       title="Delete"
@@ -229,7 +240,7 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
                   !newName.trim() ||
                   newName.trim().length > 40 ||
                   isDuplicate ||
-                  saveView.isPending
+                  isSaving
                 }
               >
                 Save

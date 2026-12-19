@@ -23,6 +23,12 @@ export default function AdminPage() {
         <Link href="/admin/contracts" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
           Contract registry →
         </Link>
+        <Link href="/admin/screening" className="ml-4 text-sm text-muted-foreground hover:text-foreground hover:underline">
+          AML screening →
+        </Link>
+        <Link href="/admin/disputes" className="ml-4 text-sm text-muted-foreground hover:text-foreground hover:underline">
+          Disputes →
+        </Link>
         <Link href="/admin/risk-weights" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Risk weights →</Link>
         <Link href="/admin/discount-rates" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Discount rates →</Link>
         <Link href="/admin/payouts" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Payout reconciliation →</Link>
