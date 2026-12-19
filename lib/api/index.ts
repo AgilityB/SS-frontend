@@ -179,6 +179,8 @@ export function resolveInvoiceCategory(
 export interface InvoiceDetail extends Invoice {
   description: string;
   terms?: string;
+  /** Governing legal terms version for the invoice, when supplied by the API. */
+  terms_version?: string;
   investors: { address: string; amount: number; timestamp: string }[];
   document_url: string;
   guarantee_percentage?: number | null;
@@ -2049,6 +2051,18 @@ export type PlatformTransactionType =
 
 export type PlatformTransactionStatus = "success" | "pending" | "failed";
 
+export const TRANSACTION_AUDIT_STAGES = [
+  "initiated", "signed", "submitted", "confirmed", "settled",
+] as const;
+
+export type TransactionAuditStage = (typeof TRANSACTION_AUDIT_STAGES)[number];
+
+export interface TransactionAuditEvent {
+  timestamp: string;
+  hash?: string;
+  eventName?: string;
+}
+
 export interface PlatformTransaction {
   id: string;
   type: PlatformTransactionType;
@@ -2060,6 +2074,8 @@ export interface PlatformTransaction {
   txHash: string | null;
   invoiceId?: string;
   invoiceTitle?: string;
+  audit?: Partial<Record<TransactionAuditStage, TransactionAuditEvent>>;
+  diagnosticId?: string;
 }
 
 export interface PlatformTransactionsResponse {
@@ -2091,6 +2107,25 @@ function normalizeTransactionStatus(raw: unknown): PlatformTransactionStatus {
   return "success";
 }
 
+function normalizeTransactionAudit(raw: unknown): PlatformTransaction["audit"] {
+  if (!raw || typeof raw !== "object") return undefined;
+  const audit: NonNullable<PlatformTransaction["audit"]> = {};
+  for (const stage of TRANSACTION_AUDIT_STAGES) {
+    const event = (raw as Record<string, unknown>)[stage];
+    if (!event || typeof event !== "object") continue;
+    const { timestamp, hash, event_name: eventName } = event as Record<string, unknown>;
+    if (typeof timestamp !== "string" || !/(Z|[+-]\d{2}:\d{2})$/i.test(timestamp)
+      || !Number.isFinite(Date.parse(timestamp))) continue;
+    audit[stage] = {
+      timestamp,
+      hash: typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash) ? hash : undefined,
+      eventName: typeof eventName === "string" && /^[a-z0-9_]{1,64}$/i.test(eventName)
+        ? eventName : undefined,
+    };
+  }
+  return Object.keys(audit).length ? audit : undefined;
+}
+
 function normalizePlatformTransaction(raw: any): PlatformTransaction | null {
   const rawType = String(raw?.type ?? raw?.tx_type ?? raw?.event_type ?? "")
     .toLowerCase()
@@ -2107,6 +2142,9 @@ function normalizePlatformTransaction(raw: any): PlatformTransaction | null {
     txHash: raw.tx_hash ?? raw.txHash ?? raw.hash ?? null,
     invoiceId: raw.invoice_id ?? raw.invoiceId ?? undefined,
     invoiceTitle: raw.invoice_title ?? raw.invoiceTitle ?? undefined,
+    audit: normalizeTransactionAudit(raw.audit),
+    diagnosticId: typeof raw.diagnostic_id === "string"
+      && /^diag_[a-z0-9_-]{1,64}$/i.test(raw.diagnostic_id) ? raw.diagnostic_id : undefined,
   };
 }
 
@@ -3048,6 +3086,119 @@ export async function fetchAutoInvestExecutedEvents(
   return res.json();
 }
 
+/* ─── Auto-invest rules list (#823) ─────────────────────────────────────────
+ * Saved per-wallet rules managed from AutoInvestRulesPage: list, create,
+ * update, pause/resume, and delete.
+ */
+
+export interface SavedAutoInvestRule {
+  id: string;
+  name: string;
+  category: string;
+  minYield: number;
+  maxFaceValue: number;
+  riskTier: string;
+  maxPerInvoice: number;
+  isEnabled: boolean;
+  createdAt: string;
+}
+
+export type SavedAutoInvestRuleInput = Omit<SavedAutoInvestRule, "id" | "createdAt">;
+
+export async function fetchAutoInvestRules(
+  wallet: string,
+  token?: string,
+): Promise<SavedAutoInvestRule[]> {
+  const params = new URLSearchParams({ address: wallet });
+  const res = await fetch(`${API_BASE}/auto-invest/rules?${params.toString()}`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch auto-invest rules");
+  const json = await res.json();
+  return Array.isArray(json) ? json : (json.rules ?? []);
+}
+
+export async function createAutoInvestRule(
+  wallet: string,
+  rule: SavedAutoInvestRuleInput,
+  token?: string,
+): Promise<SavedAutoInvestRule> {
+  const res = await fetch(`${API_BASE}/auto-invest/rules`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders(token) },
+    body: JSON.stringify({ address: wallet, ...rule }),
+  });
+  if (!res.ok) {
+    const msg = await readErrorMessage(res, "Failed to create auto-invest rule");
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+export async function updateAutoInvestRule(
+  wallet: string,
+  id: string,
+  rule: SavedAutoInvestRuleInput,
+  token?: string,
+): Promise<SavedAutoInvestRule> {
+  const res = await fetch(
+    `${API_BASE}/auto-invest/rules/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
+      body: JSON.stringify({ address: wallet, ...rule }),
+    },
+  );
+  if (!res.ok) {
+    const msg = await readErrorMessage(res, "Failed to update auto-invest rule");
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+export async function setAutoInvestRuleEnabled(
+  wallet: string,
+  id: string,
+  isEnabled: boolean,
+  token?: string,
+): Promise<SavedAutoInvestRule> {
+  const res = await fetch(
+    `${API_BASE}/auto-invest/rules/${encodeURIComponent(id)}/enabled`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
+      body: JSON.stringify({ address: wallet, is_enabled: isEnabled }),
+    },
+  );
+  if (!res.ok) {
+    const msg = await readErrorMessage(
+      res,
+      "Failed to update auto-invest rule status",
+    );
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+export async function deleteAutoInvestRule(
+  wallet: string,
+  id: string,
+  token?: string,
+): Promise<void> {
+  const params = new URLSearchParams({ address: wallet });
+  const res = await fetch(
+    `${API_BASE}/auto-invest/rules/${encodeURIComponent(id)}?${params.toString()}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(token),
+    },
+  );
+  if (!res.ok) {
+    const msg = await readErrorMessage(res, "Failed to delete auto-invest rule");
+    throw new Error(msg);
+  }
+}
+
 /* ─── Invoice auto-rollover (#545) ─────────────────────────────────────────
  * At maturity, a funded position is reinvested into an invoice that matches
  * the rollover criteria. Saving submits `set_rollover_config`, the kill switch
@@ -3444,6 +3595,123 @@ export async function fetchInvestorLoyalty(
   return res.json();
 }
 
+export interface LoyaltyLedgerEntryPayload {
+  id: string;
+  date: string;
+  type: "earned" | "redeemed";
+  amount: number;
+  description: string;
+  category: "yield_boost" | "fee_discount" | "volume_bonus" | "cashback";
+  status: "cleared" | "pending";
+}
+
+export interface LoyaltyLedgerResponse {
+  entries: LoyaltyLedgerEntryPayload[];
+  has_more: boolean;
+  next_cursor: string | null;
+}
+
+export async function fetchLoyaltyLedger(
+  wallet: string,
+  cursor?: string,
+  limit = 10,
+): Promise<LoyaltyLedgerResponse> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor) params.set("cursor", cursor);
+  const res = await fetch(
+    `${API_BASE}/investors/${encodeURIComponent(wallet)}/loyalty/ledger?${params.toString()}`,
+  );
+  if (!res.ok) throw new Error("Failed to fetch loyalty ledger");
+  const json = await res.json();
+  return {
+    entries: Array.isArray(json) ? json : (json.entries ?? []),
+    has_more: Boolean(json?.has_more ?? false),
+    next_cursor: json?.next_cursor ?? null,
+  };
+}
+
+/* ─── Reserve planner (#826) ─────────────────────────────────────────────── */
+
+export interface ReserveObligationRecord {
+  id: string;
+  invoiceId: string;
+  invoiceTitle: string;
+  dueDate: string;
+  amount: number;
+  currency: string;
+  status: "pending" | "settled" | "overdue";
+}
+
+export interface ScheduledContributionRecord {
+  id: string;
+  date: string;
+  amount: number;
+  sourceAccount: string;
+  description?: string;
+  recurring?: "none" | "weekly" | "monthly";
+}
+
+export async function fetchIssuerObligations(
+  issuerId: string,
+): Promise<ReserveObligationRecord[]> {
+  const res = await fetch(
+    `${API_BASE}/issuers/${encodeURIComponent(issuerId)}/reserve/obligations`,
+  );
+  if (!res.ok) throw new Error("Failed to fetch issuer obligations");
+  const json = await res.json();
+  return Array.isArray(json) ? json : (json.obligations ?? []);
+}
+
+export async function fetchScheduledContributions(
+  issuerId: string,
+): Promise<ScheduledContributionRecord[]> {
+  const res = await fetch(
+    `${API_BASE}/issuers/${encodeURIComponent(issuerId)}/reserve/contributions`,
+  );
+  if (!res.ok) throw new Error("Failed to fetch scheduled contributions");
+  const json = await res.json();
+  return Array.isArray(json) ? json : (json.contributions ?? []);
+}
+
+export async function saveScheduledContribution(
+  issuerId: string,
+  input: Omit<ScheduledContributionRecord, "id">,
+): Promise<ScheduledContributionRecord> {
+  const res = await fetch(
+    `${API_BASE}/issuers/${encodeURIComponent(issuerId)}/reserve/contributions`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+  if (!res.ok) {
+    const msg = await readErrorMessage(
+      res,
+      "Failed to save scheduled contribution",
+    );
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+export async function deleteScheduledContribution(
+  issuerId: string,
+  id: string,
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE}/issuers/${encodeURIComponent(issuerId)}/reserve/contributions/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  if (!res.ok) {
+    const msg = await readErrorMessage(
+      res,
+      "Failed to delete scheduled contribution",
+    );
+    throw new Error(msg);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Referral tier (#513)
 // ---------------------------------------------------------------------------
@@ -3789,6 +4057,34 @@ export async function fetchActiveLimitOrders(
   if (!res.ok) throw new Error("Failed to fetch limit orders");
   const json = await res.json();
   return Array.isArray(json) ? json : (json.orders ?? []);
+}
+
+export interface LimitOrderHistoryResponse {
+  orders: LimitOrder[];
+  has_more: boolean;
+  next_cursor: string | null;
+}
+
+export async function fetchLimitOrderHistory(
+  walletAddress: string,
+  cursor?: string,
+  limit = 10,
+): Promise<LimitOrderHistoryResponse> {
+  const params = new URLSearchParams({
+    address: walletAddress,
+    limit: String(limit),
+  });
+  if (cursor) params.set("cursor", cursor);
+  const res = await fetch(
+    `${API_BASE}/marketplace/limit-orders/history?${params.toString()}`,
+  );
+  if (!res.ok) throw new Error("Failed to fetch limit order history");
+  const json = await res.json();
+  return {
+    orders: Array.isArray(json) ? json : (json.orders ?? []),
+    has_more: Array.isArray(json) ? false : Boolean(json?.has_more ?? false),
+    next_cursor: Array.isArray(json) ? null : (json?.next_cursor ?? null),
+  };
 }
 
 export async function fetchAdminUsers(

@@ -19,6 +19,7 @@ import {
   type DelegationScope,
   type GovernanceDelegation,
 } from "@/lib/governanceDelegation";
+import type { SubmitDelegationInput } from "@/lib/api/governanceDelegation";
 
 interface GovernanceDelegationModalProps {
   keyId: string;
@@ -28,6 +29,7 @@ interface GovernanceDelegationModalProps {
   whitelistedAddresses?: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  submitDelegation: (input: SubmitDelegationInput) => Promise<GovernanceDelegation>;
   onDelegationCreated: (delegation: GovernanceDelegation) => void;
 }
 
@@ -39,6 +41,7 @@ export function GovernanceDelegationModal({
   whitelistedAddresses = [],
   open,
   onOpenChange,
+  submitDelegation,
   onDelegationCreated,
 }: GovernanceDelegationModalProps) {
   const [delegateAddress, setDelegateAddress] = useState("");
@@ -77,19 +80,16 @@ export function GovernanceDelegationModal({
 
     setIsSubmitting(true);
     try {
-      const newDelegation: GovernanceDelegation = {
-        id: `del-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      const created = await submitDelegation({
         keyId,
         delegatorAddress: userAddress,
         delegateAddress: delegateAddress.trim(),
         scope,
         votingWeight: numWeight,
-        createdAt: new Date().toISOString(),
         expiresAt: expiryTimestamp,
-        status: "active",
-      };
+      });
 
-      onDelegationCreated(newDelegation);
+      onDelegationCreated(created);
       onOpenChange(false);
       setDelegateAddress("");
     } catch (err: unknown) {

@@ -1,3 +1,20 @@
 {
-  "extends": "next/core-web-vitals"
+  "extends": "next/core-web-vitals",
+  "rules": {
+    "no-restricted-globals": [
+      "warn",
+      {
+        "name": "localStorage",
+        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem) instead of direct localStorage access."
+      }
+    ],
+    "no-restricted-properties": [
+      "warn",
+      {
+        "object": "window",
+        "property": "localStorage",
+        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem) instead of direct localStorage access."
+      }
+    ]
+  }
 }

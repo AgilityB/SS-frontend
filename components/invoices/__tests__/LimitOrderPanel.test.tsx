@@ -4,6 +4,7 @@ import { LimitOrderPanel } from "../LimitOrderPanel";
 import type { LimitOrder } from "@/lib/api";
 
 const mockOrders = vi.fn();
+const mockHistory = vi.fn();
 const mockPlaceMutate = vi.fn();
 const mockCancelMutate = vi.fn();
 
@@ -20,6 +21,10 @@ vi.mock("@/hooks/useLimitOrders", () => ({
   }),
 }));
 
+vi.mock("@/hooks/useLimitOrderHistory", () => ({
+  useLimitOrderHistory: () => mockHistory(),
+}));
+
 vi.mock("@/hooks/useInvoiceOrderBook", () => ({
   useInvoiceOrderBook: () => ({
     data: {
@@ -33,7 +38,7 @@ vi.mock("@/hooks/useInvoiceOrderBook", () => ({
   }),
 }));
 
-const sampleOrders: LimitOrder[] = [
+const liveOrders: LimitOrder[] = [
   {
     id: "ord-1",
     invoice_id: "inv-100",
@@ -46,13 +51,62 @@ const sampleOrders: LimitOrder[] = [
   },
 ];
 
-describe("LimitOrderPanel", () => {
+const historicalOrders: LimitOrder[] = [
+  {
+    id: "ord-m1",
+    invoice_id: "inv-881",
+    investor_address: "GINV",
+    fraction_amount: 20,
+    max_price_per_fraction: 98.0,
+    total_escrowed: 1960.0,
+    status: "filled",
+    created_at: "2026-10-10T10:00:00Z",
+  },
+  {
+    id: "ord-c1",
+    invoice_id: "inv-882",
+    investor_address: "GINV",
+    fraction_amount: 15,
+    max_price_per_fraction: 105.0,
+    total_escrowed: 1575.0,
+    status: "cancelled",
+    created_at: "2026-10-14T09:00:00Z",
+  },
+  {
+    id: "ord-e1",
+    invoice_id: "inv-883",
+    investor_address: "GINV",
+    fraction_amount: 10,
+    max_price_per_fraction: 92.0,
+    total_escrowed: 920.0,
+    status: "expired",
+    created_at: "2026-09-01T12:00:00Z",
+  },
+];
+
+function historyState(
+  orders: LimitOrder[] = historicalOrders,
+  overrides: Record<string, unknown> = {},
+) {
+  mockHistory.mockReturnValue({
+    data: { pages: [{ orders, has_more: false, next_cursor: null }] },
+    isLoading: false,
+    isError: false,
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+    ...overrides,
+  });
+}
+
+describe("LimitOrderPanel (#825)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockOrders.mockReturnValue({
-      data: sampleOrders,
+      data: liveOrders,
       isLoading: false,
     });
+    historyState();
   });
 
   it("prompts to connect a wallet when disconnected", () => {
@@ -150,5 +204,54 @@ describe("LimitOrderPanel", () => {
     fireEvent.click(confirmBtn);
 
     expect(mockCancelMutate).toHaveBeenCalledWith("ord-1", expect.anything());
+  });
+
+  it("merges live and historical orders without duplicating ids", () => {
+    historyState([
+      ...historicalOrders,
+      { ...liveOrders[0], status: "filled" },
+    ]);
+    render(<LimitOrderPanel invoiceId="inv-100" walletAddress="GINV" />);
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "All" }), { button: 0 });
+    const rows = screen.getAllByTestId(/^limit-order-ord-/);
+    const ids = rows.map((row) => row.getAttribute("data-testid"));
+    expect(ids).toEqual([
+      "limit-order-ord-1",
+      "limit-order-ord-m1",
+      "limit-order-ord-c1",
+      "limit-order-ord-e1",
+    ]);
+  });
+
+  it("shows an empty state when the user has no orders", () => {
+    mockOrders.mockReturnValue({ data: [], isLoading: false });
+    historyState([]);
+    render(<LimitOrderPanel invoiceId="inv-100" walletAddress="GINV" />);
+    expect(screen.getByTestId("no-active-orders")).toBeInTheDocument();
+  });
+
+  it("shows an error state when history fails to load", () => {
+    historyState([], { isError: true });
+    render(<LimitOrderPanel invoiceId="inv-100" walletAddress="GINV" />);
+    expect(screen.getByTestId("order-history-error")).toBeInTheDocument();
+  });
+
+  it("paginates history via the load more control", async () => {
+    const fetchNextPage = vi.fn();
+    historyState(historicalOrders, { hasNextPage: true, fetchNextPage });
+    render(<LimitOrderPanel invoiceId="inv-100" walletAddress="GINV" />);
+
+    fireEvent.click(screen.getByTestId("order-history-load-more"));
+    await waitFor(() => expect(fetchNextPage).toHaveBeenCalled());
+  });
+
+  it("does not render any built-in sample orders", () => {
+    mockOrders.mockReturnValue({ data: [], isLoading: false });
+    historyState([]);
+    render(<LimitOrderPanel invoiceId="inv-100" walletAddress="GINV" />);
+    expect(screen.queryByTestId("limit-order-ord-m1")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("limit-order-ord-c1")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("limit-order-ord-e1")).not.toBeInTheDocument();
   });
 });
