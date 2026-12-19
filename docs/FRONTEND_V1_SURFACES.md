@@ -161,90 +161,45 @@ Every new hook surfaces `isError`, and each view renders an explicit
 unavailable message. There is no mock fallback, so a missing backend route is
 visible in review rather than hidden behind invented numbers.
 
-## #767 Risk scoring weights
+## #765 AML screening review
 
-The admin editor expects `GET /admin/risk-weights` to return the current
-version, required weight total, factor descriptions and version history.
-`POST /admin/risk-weights/preview` accepts draft weights and returns score-band
-counts plus sample invoice scores. Publishing uses
-`POST /admin/risk-weights/publish` with weights and a required change note;
-restoring uses `POST /admin/risk-weights/versions/:version/restore` and also
-requires a note. The API must enforce the weight total and admin authorization.
+`GET /admin/screening?status=POTENTIAL_MATCH|CLEARED|CONFIRMED&cursor=…`
+returns cursor pages containing masked subject references, provider, check and
+queue timestamps, match strength, matched fields, KYC summary and existing
+reviewer/note. Clear or confirm uses
+`POST /admin/screening/:id/decision` with `{ decision, note }`. The service
+must enforce admin access, persist reviewer identity and note, and retain the
+match/audit history. Queue age warnings use `queued_at` (falling back to
+`checked_at` only for older responses).
 
-## #768 Discount rate schedule
+## #766 Admin dispute resolution
 
-`GET /admin/discount-rates` returns current tier/tenor rates, scheduled changes
-and immutable history. `PUT /admin/discount-rates` accepts a complete rate
-grid, UTC effective date and required note. `POST
-/admin/discount-rates/quote-preview` accepts the sample invoice inputs and draft
-grid and returns old/new discounts and payouts. Quote math stays server-owned;
-the client validates rate bounds, complete tier/tenor coverage and increasing
-rates by risk tier before enabling a schedule.
+`GET /admin/disputes?status=…&age=under_sla|over_sla&invoice_id=…&cursor=…`
+returns case pages with claimant/respondent, invoice summary, evidence,
+timeline, SLA target and a server-generated on-chain resolution preview.
+Actions use `POST /admin/disputes/:id/actions` with `action` and required
+`rationale`. The API assigns the authenticated reviewer, checks current state,
+records the rationale and creates timeline entries; it must re-evaluate the
+proposed on-chain action before execution.
 
-## #771 Payout reconciliation
+## #687 Secondary offer negotiation
 
-`GET /admin/payout-attempts?status=failed|pending&cursor=…` returns cursor pages
-and status totals including the oldest open timestamp. Unmatched payments use
-`GET /admin/payout-attempts/unmatched?cursor=…` and
-`POST /admin/payout-attempts/unmatched/:id/match` with an invoice ID. Retry
-preview and execution use `POST /admin/payout-attempts/:id/retry-preview` and
-`POST /admin/payout-attempts/:id/retry`. The service must calculate fees,
-return attempt limits/escalation state, and enforce limits when retry executes.
+`GET /marketplace/offers/quote?invoice_id=…` returns fair value and available
+quantity; `GET /marketplace/offers?direction=incoming|outgoing&status=…`
+returns active offers and cancelled/rejected/expired history. Offer creation
+uses `POST /marketplace/offers/intent`, then the wallet signs `unsigned_xdr`
+and the client sends it to `POST /marketplace/offers/:id/submit`. Accept uses
+the corresponding `/accept/intent` and `/accept` pair. Reject and cancel use
+`POST /marketplace/offers/:id/{reject|cancel}`. The service must verify the
+signer, network, counterparty, available quantity and expiry; client rules only
+prevent obviously invalid submissions.
 
-## #770 Suspicious invoice review
+## #685 Underwriter public profiles
 
-`GET /admin/suspicious-invoices?signal_type=…&status=…&cursor=…` returns
-signals, comparison details, cursor state and a global `pending_review_count`.
-Hold, release and reject use their corresponding
-`POST /admin/suspicious-invoices/:id/{hold|release|reject}` route with a
-required note and `notify_issuer: true`. The service must authorize the action,
-persist the review note and notify the issuer; the UI reports the returned
-notification result rather than claiming delivery itself.
-## #682 Settlement claims and delegated operators
-
-Investor claims use the existing `/investor/settlements` and claim routes.
-The delegated queue expects an authenticated operator-scoped contract:
-
-- `GET /operators/:operator/settlements` returns `SettlementResponse`; each
-  claimable row includes `investor_address`, `claim_eligible` and an optional
-  `ineligibility_reason`.
-- `POST /operators/:operator/settlements/:invoiceId/claim` accepts
-  `{ investor_address }`.
-- `POST /operators/:operator/settlements/batch-claim` accepts
-  `{ claims: [{ invoice_id, investor_address }] }`.
-- Claimed history returns `claimed_by` or `operator_address`,
-  `investor_address`, `claim_result` and the transaction hash.
-
-The service must match the operator path to the authenticated wallet, check
-the investor's active delegation at execution time, and persist the audit
-result. Client-side eligibility checks only control display and selection.
-Settlement fee and net payout values are estimates until confirmed by the
-service; absent fee data is shown as a pending quote rather than zero.
-
-## #679 Versioned investment terms
-
-Invoice detail may return `terms_version`. The frontend registry currently
-contains only the current published version; an unknown version cannot be
-accepted or downloaded and blocks investment. The current acceptance and
-transaction linkage are stored in browser `localStorage` as a draft record.
-Production acceptance needs an immutable backend record keyed to investor,
-invoice, exact terms version, confirmation ID and transaction hash, plus a
-versioned terms-content endpoint or registry containing the exact legal text.
-
-## #678 Covenant monitoring
-
-`/issuer/covenants` currently renders clearly marked sample readings so the
-warning, breach, headroom, cure-window and evidence layouts can be reviewed.
-Live monitoring requires an issuer-scoped covenant endpoint with threshold,
-direction, current value, test date, cure deadline and verified evidence, plus
-a backend alert delivery contract. Sample records are not issuer data and no
-alerts are sent by this draft.
-
-## #673 Wallet recovery readiness
-
-`/settings/recovery` stores public wallet addresses and a 48-hour cooldown
-draft in browser `localStorage`. It never collects signing material. This is
-not an enforceable recovery control: production readiness requires
-wallet/contract-backed secondary control detection, server-owned cooldown
-timestamps and an authorized recovery-address update operation. The displayed
-score is advisory until those sources are integrated.
+`GET /underwriters/:address/profile?viewer=…` returns aggregate capacity,
+active cover, settled/defaulted outcome counts, losses absorbed, stake history
+and slashing history, plus viewer-specific follow preferences. Reputation is
+settled outcomes divided by resolved outcomes; it is unavailable before the
+first resolution. Follow and status alerts use
+`PUT /investor/underwriters/:address/follow` with `{ followed,
+alerts_enabled }`. Aggregates and alert delivery remain server-owned.
