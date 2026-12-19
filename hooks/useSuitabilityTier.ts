@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
 import {
   fetchSuitabilityAssessment,
   submitSuitabilityAssessment,
@@ -12,8 +11,6 @@ import {
   type SuitabilityAssessment,
 } from "@/lib/suitability";
 
-export const SUITABILITY_QUERY_KEY = ["suitability"] as const;
-
 /**
  * Investor suitability tier, read from the account API (#828).
  *
@@ -22,42 +19,52 @@ export const SUITABILITY_QUERY_KEY = ["suitability"] as const;
  * expiry, which blocks investment until the questionnaire is retaken.
  */
 export function useSuitabilityTier() {
-  const queryClient = useQueryClient();
+  const [assessment, setAssessment] = useState<SuitabilityAssessment | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const query = useQuery<SuitabilityAssessment | null>({
-    queryKey: SUITABILITY_QUERY_KEY,
-    queryFn: fetchSuitabilityAssessment,
-    staleTime: 60_000,
-  });
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    fetchSuitabilityAssessment()
+      .then((result) => {
+        if (!cancelled) setAssessment(result);
+      })
+      .catch(() => {
+        if (!cancelled) setAssessment(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const assessment = query.data ?? null;
-  const expired = isAssessmentExpired(assessment);
-
-  const mutation = useMutation({
-    mutationFn: submitSuitabilityAssessment,
-    onSuccess: (result) => {
+  const submitAssessment = useCallback(async (answers: Answers) => {
+    setIsSubmitting(true);
+    try {
+      const result = await submitSuitabilityAssessment(answers);
+      setAssessment(result);
       setSubmitError(null);
-      queryClient.setQueryData(SUITABILITY_QUERY_KEY, result);
-    },
-    onError: () => {
+      return result;
+    } catch (error) {
       setSubmitError("Could not save your risk profile. Try again.");
-    },
-  });
-
-  const submitAssessment = useCallback(
-    (answers: Answers) => mutation.mutateAsync(answers),
-    [mutation],
-  );
+      throw error;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, []);
 
   return {
     /** Server-scored tier, or null before the first assessment. */
     tier: assessment?.tier ?? null,
     assessment,
-    expired,
-    isLoading: query.isLoading,
+    expired: isAssessmentExpired(assessment),
+    isLoading,
     submitAssessment,
-    isSubmitting: mutation.isPending,
+    isSubmitting,
     submitError,
   };
 }
