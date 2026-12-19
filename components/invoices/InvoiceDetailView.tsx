@@ -9,79 +9,41 @@
  * instead of an error.
  */
 
-import Link from "next/link";
-import { useState } from "react";
-import type { ReactNode } from "react";
-import { FileQuestion, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { DaysRemainingBadge } from "@/components/invoices/DaysRemaining";
-import { FundingProgressBar } from "@/components/invoices/FundingProgressBar";
-import { FundingThresholdWarningBadge } from "@/components/invoices/FundingThresholdWarningBadge";
-import { FundingFailedCard } from "@/components/invoices/FundingFailedCard";
-import { SecondaryMarketTabsPanel } from "@/components/invoices/SecondaryMarketTabsPanel";
+import { Card, CardContent } from "@/components/ui/card";
 import { DefaultResolutionView } from "@/components/invoices/DefaultResolutionView";
-import { InvoiceBackButton } from "@/components/invoices/InvoiceBackButton";
-import { InvoiceDocumentsTab } from "@/components/invoices/InvoiceDocumentsTab";
 import { InvoiceFinancials } from "@/components/invoices/InvoiceFinancials";
+import { InvoiceTermsPanel } from "@/components/invoices/InvoiceTermsPanel";
 import { InvoiceMaturitySection } from "@/components/invoices/InvoiceMaturitySection";
 import { InvoiceMetaTags } from "@/components/invoices/InvoiceMetaTags";
-import { InvestorSocialProof } from "@/components/invoices/InvestorSocialProof";
-import { InvoiceStatusBadge } from "@/components/invoices/InvoiceStatusBadge";
-import { AttestationList } from "@/components/attestations/AttestationList";
-import { DebtorStatusBadge } from "@/components/debtor/DebtorStatusBadge";
-import { WatchWarning } from "@/components/debtor/WatchWarning";
-import { ReturnsCalculator } from "@/components/invoices/ReturnsCalculator";
-import { ReturnSimulator } from "@/components/invoices/ReturnSimulator";
-import { InvestmentModal } from "@/components/invoices/InvestmentModal";
 import { OverdueBanner } from "@/components/invoices/OverdueBanner";
-import { ExposureMeter } from "@/components/invoices/ExposureMeter";
-import { InvoiceRatingWidget } from "@/components/invoices/InvoiceRatingWidget";
-import { InvoiceDiscussionThread } from "@/components/invoices/InvoiceDiscussionThread";
-import { InvoiceNotes } from "@/components/invoices/InvoiceNotes";
-import { ReturnsBreakdown } from "@/components/invoices/ReturnsBreakdown";
 import { SettlementTimeline } from "@/components/invoices/SettlementTimeline";
 import { RepaymentTimeline } from "@/components/invoices/RepaymentTimeline";
 import { InstallmentSchedule } from "@/components/invoices/InstallmentSchedule";
 import { investorProportion } from "@/lib/installments";
-import { ShareInvoiceButton } from "@/components/invoices/ShareInvoiceButton";
-import { WatchlistButton } from "@/components/invoices/WatchlistButton";
-import { useIsKycApproved } from "@/hooks/useKycStatus";
 import { useLateInterest } from "@/hooks/useLateInterest";
 import { useInvoiceStatusPolling } from "@/hooks/useInvoiceStatusPolling";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useProtocolStatus } from "@/hooks/useProtocolStatus";
 import { useWallet } from "@/context/WalletContext";
 import { isExpired } from "@/components/marketplace";
-import { OrderBookDepthChart } from "@/components/marketplace/OrderBookDepthChart";
-import { InvestorDemandMetrics } from "@/components/marketplace/InvestorDemandMetrics";
-import { InvoiceClassificationBadges } from "@/components/marketplace/InvoiceClassificationBadges";
-import { InvoiceTagPills } from "@/components/marketplace/InvoiceTagPills";
-import { SettlementCountdown } from "@/components/marketplace/SettlementCountdown";
-import { AnnouncementFeed } from "@/components/invoices/AnnouncementFeed";
-import { FundingDepth } from "@/components/marketplace/FundingDepth";
-import { SyndicatePanel } from "@/components/invoices/SyndicatePanel";
-import { InvoiceFraudReport, InvoiceUnderReviewBanner } from "@/components/invoices/InvoiceFraudReport";
-import { InvoiceRiskAlert } from "@/components/invoices/InvoiceRiskAlert";
 import { InvoiceBenchmarkCard } from "@/components/invoices/InvoiceBenchmarkCard";
-import { InvoiceNavPanel } from "@/components/invoices/InvoiceNavPanel";
-import { truncateAddress } from "@/lib/stellar";
+import { InvoiceMaturitySection } from "@/components/invoices/InvoiceMaturitySection";
 import { DEFAULT_MIN_INVESTMENT } from "@/lib/invoiceDefaults";
-import { Money } from "@/components/currency";
-import { CurrencyToggle } from "@/components/layout/CurrencyToggle";
-import { InvoiceGreylistStatus } from "@/components/invoices/InvoiceGreylistStatus";
 import { ImpactReport } from "@/components/invoices/ImpactReport";
-import { DynamicYieldCard } from "@/components/invoices/DynamicYieldCard";
-import { UnderwritePanel } from "@/components/underwriting/UnderwritePanel";
-import { WithdrawCommitmentModal } from "@/components/invoices/WithdrawCommitmentModal";
-import { RateAuctionPanel } from "@/components/invoices/RateAuctionPanel";
-import { DebtorAckPanel, useDebtorAckBlocked } from "@/components/invoices/DebtorAckPanel";
-import { VelocityMeter } from "@/components/investor/VelocityMeter";
 import { AssignmentBanner } from "@/components/invoices/AssignmentBanner";
 import { RestructureProposalCard } from "@/components/invoices/RestructureProposalCard";
 import { SettleNowButton } from "@/components/invoices/SettleNowButton";
 import { RecoursePanel } from "@/components/invoices/RecoursePanel";
+import { InvoiceRiskAlert } from "@/components/invoices/InvoiceRiskAlert";
+import { InvoiceUnderReviewBanner } from "@/components/invoices/InvoiceFraudReport";
+import { InvoiceGreylistStatus } from "@/components/invoices/InvoiceGreylistStatus";
+import { WatchWarning } from "@/components/debtor/WatchWarning";
+import {
+  InvoiceDetailSkeleton,
+  InvoiceNotFound,
+} from "@/components/invoices/InvoiceDetailChrome";
+import { InvoiceDetailHeader } from "@/components/invoices/InvoiceDetailHeader";
+import { InvoiceDetailPanels } from "@/components/invoices/InvoiceDetailPanels";
 
 function InvoiceDetailSkeleton() {
   return (
@@ -157,6 +119,7 @@ function InvestCallToAction({
   coverPercentage,
   collateralAmount,
   debtorId,
+  termsVersion,
 }: {
   invoiceId: string;
   minInvestment: number;
@@ -170,6 +133,7 @@ function InvestCallToAction({
   coverPercentage?: number | null;
   collateralAmount?: number | null;
   debtorId?: string | null;
+  termsVersion?: string;
 }) {
   const [selectedTranche, setSelectedTranche] = useState<1 | 2>(1);
   const { isConnected } = useWallet();
@@ -220,6 +184,7 @@ function InvestCallToAction({
             trancheType={trancheStatus ? selectedTranche : undefined}
             debtorId={debtorId}
             enforceAgreement={true}
+            termsVersion={termsVersion}
           />
         )}
         <ReturnsCalculator
@@ -251,6 +216,7 @@ function InvestCallToAction({
     </Card>
   );
 }
+export { InvoiceNotFound };
 
 export interface InvoiceDetailViewProps {
   invoiceId: string;
@@ -262,10 +228,8 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
   });
   const { data: protocolStatus } = useProtocolStatus();
   const { address } = useWallet();
-  // One late-interest lookup for the detail view (#607); list rows stay pure.
   const lateInterest = useLateInterest(invoice?.id, invoice?.late_penalty_accrued);
 
-  // The floor is a per-invoice setting from invoice API (#436), falling back to protocol-wide setting.
   const minInvestment = invoice?.min_investment ?? protocolStatus?.min_investment ?? DEFAULT_MIN_INVESTMENT;
 
   usePageTitle(invoice?.title ?? null);
@@ -278,7 +242,6 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
   const remaining = Math.max(0, invoice.amount - invoice.raised);
   const isGreylisted = Boolean(invoice.greylist && (!invoice.greylist.clears_at || new Date(invoice.greylist.clears_at).getTime() > Date.now()));
   const isOpenForInvestment = invoice.status === "open" && !expired && remaining > 0 && !isGreylisted;
-  // Qualifying investor: connected wallet appears in the investor list (#348).
   const isQualifyingInvestor = Boolean(
     address && invoice.investors.some((inv) => inv.address === address)
   );
@@ -298,78 +261,24 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
         investorCount={invoice.investor_count}
       />
 
-      {/* Defaulted invoices: replace normal header with the default resolution
-          status view which shows the declaration, collateral, recovery, and
-          per-holder receipt (#483). */}
       {invoice.status === "defaulted" ? (
         <>
-          <Card data-testid="invoice-detail-header">
-            <CardHeader>
-              <div className="flex min-w-0 items-center gap-2">
-                <InvoiceBackButton />
-                <div className="min-w-0">
-                  <h1 className="truncate text-2xl font-bold" data-testid="invoice-title">
-                    {invoice.title}
-                  </h1>
-                  <p className="mt-1 text-sm text-muted-foreground" data-testid="invoice-issuer">
-                    Issuer:{" "}
-                    <Link
-                      href={`/issuers/${encodeURIComponent(invoice.seller)}`}
-                      className="font-mono hover:underline"
-                    >
-                      {truncateAddress(invoice.seller)}
-                    </Link>
-                  </p>
-                </div>
-              </div>
-            </CardHeader>
-          </Card>
+          <InvoiceDetailHeader
+            invoice={invoice}
+            isQualifyingInvestor={isQualifyingInvestor}
+            walletAddress={address}
+          />
           <DefaultResolutionView invoiceId={invoice.id} connectedAddress={address} />
         </>
       ) : (
-        /* Normal header: title, issuer, status and time left to fund. */
-        <Card data-testid="invoice-detail-header">
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <InvoiceBackButton />
-                <div className="min-w-0">
-                  <h1 className="truncate text-2xl font-bold" data-testid="invoice-title">
-                    {invoice.title}
-                  </h1>
-                  <p className="mt-1 text-sm text-muted-foreground" data-testid="invoice-issuer">
-                    Issuer:{" "}
-                    {/* The seller address doubles as the issuer id, so the public
-                        issuer profile (#400) is reachable from every invoice. */}
-                    <Link
-                      href={`/issuers/${encodeURIComponent(invoice.seller)}`}
-                      data-testid="issuer-profile-link"
-                      className="font-mono hover:underline"
-                    >
-                      {truncateAddress(invoice.seller)}
-                    </Link>
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <CurrencyToggle showRate={false} />
-                <InvoiceStatusBadge status={invoice.status} />
-                <DebtorStatusBadge debtorHash={invoice.debtor_hash ?? invoice.debtor_id} />
-                <DaysRemainingBadge dueDate={invoice.due_date} status={invoice.status} />
-                <WatchlistButton invoiceId={invoice.id} />
-                <ShareInvoiceButton invoiceId={invoice.id} title={invoice.title} />
-                <InvoiceFraudReport invoiceId={invoice.id} isInvestor={isQualifyingInvestor} />
-              </div>
-            </div>
-            {invoice.description && (
-              <p className="pt-2 text-sm text-muted-foreground" data-testid="invoice-description">
-                {invoice.description}
-              </p>
-            )}
-          </CardHeader>
-        </Card>
+        <InvoiceDetailHeader
+          invoice={invoice}
+          isQualifyingInvestor={isQualifyingInvestor}
+          walletAddress={address}
+        />
       )}
 
+      <InvoiceTermsPanel invoiceTerms={invoice.terms} version={invoice.terms_version} />
       <InvoiceRiskAlert invoiceId={invoice.id} />
       <InvoiceUnderReviewBanner invoiceId={invoice.id} />
       <InvoiceGreylistStatus greylist={invoice.greylist} />
@@ -397,8 +306,6 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
       </div>
       {invoice.status === "settled" && <ImpactReport report={invoice.impact_report} />}
 
-      {/* Repayment ledger (#478): interim instalments and the final settlement,
-          shown once the invoice has been funded. */}
       {(invoice.status === "funded" || invoice.status === "settled") && (
         <SettlementTimeline
           invoiceId={invoice.id}
@@ -407,7 +314,6 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
           lateInterest={lateInterest.accrued}
         />
       )}
-      {/* Debtor payment plan (#776): schedule, statuses, shortfalls, investor share. */}
       {(invoice.status === "funded" || invoice.status === "settled") && (
         <InstallmentSchedule
           invoiceId={invoice.id}
@@ -415,7 +321,6 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
           lateInterestAccrued={lateInterest.accrued}
         />
       )}
-      {/* Repayment history timeline (#635): payment events with matching status. */}
       {(invoice.status === "funded" || invoice.status === "settled") && (
         <RepaymentTimeline invoiceId={invoice.id} />
       )}
@@ -549,6 +454,7 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
           coverPercentage={invoice.cover_percentage}
           collateralAmount={invoice.collateral_amount}
           debtorId={invoice.debtor_id ?? invoice.debtor_hash}
+          termsVersion={invoice.terms_version}
         />
       ) : (
         <Card data-testid="invest-cta">
@@ -614,49 +520,17 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
       <InvoiceRatingWidget
         invoiceId={invoice.id}
         isEligible={isQualifyingInvestor}
+      <InvoiceDetailPanels
+        invoice={invoice}
+        minInvestment={minInvestment}
+        remaining={remaining}
+        isOpenForInvestment={isOpenForInvestment}
+        isQualifyingInvestor={isQualifyingInvestor}
+        investorClaim={investorClaim}
+        lateInterestAccrued={lateInterest.accrued}
+        isFetching={isFetching}
         walletAddress={address}
       />
-
-      {invoice.investors.length > 0 && (
-        <Card>
-          <CardHeader>
-            <h2 className="text-lg font-semibold">Investors</h2>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {invoice.investors.map((investor) => (
-              <div
-                key={investor.address}
-                className="flex items-center justify-between"
-                data-testid={`investor-${investor.address}`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary font-mono text-xs">
-                    {investor.address.slice(0, 2)}
-                  </div>
-                  <div>
-                    <p className="font-mono text-sm">{truncateAddress(investor.address)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(investor.timestamp).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm font-medium"><Money xlm={investor.amount} xlmText={`${investor.amount.toLocaleString()} XLM`} /></p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {(invoice.status === "settled" || invoice.status === "funded") && (
-        <ReturnsBreakdown invoiceId={invoice.id} />
-      )}
-
-      {/* Secondary market: Buy Now + Limit Order tabs (#480).
-          Only shown for funded invoices — the primary market is still active
-          for open invoices. */}
-      {invoice.status === "funded" && (
-        <SecondaryMarketTabsPanel invoiceId={invoice.id} walletAddress={address} />
-      )}
     </div>
   );
 }

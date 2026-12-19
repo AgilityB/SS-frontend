@@ -8,6 +8,7 @@ import {
   type Palette,
   type TextSize,
 } from "./preferences";
+import { STORAGE_KEYS } from "./storage";
 
 /**
  * Builds the blocking script inserted in <head> so preferences are applied
@@ -21,12 +22,16 @@ export function buildPreferencesScript(): string {
       t=${JSON.stringify(DEFAULT_PREFERENCES.textSize)},
       p=${JSON.stringify(DEFAULT_PREFERENCES.palette)};
   try {
-    var raw = localStorage.getItem(${JSON.stringify(PREFERENCES_STORAGE_KEY)});
-    if (raw) {
-      var saved = JSON.parse(raw);
-      if (${JSON.stringify(DENSITIES)}.indexOf(saved.density) !== -1) d = saved.density;
-      if (${JSON.stringify(TEXT_SIZES)}.indexOf(saved.textSize) !== -1) t = saved.textSize;
-      if (${JSON.stringify(PALETTES)}.indexOf(saved.palette) !== -1) p = saved.palette;
+    var keys=[${JSON.stringify(STORAGE_KEYS.preferences)},${JSON.stringify(PREFERENCES_STORAGE_KEY)}];
+    for (var i=0;i<keys.length;i++) {
+      var raw = localStorage.getItem(keys[i]);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (${JSON.stringify(DENSITIES)}.indexOf(saved.density) !== -1) d = saved.density;
+        if (${JSON.stringify(TEXT_SIZES)}.indexOf(saved.textSize) !== -1) t = saved.textSize;
+        if (${JSON.stringify(PALETTES)}.indexOf(saved.palette) !== -1) p = saved.palette;
+        break;
+      }
     }
   } catch (e) {}
   var root = document.documentElement;

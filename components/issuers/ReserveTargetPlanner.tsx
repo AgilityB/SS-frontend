@@ -9,6 +9,7 @@ import {
   Clock,
   Download,
   FileSpreadsheet,
+  Loader2,
   Plus,
   ShieldAlert,
   Trash2,
@@ -26,6 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useWallet } from "@/context/WalletContext";
+import { useReservePlanner } from "@/hooks/useReservePlanner";
 import {
   addScheduledContribution,
   calculateReservePlannerSummary,
@@ -43,66 +46,27 @@ interface ReserveTargetPlannerProps {
   currency?: string;
 }
 
-const DEFAULT_OBLIGATIONS: SettlementObligation[] = [
-  {
-    id: "obl-1",
-    invoiceId: "INV-8021",
-    invoiceTitle: "Logistics Vehicle Fleet Settlement",
-    dueDate: new Date(Date.now() + 86_400_000 * 5).toISOString().slice(0, 10), // in 5 days (7d window)
-    amount: 15000,
-    currency: "USDC",
-    status: "pending",
-  },
-  {
-    id: "obl-2",
-    invoiceId: "INV-8035",
-    invoiceTitle: "Solar Array Inverter Shipments",
-    dueDate: new Date(Date.now() + 86_400_000 * 12).toISOString().slice(0, 10), // in 12 days (14d window)
-    amount: 22000,
-    currency: "USDC",
-    status: "pending",
-  },
-  {
-    id: "obl-3",
-    invoiceId: "INV-8049",
-    invoiceTitle: "Semiconductor Sensor Components",
-    dueDate: new Date(Date.now() + 86_400_000 * 24).toISOString().slice(0, 10), // in 24 days (30d window)
-    amount: 35000,
-    currency: "USDC",
-    status: "pending",
-  },
-  {
-    id: "obl-4",
-    invoiceId: "INV-8060",
-    invoiceTitle: "Raw Copper Cathode Purchase",
-    dueDate: new Date(Date.now() + 86_400_000 * 45).toISOString().slice(0, 10), // in 45 days
-    amount: 40000,
-    currency: "USDC",
-    status: "pending",
-  },
-];
-
-const DEFAULT_CONTRIBUTIONS: ScheduledContribution[] = [
-  {
-    id: "contrib-init-1",
-    date: new Date(Date.now() + 86_400_000 * 3).toISOString().slice(0, 10),
-    amount: 10000,
-    sourceAccount: "Issuer Treasury Multi-Sig",
-    description: "Operating account settlement top-up",
-    recurring: "none",
-  },
-];
-
 export function ReserveTargetPlanner({
-  initialBalance = 18000,
-  initialObligations = DEFAULT_OBLIGATIONS,
-  initialContributions = DEFAULT_CONTRIBUTIONS,
+  issuerId,
+  initialBalance = 0,
+  initialObligations,
+  initialContributions,
   currency = "USDC",
 }: ReserveTargetPlannerProps) {
+  const { address } = useWallet();
+  const effectiveIssuerId = issuerId ?? address ?? null;
+  const plan = useReservePlanner(effectiveIssuerId);
+
   const [balance, setBalance] = useState<number>(initialBalance);
-  const [obligations] = useState<SettlementObligation[]>(initialObligations);
-  const [contributions, setContributions] =
-    useState<ScheduledContribution[]>(initialContributions);
+  const [whatIfEntries, setWhatIfEntries] = useState<ScheduledContribution[]>([]);
+
+  const obligations: SettlementObligation[] = initialObligations ?? plan.obligations;
+  const savedContributions: ScheduledContribution[] =
+    initialContributions ?? plan.contributions;
+  const contributions = useMemo(
+    () => [...savedContributions, ...whatIfEntries],
+    [savedContributions, whatIfEntries],
+  );
 
   // New contribution form state
   const [newContribAmount, setNewContribAmount] = useState("");
@@ -111,6 +75,7 @@ export function ReserveTargetPlanner({
   );
   const [newContribSource, setNewContribSource] = useState("Treasury Account");
   const [newContribDesc, setNewContribDesc] = useState("");
+  const [isWhatIf, setIsWhatIf] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const summary = useMemo(
@@ -140,20 +105,39 @@ export function ReserveTargetPlanner({
       return;
     }
 
-    const updated = addScheduledContribution(contributions, {
+    const draft = {
       date: newContribDate,
       amount: amountNum,
       sourceAccount: newContribSource.trim() || "Treasury Account",
       description: newContribDesc.trim(),
-    });
+    };
 
-    setContributions(updated);
-    setNewContribAmount("");
-    setNewContribDesc("");
+    if (isWhatIf) {
+      setWhatIfEntries((prev) =>
+        addScheduledContribution(prev, { ...draft, isWhatIf: true }),
+      );
+      setNewContribAmount("");
+      setNewContribDesc("");
+      return;
+    }
+
+    plan.save.mutate(draft, {
+      onSuccess: () => {
+        setNewContribAmount("");
+        setNewContribDesc("");
+      },
+    });
   };
 
-  const handleRemoveContribution = (id: string) => {
-    setContributions((prev) => removeScheduledContribution(prev, id));
+  const handleRemoveContribution = (c: ScheduledContribution) => {
+    if (c.isWhatIf) {
+      setWhatIfEntries((prev) => removeScheduledContribution(prev, c.id));
+      return;
+    }
+    if (initialContributions) {
+      return;
+    }
+    plan.remove.mutate(c.id);
   };
 
   const handleExportCsv = () => {
@@ -168,6 +152,9 @@ export function ReserveTargetPlanner({
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
+
+  const showEmptyObligations = !plan.isLoading && obligations.length === 0;
+  const showEmptyContributions = !plan.isLoading && contributions.length === 0;
 
   return (
     <div className="space-y-6" data-testid="reserve-target-planner">
@@ -192,6 +179,27 @@ export function ReserveTargetPlanner({
           </Button>
         </div>
       </div>
+
+      {plan.isLoading && (
+        <div className="flex items-center gap-2 text-muted-foreground" data-testid="reserve-plan-loading">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Loading reserve plan…
+        </div>
+      )}
+
+      {plan.isError && (
+        <div
+          className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive"
+          role="alert"
+          data-testid="reserve-plan-error"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">Could not load reserve plan data</p>
+            <p className="text-xs opacity-90">Refresh the page to try again.</p>
+          </div>
+        </div>
+      )}
 
       {/* Threshold Warning Banners (30, 14, 7 days) */}
       {summary.activeWarnings.length > 0 && (
@@ -349,7 +357,14 @@ export function ReserveTargetPlanner({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {obligations.map((obl) => (
+                {showEmptyObligations ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-xs text-muted-foreground py-6" data-testid="obligations-empty">
+                      No upcoming settlement obligations.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  obligations.map((obl) => (
                   <TableRow key={obl.id} data-testid={`obligation-row-${obl.id}`}>
                     <TableCell>
                       <div className="font-medium text-sm">{obl.invoiceTitle}</div>
@@ -369,7 +384,8 @@ export function ReserveTargetPlanner({
                       </Badge>
                     </TableCell>
                   </TableRow>
-                ))}
+                  ))
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -444,10 +460,20 @@ export function ReserveTargetPlanner({
                   </p>
                 )}
 
+                <label className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+                  <input
+                    type="checkbox"
+                    checked={isWhatIf}
+                    onChange={(e) => setIsWhatIf(e.target.checked)}
+                    data-testid="input-contrib-what-if"
+                  />
+                  What-if scenario (not saved to your plan)
+                </label>
+
                 <div className="flex justify-end pt-1">
                   <Button type="submit" size="sm" data-testid="add-contribution-btn">
                     <Plus className="mr-1.5 h-3.5 w-3.5" />
-                    Add Scheduled Contribution
+                    {isWhatIf ? "Add What-If Entry" : "Add Scheduled Contribution"}
                   </Button>
                 </div>
               </form>
@@ -460,8 +486,8 @@ export function ReserveTargetPlanner({
               <CardTitle className="text-sm font-semibold">Active Scheduled Contributions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {contributions.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-3 text-center">
+              {showEmptyContributions ? (
+                <p className="text-xs text-muted-foreground py-3 text-center" data-testid="contributions-empty">
                   No future contributions scheduled.
                 </p>
               ) : (
@@ -472,8 +498,13 @@ export function ReserveTargetPlanner({
                     data-testid={`contribution-item-${c.id}`}
                   >
                     <div>
-                      <div className="font-semibold text-sm">
+                      <div className="font-semibold text-sm flex items-center gap-2">
                         +{c.amount.toLocaleString()} {currency}
+                        {c.isWhatIf && (
+                          <Badge variant="outline" className="text-[10px] uppercase" data-testid={`what-if-badge-${c.id}`}>
+                            What-if
+                          </Badge>
+                        )}
                       </div>
                       <div className="text-muted-foreground text-[11px]">
                         Date: {c.date} | From: {c.sourceAccount} {c.description ? `(${c.description})` : ""}
@@ -484,7 +515,7 @@ export function ReserveTargetPlanner({
                       variant="ghost"
                       size="icon"
                       className="text-muted-foreground hover:text-destructive"
-                      onClick={() => handleRemoveContribution(c.id)}
+                      onClick={() => handleRemoveContribution(c)}
                       aria-label="Remove contribution"
                       data-testid={`remove-contrib-${c.id}`}
                     >
