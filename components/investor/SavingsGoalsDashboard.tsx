@@ -89,6 +89,7 @@ export function SavingsGoalsDashboard({
   const {
     goals,
     allocations,
+    syncError,
     create,
     update,
     pause,
@@ -161,6 +162,15 @@ export function SavingsGoalsDashboard({
 
   return (
     <section className={cn("space-y-6", className)} data-testid="savings-goals-dashboard">
+      {syncError && (
+        <p
+          role="alert"
+          className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900"
+          data-testid="savings-goals-sync-error"
+        >
+          {syncError}
+        </p>
+      )}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-2xl font-bold">
