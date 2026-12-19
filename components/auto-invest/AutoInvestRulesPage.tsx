@@ -8,7 +8,7 @@ import {
   Power,
   TrendingUp,
   AlertCircle,
-  History,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useWallet } from "@/context/WalletContext";
+import { useAutoInvestRules } from "@/hooks/useAutoInvestRules";
 import { RuleFormDialog } from "./RuleFormDialog";
 import { AutoInvestHistory } from "./AutoInvestHistory";
 
@@ -43,89 +44,31 @@ export interface AutoInvestRule {
   createdAt: string;
 }
 
-// Mock data
-const MOCK_RULES: AutoInvestRule[] = [
-  {
-    id: "rule-1",
-    name: "High Yield Tech",
-    category: "Technology",
-    minYield: 8,
-    maxFaceValue: 50000,
-    riskTier: "Medium",
-    maxPerInvoice: 10000,
-    isEnabled: true,
-    createdAt: "2026-10-01",
-  },
-  {
-    id: "rule-2",
-    name: "Conservative Strategy",
-    category: "Finance",
-    minYield: 5,
-    maxFaceValue: 100000,
-    riskTier: "Low",
-    maxPerInvoice: 5000,
-    isEnabled: true,
-    createdAt: "2026-09-15",
-  },
-  {
-    id: "rule-3",
-    name: "Real Estate Opportunities",
-    category: "Real Estate",
-    minYield: 7,
-    maxFaceValue: 75000,
-    riskTier: "Medium",
-    maxPerInvoice: 8000,
-    isEnabled: false,
-    createdAt: "2026-09-01",
-  },
-];
-
-const MOCK_HISTORY: Array<{
-  id: string;
-  invoiceId: string;
-  ruleName: string;
-  amount: number;
-  yield: number;
-  timestamp: string;
-  status: "completed" | "pending" | "failed";
-}> = [
-  {
-    id: "inv-1",
-    invoiceId: "INV-2026-001",
-    ruleName: "High Yield Tech",
-    amount: 5000,
-    yield: 8.5,
-    timestamp: "2026-10-15T14:30:00",
-    status: "completed",
-  },
-  {
-    id: "inv-2",
-    invoiceId: "INV-2026-002",
-    ruleName: "Conservative Strategy",
-    amount: 3500,
-    yield: 5.2,
-    timestamp: "2026-10-14T10:15:00",
-    status: "completed",
-  },
-  {
-    id: "inv-3",
-    invoiceId: "INV-2026-003",
-    ruleName: "High Yield Tech",
-    amount: 7200,
-    yield: 8.8,
-    timestamp: "2026-10-12T16:45:00",
-    status: "completed",
-  },
-];
-
 export function AutoInvestRulesPage() {
   const { address } = useWallet();
-  const [rules, setRules] = useState<AutoInvestRule[]>(MOCK_RULES);
+  const {
+    rules,
+    history,
+    isLoading,
+    isError,
+    create,
+    update,
+    toggle,
+    remove,
+  } = useAutoInvestRules(address);
   const [showFormDialog, setShowFormDialog] = useState(false);
   const [editingRule, setEditingRule] = useState<AutoInvestRule | null>(null);
   const [balanceThreshold] = useState(1000); // XLM
-  const [currentBalance] = useState(15000); // XLM - mock
-  const [showHistory, setShowHistory] = useState(false);
+
+  const historyItems = history.map((event) => ({
+    id: event.id,
+    invoiceId: event.invoice_id,
+    ruleName: event.sector ?? "Auto-invest",
+    amount: event.amount,
+    yield: event.yield_percentage,
+    timestamp: event.executed_at,
+    status: "completed" as const,
+  }));
 
   if (!address) {
     return (
@@ -144,41 +87,28 @@ export function AutoInvestRulesPage() {
 
   const handleSaveRule = (rule: Omit<AutoInvestRule, "id" | "createdAt">) => {
     if (editingRule) {
-      setRules(
-        rules.map((r) =>
-          r.id === editingRule.id
-            ? { ...rule, id: r.id, createdAt: r.createdAt }
-            : r,
-        ),
+      update.mutate(
+        { id: editingRule.id, rule },
+        { onSettled: () => setEditingRule(null) },
       );
     } else {
-      const newRule: AutoInvestRule = {
-        ...rule,
-        id: `rule-${Date.now()}`,
-        createdAt: new Date().toISOString().split("T")[0],
-      };
-      setRules([...rules, newRule]);
+      create.mutate(rule);
     }
-    setEditingRule(null);
     setShowFormDialog(false);
   };
 
   const handleDeleteRule = (id: string) => {
-    setRules(rules.filter((r) => r.id !== id));
+    remove.mutate(id);
   };
 
-  const handleToggleRule = (id: string) => {
-    setRules(
-      rules.map((r) => (r.id === id ? { ...r, isEnabled: !r.isEnabled } : r)),
-    );
+  const handleToggleRule = (rule: AutoInvestRule) => {
+    toggle.mutate({ id: rule.id, isEnabled: !rule.isEnabled });
   };
 
   const handleEditRule = (rule: AutoInvestRule) => {
     setEditingRule(rule);
     setShowFormDialog(true);
   };
-
-  const isAutoInvestPaused = currentBalance < balanceThreshold;
 
   return (
     <main className="container mx-auto px-4 py-8">
@@ -189,23 +119,27 @@ export function AutoInvestRulesPage() {
         </p>
       </div>
 
-      {/* Balance Threshold Alert */}
-      {isAutoInvestPaused && (
-        <Card className="mb-6 border-red-200 bg-red-50">
+      {isError && (
+        <Card className="mb-6 border-red-200 bg-red-50" role="alert">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-red-900">
               <AlertCircle className="size-5" aria-hidden="true" />
-              Auto-Invest Paused
+              Could not load your rules
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-red-800">
-              Your wallet balance ({currentBalance.toLocaleString()} XLM) is
-              below the threshold ({balanceThreshold.toLocaleString()} XLM).
-              Auto-invest rules are paused.
+              Refresh the page to try again.
             </p>
           </CardContent>
         </Card>
+      )}
+
+      {isLoading && (
+        <div className="flex items-center gap-2 text-muted-foreground mb-6" data-testid="rules-loading">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          Loading your auto-invest rules…
+        </div>
       )}
 
       {/* Stats */}
@@ -258,8 +192,8 @@ export function AutoInvestRulesPage() {
           </Button>
         </CardHeader>
         <CardContent>
-          {rules.length === 0 ? (
-            <div className="text-center py-8">
+          {!isLoading && rules.length === 0 ? (
+            <div className="text-center py-8" data-testid="rules-empty">
               <p className="text-muted-foreground mb-4">No rules created yet</p>
               <Button
                 onClick={() => {
@@ -313,7 +247,7 @@ export function AutoInvestRulesPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleToggleRule(rule.id)}
+                            onClick={() => handleToggleRule(rule)}
                             title={
                               rule.isEnabled ? "Disable rule" : "Enable rule"
                             }
@@ -347,7 +281,7 @@ export function AutoInvestRulesPage() {
       </Card>
 
       {/* Auto-Invest History */}
-      <AutoInvestHistory history={MOCK_HISTORY} />
+      <AutoInvestHistory history={historyItems} />
 
       {/* Rule Form Dialog */}
       <RuleFormDialog
