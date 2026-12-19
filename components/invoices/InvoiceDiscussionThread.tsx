@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   BadgeCheck,
@@ -8,8 +8,11 @@ import {
   Clock,
   Flag,
   MessageSquare,
+  Pencil,
   PlusCircle,
+  RefreshCw,
   Search,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,18 +23,26 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { truncateAddress } from "@/lib/stellar";
 import {
-  addCommentToThread,
-  createDiscussionThread,
+  canDeleteComment,
+  canEditComment,
+  deleteComment,
   filterDiscussionThreads,
   getVisibleCommentContent,
-  loadInvoiceThreads,
+  replaceComment,
   reportComment,
-  saveInvoiceThreads,
-  setThreadResolvedState,
   MAX_COMMENT_LENGTH,
   type DiscussionFilter,
   type DiscussionThread,
 } from "@/lib/discussion";
+import {
+  addDiscussionComment,
+  createDiscussionThread,
+  deleteDiscussionComment,
+  editDiscussionComment,
+  fetchInvoiceDiscussions,
+  reportDiscussionComment,
+  setDiscussionResolved,
+} from "@/lib/api/discussion";
 
 interface InvoiceDiscussionThreadProps {
   invoiceId: string;
@@ -48,72 +59,14 @@ export function InvoiceDiscussionThread({
   initialThreads,
   className,
 }: InvoiceDiscussionThreadProps) {
-  const [threads, setThreads] = useState<DiscussionThread[]>(() => {
-    if (initialThreads && initialThreads.length > 0) return initialThreads;
-    const stored = loadInvoiceThreads(invoiceId);
-    if (stored.length > 0) return stored;
-
-    // Seed default sample threads for showcase
-    const defaultThreads: DiscussionThread[] = [
-      {
-        id: `th-${invoiceId}-1`,
-        invoiceId,
-        title: "Settlement terms & late interest policy",
-        authorAddress: "GBV4INVESTORX1234567890ABCDEF",
-        isResolved: true,
-        resolvedAt: new Date(Date.now() - 3600000).toISOString(),
-        resolvedBy: issuerAddress,
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-        comments: [
-          {
-            id: `cm-${invoiceId}-1`,
-            threadId: `th-${invoiceId}-1`,
-            invoiceId,
-            authorAddress: "GBV4INVESTORX1234567890ABCDEF",
-            isIssuer: false,
-            content: "What grace period is applicable before late interest starts accruing?",
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-            isReported: false,
-            moderationStatus: "approved",
-          },
-          {
-            id: `cm-${invoiceId}-2`,
-            threadId: `th-${invoiceId}-1`,
-            invoiceId,
-            authorAddress: issuerAddress,
-            isIssuer: true,
-            content: "There is a 3-day grace period, after which statutory late interest of 5% p.a. applies.",
-            createdAt: new Date(Date.now() - 40000000).toISOString(),
-            isReported: false,
-            moderationStatus: "approved",
-          },
-        ],
-      },
-      {
-        id: `th-${invoiceId}-2`,
-        invoiceId,
-        title: "Bill of Lading verification documentation",
-        authorAddress: "GDA9INVESTORY9876543210FEDCBA",
-        isResolved: false,
-        createdAt: new Date(Date.now() - 10000000).toISOString(),
-        comments: [
-          {
-            id: `cm-${invoiceId}-3`,
-            threadId: `th-${invoiceId}-2`,
-            invoiceId,
-            authorAddress: "GDA9INVESTORY9876543210FEDCBA",
-            isIssuer: false,
-            content: "Has the port authority signed the electronic bill of lading?",
-            createdAt: new Date(Date.now() - 10000000).toISOString(),
-            isReported: false,
-            moderationStatus: "approved",
-          },
-        ],
-      },
-    ];
-    return defaultThreads;
-  });
-
+  const [threads, setThreads] = useState<DiscussionThread[]>(() =>
+    initialThreads ?? [],
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [postError, setPostError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editContent, setEditContent] = useState("");
   const [activeFilter, setActiveFilter] = useState<DiscussionFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showNewThread, setShowNewThread] = useState(false);
@@ -125,67 +78,118 @@ export function InvoiceDiscussionThread({
 
   const isIssuer = currentUserAddress === issuerAddress;
 
-  const updateThreads = (next: DiscussionThread[]) => {
-    setThreads(next);
-    saveInvoiceThreads(invoiceId, next);
-  };
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const remote = await fetchInvoiceDiscussions(invoiceId);
+      setThreads(remote);
+      setLoadError(null);
+    } catch {
+      setLoadError("Could not load discussions. Refresh to try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [invoiceId]);
 
-  const handleCreateThread = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (initialThreads && initialThreads.length > 0) return;
+    void refresh();
+  }, [initialThreads, refresh]);
+
+  const updateThreads = (next: DiscussionThread[]) => setThreads(next);
+
+  const handleCreateThread = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUserAddress) return;
-    if (!newTitle.trim() || !newContent.trim()) return;
+    const title = newTitle.trim();
+    const content = newContent.trim();
+    if (!title || !content) return;
 
-    const thread = createDiscussionThread(
-      invoiceId,
-      newTitle,
-      newContent,
-      currentUserAddress,
-      isIssuer,
-    );
-
-    updateThreads([thread, ...threads]);
-    setNewTitle("");
-    setNewContent("");
-    setShowNewThread(false);
+    try {
+      const created = await createDiscussionThread(invoiceId, { title, content });
+      updateThreads([created, ...threads]);
+      setNewTitle("");
+      setNewContent("");
+      setShowNewThread(false);
+      setPostError(null);
+    } catch {
+      // Keep the draft so a failed post is not lost.
+      setPostError("Could not post your question. Your draft was kept.");
+    }
   };
 
-  const handleAddReply = (threadId: string) => {
+  const handleAddReply = async (threadId: string) => {
     if (!currentUserAddress) return;
     const content = replyContent[threadId]?.trim();
     if (!content) return;
 
-    const targetThread = threads.find((t) => t.id === threadId);
-    if (!targetThread) return;
-
-    const updated = addCommentToThread(
-      targetThread,
-      content,
-      currentUserAddress,
-      isIssuer,
-    );
-
-    updateThreads(threads.map((t) => (t.id === threadId ? updated : t)));
-    setReplyContent((prev) => ({ ...prev, [threadId]: "" }));
+    try {
+      const created = await addDiscussionComment(invoiceId, threadId, content);
+      const target = threads.find((t) => t.id === threadId);
+      if (!target) return;
+      const updated = { ...target, comments: [...target.comments, created] };
+      updateThreads(threads.map((t) => (t.id === threadId ? updated : t)));
+      setReplyContent((prev) => ({ ...prev, [threadId]: "" }));
+      setPostError(null);
+    } catch {
+      setPostError("Could not post your reply. Your draft was kept.");
+    }
   };
 
-  const handleToggleResolved = (thread: DiscussionThread) => {
+  const handleEditComment = async (threadId: string, commentId: string) => {
+    const content = editContent.trim();
+    if (!content) return;
+    try {
+      const updated = await editDiscussionComment(invoiceId, threadId, commentId, content);
+      updateThreads(
+        threads.map((t) =>
+          t.id === threadId ? replaceComment(t, commentId, updated.content) : t,
+        ),
+      );
+      setEditingCommentId(null);
+      setEditContent("");
+      setPostError(null);
+    } catch {
+      setPostError("Could not save your edit. Your draft was kept.");
+    }
+  };
+
+  const handleDeleteComment = async (threadId: string, commentId: string) => {
+    try {
+      await deleteDiscussionComment(invoiceId, threadId, commentId);
+      updateThreads(
+        threads.map((t) => (t.id === threadId ? deleteComment(t, commentId) : t)),
+      );
+      setPostError(null);
+    } catch {
+      setPostError("Could not delete that comment.");
+    }
+  };
+
+  const handleToggleResolved = async (thread: DiscussionThread) => {
     if (!currentUserAddress) return;
-    const updated = setThreadResolvedState(
-      thread,
-      !thread.isResolved,
-      currentUserAddress,
-    );
-    updateThreads(threads.map((t) => (t.id === thread.id ? updated : t)));
+    try {
+      const updated = await setDiscussionResolved(invoiceId, thread.id, !thread.isResolved);
+      updateThreads(threads.map((t) => (t.id === thread.id ? updated : t)));
+    } catch {
+      setPostError("Could not update the thread.");
+    }
   };
 
-  const handleReportComment = (threadId: string, commentId: string) => {
+  const handleReportComment = async (threadId: string, commentId: string) => {
     const reason = reportReason[commentId]?.trim() || "Inappropriate or confidential content";
-    const targetThread = threads.find((t) => t.id === threadId);
-    if (!targetThread) return;
-
-    const updated = reportComment(targetThread, commentId, reason);
-    updateThreads(threads.map((t) => (t.id === threadId ? updated : t)));
-    setReportingCommentId(null);
+    try {
+      await reportDiscussionComment(invoiceId, threadId, commentId, reason);
+      const targetThread = threads.find((t) => t.id === threadId);
+      if (targetThread) {
+        updateThreads(
+          threads.map((t) => (t.id === threadId ? reportComment(t, commentId, reason) : t)),
+        );
+      }
+      setReportingCommentId(null);
+    } catch {
+      setPostError("Could not submit the report.");
+    }
   };
 
   const filteredThreads = filterDiscussionThreads(threads, activeFilter, searchQuery);
@@ -203,24 +207,48 @@ export function InvoiceDiscussionThread({
           </p>
         </div>
 
-        {currentUserAddress ? (
+        <div className="flex items-center gap-2">
           <Button
             size="sm"
-            onClick={() => setShowNewThread(!showNewThread)}
+            variant="outline"
+            onClick={() => void refresh()}
+            disabled={isLoading}
             className="gap-1.5"
-            data-testid="new-thread-btn"
+            data-testid="refresh-discussions"
+            aria-label="Refresh discussions"
           >
-            <PlusCircle className="h-4 w-4" />
-            {showNewThread ? "Cancel" : "Ask Question"}
+            <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
+            Refresh
           </Button>
-        ) : (
-          <Badge variant="outline" className="text-muted-foreground" data-testid="auth-required-badge">
-            Connect wallet to ask questions
-          </Badge>
-        )}
+          {currentUserAddress ? (
+            <Button
+              size="sm"
+              onClick={() => setShowNewThread(!showNewThread)}
+              className="gap-1.5"
+              data-testid="new-thread-btn"
+            >
+              <PlusCircle className="h-4 w-4" />
+              {showNewThread ? "Cancel" : "Ask Question"}
+            </Button>
+          ) : (
+            <Badge variant="outline" className="text-muted-foreground" data-testid="auth-required-badge">
+              Connect wallet to ask questions
+            </Badge>
+          )}
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {loadError && (
+          <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid="discussion-load-error">
+            {loadError}
+          </p>
+        )}
+        {postError && (
+          <p role="alert" className="rounded-md border border-red-300 bg-red-50 p-2 text-xs text-red-900" data-testid="discussion-post-error">
+            {postError}
+          </p>
+        )}
         {/* New Thread Composer */}
         {showNewThread && (
           <form
@@ -413,20 +441,47 @@ export function InvoiceDiscussionThread({
                           </span>
                         </div>
 
-                        {currentUserAddress && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReportingCommentId(
-                                reportingCommentId === comment.id ? null : comment.id,
-                              )
-                            }
-                            className="text-muted-foreground hover:text-destructive flex items-center gap-0.5 text-[10px]"
-                            data-testid={`report-btn-${comment.id}`}
-                          >
-                            <Flag className="h-2.5 w-2.5" /> Report
-                          </button>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {canEditComment(comment, currentUserAddress) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCommentId(
+                                  editingCommentId === comment.id ? null : comment.id,
+                                );
+                                setEditContent(comment.content);
+                              }}
+                              className="text-muted-foreground hover:text-foreground flex items-center gap-0.5 text-[10px]"
+                              data-testid={`edit-btn-${comment.id}`}
+                            >
+                              <Pencil className="h-2.5 w-2.5" /> Edit
+                            </button>
+                          )}
+                          {canDeleteComment(comment, currentUserAddress) && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteComment(thread.id, comment.id)}
+                              className="text-muted-foreground hover:text-destructive flex items-center gap-0.5 text-[10px]"
+                              data-testid={`delete-btn-${comment.id}`}
+                            >
+                              <Trash2 className="h-2.5 w-2.5" /> Delete
+                            </button>
+                          )}
+                          {currentUserAddress && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReportingCommentId(
+                                  reportingCommentId === comment.id ? null : comment.id,
+                                )
+                              }
+                              className="text-muted-foreground hover:text-destructive flex items-center gap-0.5 text-[10px]"
+                              data-testid={`report-btn-${comment.id}`}
+                            >
+                              <Flag className="h-2.5 w-2.5" /> Report
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <p
@@ -439,6 +494,35 @@ export function InvoiceDiscussionThread({
                       >
                         {getVisibleCommentContent(comment, false, currentUserAddress ?? undefined)}
                       </p>
+
+                      {editingCommentId === comment.id && (
+                        <div className="mt-2 flex gap-2" data-testid={`edit-form-${comment.id}`}>
+                          <Input
+                            value={editContent}
+                            onChange={(e) => setEditContent(e.target.value)}
+                            maxLength={MAX_COMMENT_LENGTH}
+                            className="h-7 text-xs"
+                            aria-label="Edit comment"
+                            data-testid={`edit-input-${comment.id}`}
+                          />
+                          <Button
+                            size="sm"
+                            className="h-7 text-[10px]"
+                            onClick={() => void handleEditComment(thread.id, comment.id)}
+                            data-testid={`save-edit-${comment.id}`}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-[10px]"
+                            onClick={() => setEditingCommentId(null)}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
 
                       {/* Moderation report form */}
                       {reportingCommentId === comment.id && (
