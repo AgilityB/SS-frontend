@@ -69,6 +69,14 @@ describe("payout destinations", () => {
     expect(confirmed[0].confirmed).toBe(true);
   });
 
+  it("stamps updatedAt whenever a destination changes", () => {
+    const first = addDestination([], { label: "Bank", address: VALID, requiresMemo: false });
+    expect(first[0].updatedAt).toBe(first[0].createdAt);
+    const edited = updateDestination(first, first[0].id, { label: "Main bank" });
+    expect(edited[0].updatedAt >= first[0].createdAt).toBe(true);
+    expect(isValidStellarAddress(edited[0].address)).toBe(true);
+  });
+
   it("recovers from corrupt stored data", () => {
     expect(parseDestinations("not json")).toEqual([]);
     expect(parseDestinations(JSON.stringify([{ label: "no address" }]))).toEqual([]);

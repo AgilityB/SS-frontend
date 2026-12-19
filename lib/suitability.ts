@@ -112,12 +112,15 @@ export const REQUIRED_TIER: Record<InvoiceRiskGrade, SuitabilityTier> = {
 /**
  * Whether an investor may invest in an invoice of the given risk grade.
  * Unrated invoices are not gated. Investors without a completed profile are
- * treated as conservative until they take the questionnaire.
+ * treated as conservative until they take the questionnaire, and an expired
+ * assessment must be retaken before any investment is allowed (#828).
  */
 export function canInvestInGrade(
   tier: SuitabilityTier | null | undefined,
   grade: InvoiceRiskGrade | null | undefined,
+  expired = false,
 ): boolean {
+  if (expired) return false;
   if (!grade) return true;
   const effective = tier ?? "conservative";
   return TIER_RANK[effective] >= TIER_RANK[REQUIRED_TIER[grade]];
@@ -129,31 +132,25 @@ export const TIER_LABELS: Record<SuitabilityTier, string> = {
   aggressive: "Aggressive",
 };
 
-// ── Persistence (investor profile, client-side) ──────────────────────────────
+// ── Server-backed assessment result (#828) ──────────────────────────────────
 
-export const SUITABILITY_STORAGE_KEY = "ss-suitability-tier";
-export const SUITABILITY_CHANGE_EVENT = "ss-suitability-change";
-
-function isTier(v: unknown): v is SuitabilityTier {
-  return v === "conservative" || v === "moderate" || v === "aggressive";
+/**
+ * The scored result returned by the account API. Stored on the server so it
+ * follows the account and cannot be edited in the browser.
+ */
+export interface SuitabilityAssessment {
+  tier: SuitabilityTier;
+  score: number;
+  assessedAt: string;
+  expiresAt: string;
 }
 
-export function loadSuitabilityTier(): SuitabilityTier | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(SUITABILITY_STORAGE_KEY);
-    return isTier(raw) ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveSuitabilityTier(tier: SuitabilityTier): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(SUITABILITY_STORAGE_KEY, tier);
-  } catch {
-    // storage unavailable: tier still applies for this session via the event
-  }
-  window.dispatchEvent(new CustomEvent(SUITABILITY_CHANGE_EVENT, { detail: tier }));
+/** True when the assessment is past its expiry and a retake is required. */
+export function isAssessmentExpired(
+  assessment: SuitabilityAssessment | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!assessment) return false;
+  const expiry = new Date(assessment.expiresAt).getTime();
+  return Number.isFinite(expiry) && expiry <= now;
 }

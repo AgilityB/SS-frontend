@@ -4,6 +4,11 @@ import {
   addCommentToThread,
   setThreadResolvedState,
   reportComment,
+  replaceComment,
+  deleteComment,
+  canEditComment,
+  canDeleteComment,
+  sanitizeCommentText,
   filterDiscussionThreads,
   getVisibleCommentContent,
   MAX_COMMENT_LENGTH,
@@ -121,5 +126,47 @@ describe("Invoice Discussion Threads with Moderation (#661)", () => {
 
     const modView = getVisibleCommentContent(reportedComment, true);
     expect(modView).toContain("123456");
+  });
+});
+
+describe("discussion author permissions and sanitization (#829)", () => {
+  const issuer = "GISSUER1234567890ABCDEF";
+  const investor1 = "GINVESTOR11111111111111";
+  const other = "GINVESTOR22222222222222";
+
+  it("strips markup and control characters from rendered content", () => {
+    expect(sanitizeCommentText('<script>alert(1)</script>safe')).toBe("alert(1)safe");
+    expect(sanitizeCommentText("line\u0000one")).toBe("lineone");
+    expect(sanitizeCommentText("  padded  ")).toBe("padded");
+  });
+
+  it("renders sanitized text through getVisibleCommentContent", () => {
+    const thread = createDiscussionThread("inv-1", "T", "Hello <b>world</b>", investor1);
+    const rendered = getVisibleCommentContent(thread.comments[0]);
+    expect(rendered).toBe("Hello world");
+  });
+
+  it("only allows the author to edit or delete", () => {
+    const thread = createDiscussionThread("inv-1", "T", "Mine", investor1);
+    const comment = thread.comments[0];
+    expect(canEditComment(comment, investor1)).toBe(true);
+    expect(canDeleteComment(comment, investor1)).toBe(true);
+    expect(canEditComment(comment, other)).toBe(false);
+    expect(canDeleteComment(comment, other)).toBe(false);
+    expect(canEditComment(comment, issuer)).toBe(false);
+    expect(canDeleteComment(comment, null)).toBe(false);
+  });
+
+  it("replaces and deletes comments immutably", () => {
+    const thread = createDiscussionThread("inv-1", "T", "Original", investor1);
+    const commentId = thread.comments[0].id;
+
+    const edited = replaceComment(thread, commentId, "Revised");
+    expect(edited.comments[0].content).toBe("Revised");
+    expect(thread.comments[0].content).toBe("Original");
+
+    const deleted = deleteComment(edited, commentId);
+    expect(deleted.comments).toEqual([]);
+    expect(edited.comments).toHaveLength(1);
   });
 });

@@ -2,35 +2,69 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  SUITABILITY_CHANGE_EVENT,
-  SUITABILITY_STORAGE_KEY,
-  loadSuitabilityTier,
-  saveSuitabilityTier,
-  type SuitabilityTier,
+  fetchSuitabilityAssessment,
+  submitSuitabilityAssessment,
+} from "@/lib/api/suitability";
+import {
+  isAssessmentExpired,
+  type Answers,
+  type SuitabilityAssessment,
 } from "@/lib/suitability";
 
-/** Current investor suitability tier, kept in sync across components/tabs (#391). */
+/**
+ * Investor suitability tier, read from the account API (#828).
+ *
+ * The scored result lives on the server so it follows the account and cannot
+ * be edited in the browser. `expired` is true once the assessment passes its
+ * expiry, which blocks investment until the questionnaire is retaken.
+ */
 export function useSuitabilityTier() {
-  const [tier, setTierState] = useState<SuitabilityTier | null>(null);
+  const [assessment, setAssessment] = useState<SuitabilityAssessment | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    setTierState(loadSuitabilityTier());
-    const onChange = () => setTierState(loadSuitabilityTier());
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === SUITABILITY_STORAGE_KEY) onChange();
-    };
-    window.addEventListener(SUITABILITY_CHANGE_EVENT, onChange);
-    window.addEventListener("storage", onStorage);
+    let cancelled = false;
+    setIsLoading(true);
+    fetchSuitabilityAssessment()
+      .then((result) => {
+        if (!cancelled) setAssessment(result);
+      })
+      .catch(() => {
+        if (!cancelled) setAssessment(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
     return () => {
-      window.removeEventListener(SUITABILITY_CHANGE_EVENT, onChange);
-      window.removeEventListener("storage", onStorage);
+      cancelled = true;
     };
   }, []);
 
-  const setTier = useCallback((next: SuitabilityTier) => {
-    saveSuitabilityTier(next);
-    setTierState(next);
+  const submitAssessment = useCallback(async (answers: Answers) => {
+    setIsSubmitting(true);
+    try {
+      const result = await submitSuitabilityAssessment(answers);
+      setAssessment(result);
+      setSubmitError(null);
+      return result;
+    } catch (error) {
+      setSubmitError("Could not save your risk profile. Try again.");
+      throw error;
+    } finally {
+      setIsSubmitting(false);
+    }
   }, []);
 
-  return { tier, setTier };
+  return {
+    /** Server-scored tier, or null before the first assessment. */
+    tier: assessment?.tier ?? null,
+    assessment,
+    expired: isAssessmentExpired(assessment),
+    isLoading,
+    submitAssessment,
+    isSubmitting,
+    submitError,
+  };
 }

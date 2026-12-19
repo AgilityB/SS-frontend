@@ -8,12 +8,11 @@ import {
   TIER_LABELS,
   computeSuitabilityTier,
   type Answers,
-  type SuitabilityTier,
 } from "@/lib/suitability";
 
 interface RiskProfileQuestionnaireProps {
-  /** Called with the computed tier once the investor submits. */
-  onComplete: (tier: SuitabilityTier) => void;
+  /** Called with the raw answers so the caller can submit them for scoring (#828). */
+  onComplete: (answers: Answers) => void;
   onCancel?: () => void;
 }
 
@@ -73,7 +72,7 @@ export function RiskProfileQuestionnaire({ onComplete, onCancel }: RiskProfileQu
             {step === 0 ? "Cancel" : "Back"}
           </Button>
           {isReview ? (
-            <Button onClick={() => onComplete(computeSuitabilityTier(answers))}>Save profile</Button>
+            <Button onClick={() => onComplete(answers)}>Save profile</Button>
           ) : (
             <Button onClick={() => setStep(step + 1)} disabled={!answered}>
               Next

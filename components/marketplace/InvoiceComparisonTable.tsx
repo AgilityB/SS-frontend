@@ -128,7 +128,7 @@ interface InvoiceComparisonTableProps {
  * dedicated /marketplace/compare page so both stay in step.
  */
 export function InvoiceComparisonTable({ invoices, now }: InvoiceComparisonTableProps) {
-  const { tier } = useSuitabilityTier();
+  const { tier, expired: assessmentExpired } = useSuitabilityTier();
   const referenceDate = now ?? new Date();
 
   if (invoices.length === 0) return null;
@@ -198,7 +198,7 @@ export function InvoiceComparisonTable({ invoices, now }: InvoiceComparisonTable
               const investable =
                 invoice.status === "open" &&
                 !hasMatured(invoice, referenceDate) &&
-                canInvestInGrade(tier, grade);
+                canInvestInGrade(tier, grade, assessmentExpired);
 
               if (!investable) {
                 return (
@@ -207,7 +207,7 @@ export function InvoiceComparisonTable({ invoices, now }: InvoiceComparisonTable
                       data-testid={`compare-closed-${invoice.id}`}
                       className="text-xs text-muted-foreground"
                     >
-                      {grade && !canInvestInGrade(tier, grade)
+                      {grade && !canInvestInGrade(tier, grade, assessmentExpired)
                         ? `Requires ${TIER_LABELS[REQUIRED_TIER[grade]]} risk profile`
                         : "Not open for investment"}
                     </span>

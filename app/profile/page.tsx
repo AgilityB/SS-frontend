@@ -16,7 +16,13 @@ import { TIER_LABELS } from "@/lib/suitability";
 
 export default function ProfilePage() {
   usePageTitle("Profile");
-  const { tier, setTier } = useSuitabilityTier();
+  const {
+    tier,
+    expired,
+    submitAssessment,
+    isSubmitting,
+    submitError,
+  } = useSuitabilityTier();
   const [retaking, setRetaking] = useState(false);
   const { data: accreditation, isError: accreditationError } = useAccreditationStatus();
   const expiry = accreditation?.expires_at ? new Date(accreditation.expires_at) : null;
@@ -58,21 +64,36 @@ export default function ProfilePage() {
         </h2>
         {retaking ? (
           <RiskProfileQuestionnaire
-            onComplete={(next) => {
-              setTier(next);
-              setRetaking(false);
+            onComplete={(answers) => {
+              void submitAssessment(answers).then(() => setRetaking(false));
             }}
             onCancel={() => setRetaking(false)}
           />
         ) : (
-          <div className="flex items-center gap-4">
-            <p className="text-sm">
-              Suitability tier:{" "}
-              <strong data-testid="profile-tier">{tier ? TIER_LABELS[tier] : "Not set"}</strong>
-            </p>
-            <Button variant="outline" onClick={() => setRetaking(true)}>
-              {tier ? "Retake questionnaire" : "Take questionnaire"}
-            </Button>
+          <div className="space-y-2">
+            {expired && (
+              <p
+                role="alert"
+                className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900"
+                data-testid="suitability-expired"
+              >
+                Your risk profile has expired. Retake the questionnaire to keep investing.
+              </p>
+            )}
+            {submitError && (
+              <p role="alert" className="text-sm text-red-700" data-testid="suitability-submit-error">
+                {submitError}
+              </p>
+            )}
+            <div className="flex items-center gap-4">
+              <p className="text-sm">
+                Suitability tier:{" "}
+                <strong data-testid="profile-tier">{tier ? TIER_LABELS[tier] : "Not set"}</strong>
+              </p>
+              <Button variant="outline" disabled={isSubmitting} onClick={() => setRetaking(true)}>
+                {tier ? "Retake questionnaire" : "Take questionnaire"}
+              </Button>
+            </div>
           </div>
         )}
       </section>

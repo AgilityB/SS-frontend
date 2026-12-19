@@ -42,6 +42,33 @@ export type DiscussionFilter = "all" | "unanswered" | "issuer_reply" | "resolved
 export const MAX_COMMENT_LENGTH = 500;
 
 /**
+ * Strips markup and control characters so rendered discussion content cannot
+ * inject HTML or terminal escapes, regardless of what the server returns.
+ */
+export function sanitizeCommentText(raw: string): string {
+  return raw
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/<[^>]*>/g, "")
+    .trim();
+}
+
+/** Only the comment author may edit or delete their own comment (#829). */
+export function canEditComment(
+  comment: DiscussionComment,
+  viewerAddress?: string | null,
+): boolean {
+  return Boolean(viewerAddress) && viewerAddress === comment.authorAddress;
+}
+
+export function canDeleteComment(
+  comment: DiscussionComment,
+  viewerAddress?: string | null,
+): boolean {
+  return canEditComment(comment, viewerAddress);
+}
+
+/**
  * Filters and searches discussion threads based on tab and query.
  * Resolved threads remain searchable per acceptance criteria.
  */
@@ -98,7 +125,7 @@ export function getVisibleCommentContent(
   if (comment.moderationStatus === "rejected") {
     return "[This comment was removed by moderation policy.]";
   }
-  return comment.content;
+  return sanitizeCommentText(comment.content);
 }
 
 /**
@@ -217,25 +244,27 @@ export function reportComment(
   };
 }
 
-// ─── Storage Persistence ───────────────────────────────────────────────────
-
-const STORAGE_PREFIX = "ss_discussion_threads_";
-
-export function loadInvoiceThreads(invoiceId: string): DiscussionThread[] {
-  try {
-    if (typeof window === "undefined") return [];
-    const raw = localStorage.getItem(`${STORAGE_PREFIX}${invoiceId}`);
-    return raw ? (JSON.parse(raw) as DiscussionThread[]) : [];
-  } catch {
-    return [];
-  }
+/** Replaces a comment in place after a successful edit (#829). */
+export function replaceComment(
+  thread: DiscussionThread,
+  commentId: string,
+  content: string,
+): DiscussionThread {
+  return {
+    ...thread,
+    comments: thread.comments.map((c) =>
+      c.id === commentId ? { ...c, content: content.trim() } : c,
+    ),
+  };
 }
 
-export function saveInvoiceThreads(invoiceId: string, threads: DiscussionThread[]): void {
-  try {
-    if (typeof window === "undefined") return;
-    localStorage.setItem(`${STORAGE_PREFIX}${invoiceId}`, JSON.stringify(threads));
-  } catch {
-    // Graceful storage fallback
-  }
+/** Removes a comment from a thread (#829). */
+export function deleteComment(
+  thread: DiscussionThread,
+  commentId: string,
+): DiscussionThread {
+  return {
+    ...thread,
+    comments: thread.comments.filter((c) => c.id !== commentId),
+  };
 }

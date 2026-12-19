@@ -55,9 +55,9 @@ export function InvoiceCard({
 }: InvoiceCardProps) {
   const published = invoice.status === "open";
   const expired = isExpired(invoice.due_date);
-  const { tier } = useSuitabilityTier();
+  const { tier, expired: assessmentExpired } = useSuitabilityTier();
   const grade = invoice.risk_rating?.tier;
-  const locked = !canInvestInGrade(tier, grade);
+  const locked = !canInvestInGrade(tier, grade, assessmentExpired);
   const { isSandbox } = useSandboxMode();
 
   // Compute hours remaining so the threshold warning badge knows whether to show.
