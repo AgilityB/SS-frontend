@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   createSavingsGoal,
@@ -12,15 +12,24 @@ import {
   type SavingsGoal,
   type SavingsGoalInput,
 } from "@/lib/savingsGoals";
+import {
+  deleteGoalAllocation,
+  deleteSavingsGoal,
+  fetchGoalAllocations,
+  fetchSavingsGoals,
+  patchSavingsGoal,
+  pushGoalAllocation,
+  pushSavingsGoal,
+} from "@/lib/api/savingsGoals";
+import { mergeByUpdatedAt, pendingPushes } from "@/lib/accountSync";
 
 /**
- * Investor savings goals state (#662).
+ * Investor savings goals (#662, #830).
  *
- * Goals and their confirmed allocations are user-authored data with no
- * backend route yet, so they are persisted in localStorage: the same
- * approach the app already uses for saved views and recently-viewed
- * invoices. The hook owns persistence and the CRUD transitions; every
- * calculation lives in `lib/savingsGoals`.
+ * Goals and allocations follow the account. Browser storage is only an
+ * offline cache: local entries are merged with the server list on load
+ * (newest `updatedAt` wins), and anything not yet on the server is pushed
+ * on the next successful sync so offline work is not lost.
  */
 
 const GOALS_STORAGE_KEY = "ss_savings_goals";
@@ -40,7 +49,7 @@ export interface RecordAllocationInput {
   confirmed?: boolean;
 }
 
-function readList<T>(key: string): T[] {
+function readList<T extends { id: string; updatedAt?: string }>(key: string): T[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(key);
@@ -50,13 +59,6 @@ function readList<T>(key: string): T[] {
   } catch {
     return [];
   }
-}
-
-function readState(): SavingsGoalsState {
-  return {
-    goals: readList<SavingsGoal>(GOALS_STORAGE_KEY),
-    allocations: readList<GoalAllocation>(ALLOCATIONS_STORAGE_KEY),
-  };
 }
 
 function writeState(state: SavingsGoalsState): void {
@@ -72,68 +74,171 @@ function writeState(state: SavingsGoalsState): void {
   }
 }
 
+/** Backfills `updatedAt` on entries written before account sync existed. */
+function normalizeAllocation(raw: GoalAllocation): GoalAllocation {
+  return {
+    ...raw,
+    updatedAt:
+      raw.updatedAt ||
+      raw.confirmedAt ||
+      new Date(0).toISOString(),
+  };
+}
+
+async function syncState(): Promise<{ state: SavingsGoalsState; syncError: string | null }> {
+  const local: SavingsGoalsState = {
+    goals: readList<SavingsGoal>(GOALS_STORAGE_KEY),
+    allocations: readList<GoalAllocation>(ALLOCATIONS_STORAGE_KEY).map(normalizeAllocation),
+  };
+
+  try {
+    const [remoteGoals, remoteAllocations] = await Promise.all([
+      fetchSavingsGoals(),
+      fetchGoalAllocations(),
+    ]);
+
+    for (const goal of pendingPushes(remoteGoals, local.goals)) {
+      try {
+        const exists = remoteGoals.some((g) => g.id === goal.id);
+        await (exists ? patchSavingsGoal(goal) : pushSavingsGoal(goal));
+      } catch {
+        // Cached copy is retried on the next sync.
+      }
+    }
+    for (const allocation of pendingPushes(remoteAllocations, local.allocations)) {
+      try {
+        await pushGoalAllocation(allocation);
+      } catch {
+        // Cached copy is retried on the next sync.
+      }
+    }
+
+    const state: SavingsGoalsState = {
+      goals: mergeByUpdatedAt(remoteGoals, local.goals),
+      allocations: mergeByUpdatedAt(remoteAllocations, local.allocations),
+    };
+    writeState(state);
+    return { state, syncError: null };
+  } catch {
+    return {
+      state: local,
+      syncError: "Could not sync savings goals. Your changes are cached and will sync later.",
+    };
+  }
+}
+
 export function useSavingsGoals() {
-  const [state, setState] = useState<SavingsGoalsState>(() => readState());
+  const [state, setState] = useState<SavingsGoalsState>(() => ({
+    goals: readList<SavingsGoal>(GOALS_STORAGE_KEY),
+    allocations: readList<GoalAllocation>(ALLOCATIONS_STORAGE_KEY).map(normalizeAllocation),
+  }));
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const current = useRef(state);
+  current.current = state;
+
+  useEffect(() => {
+    let cancelled = false;
+    void syncState().then(({ state: synced, syncError: error }) => {
+      if (cancelled) return;
+      setState(synced);
+      setSyncError(error);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const commit = useCallback((next: SavingsGoalsState) => {
     setState(next);
     writeState(next);
   }, []);
 
+  /** Mirrors a local change to the account; offline edits stay cached. */
+  const pushGoal = useCallback((goal: SavingsGoal) => {
+    void (async () => {
+      try {
+        await (current.current.goals.some((g) => g.id === goal.id)
+          ? patchSavingsGoal(goal)
+          : pushSavingsGoal(goal));
+        setSyncError(null);
+      } catch {
+        setSyncError("Could not sync savings goals. Your changes are cached and will sync later.");
+      }
+    })();
+  }, []);
+
+  const pushAllocation = useCallback((allocation: GoalAllocation) => {
+    void pushGoalAllocation(allocation).then(
+      () => setSyncError(null),
+      () =>
+        setSyncError(
+          "Could not sync savings goals. Your changes are cached and will sync later.",
+        ),
+    );
+  }, []);
+
   const create = useCallback(
     (input: SavingsGoalInput) => {
       const goal = createSavingsGoal(input, Date.now());
-      commit({ ...state, goals: [...state.goals, goal] });
+      commit({ ...current.current, goals: [...current.current.goals, goal] });
+      pushGoal(goal);
       toast.success(`Savings goal "${goal.name}" created.`);
       return goal;
     },
-    [commit, state],
+    [commit, pushGoal],
   );
 
   const update = useCallback(
     (id: string, patch: Partial<SavingsGoalInput>) => {
-      commit({
-        ...state,
-        goals: updateGoalInList(state.goals, id, patch, Date.now()),
-      });
+      const goals = updateGoalInList(current.current.goals, id, patch, Date.now());
+      commit({ ...current.current, goals });
+      const updated = goals.find((g) => g.id === id);
+      if (updated) pushGoal(updated);
       toast.success("Savings goal updated.");
     },
-    [commit, state],
+    [commit, pushGoal],
   );
 
   const pause = useCallback(
     (id: string) => {
-      commit({
-        ...state,
-        goals: pauseGoalInList(state.goals, id, Date.now()),
-      });
+      const goals = pauseGoalInList(current.current.goals, id, Date.now());
+      commit({ ...current.current, goals });
+      const updated = goals.find((g) => g.id === id);
+      if (updated) pushGoal(updated);
       toast.success("Savings goal paused.");
     },
-    [commit, state],
+    [commit, pushGoal],
   );
 
   const resume = useCallback(
     (id: string) => {
-      commit({
-        ...state,
-        goals: resumeGoalInList(state.goals, id, Date.now()),
-      });
+      const goals = resumeGoalInList(current.current.goals, id, Date.now());
+      commit({ ...current.current, goals });
+      const updated = goals.find((g) => g.id === id);
+      if (updated) pushGoal(updated);
       toast.success("Savings goal resumed.");
     },
-    [commit, state],
+    [commit, pushGoal],
   );
 
   const remove = useCallback(
     (id: string) => {
-      commit({
-        goals: removeGoalFromList(state.goals, id),
-        allocations: state.allocations.filter(
+      const next: SavingsGoalsState = {
+        goals: removeGoalFromList(current.current.goals, id),
+        allocations: current.current.allocations.filter(
           (allocation) => allocation.goalId !== id,
         ),
-      });
+      };
+      commit(next);
+      void deleteSavingsGoal(id).catch(() =>
+        setSyncError("Could not sync savings goals. Your changes are cached and will sync later."),
+      );
+      for (const allocation of current.current.allocations.filter((a) => a.goalId === id)) {
+        void deleteGoalAllocation(allocation.id).catch(() => undefined);
+      }
       toast.success("Savings goal deleted.");
     },
-    [commit, state],
+    [commit],
   );
 
   const recordAllocation = useCallback(
@@ -147,19 +252,25 @@ export function useSavingsGoals() {
         amount,
         status: confirmed ? "confirmed" : "pending",
         confirmedAt: confirmed ? new Date(timestamp).toISOString() : null,
+        updatedAt: new Date(timestamp).toISOString(),
       };
-      commit({ ...state, allocations: [...state.allocations, allocation] });
+      commit({
+        ...current.current,
+        allocations: [...current.current.allocations, allocation],
+      });
+      pushAllocation(allocation);
       toast.success(
         confirmed ? "Confirmed investment logged." : "Pending commitment logged.",
       );
       return allocation;
     },
-    [commit, state],
+    [commit, pushAllocation],
   );
 
   return {
     goals: state.goals,
     allocations: state.allocations,
+    syncError,
     create,
     update,
     pause,
