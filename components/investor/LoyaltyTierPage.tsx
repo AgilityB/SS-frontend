@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Award, Calendar, CheckCircle2, Gift, History, PartyPopper, RefreshCw, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useInvestorLoyalty } from "@/hooks/useInvestorLoyalty";
+import { useLoyaltyLedger } from "@/hooks/useLoyaltyLedger";
 import { useWallet } from "@/context/WalletContext";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import {
@@ -31,46 +32,34 @@ import {
   evaluateLoyaltyWithSnapshot,
 } from "@/lib/loyalty";
 
-const MOCK_LEDGER_ENTRIES: LoyaltyRewardLedgerEntry[] = [
-  {
-    id: "rw-1",
-    date: "2026-10-15T10:00:00Z",
-    type: "earned",
-    amount: 150,
-    description: "Yield boost multiplier on Invoice #INV-882",
-    category: "yield_boost",
-    status: "cleared",
-  },
-  {
-    id: "rw-2",
-    date: "2026-10-28T14:30:00Z",
-    type: "earned",
-    amount: 50,
-    description: "Silver tier fee discount rebate",
-    category: "fee_discount",
-    status: "cleared",
-  },
-  {
-    id: "rw-3",
-    date: "2026-11-05T09:15:00Z",
-    type: "redeemed",
-    amount: 100,
-    description: "Redemption to Stellar USDC wallet",
-    category: "cashback",
-    status: "cleared",
-  },
-];
-
 export function LoyaltyTierPage() {
   usePageTitle("Loyalty tier");
   const { address, isConnected } = useWallet();
   const { data: initialLoyalty, isLoading, isError } = useInvestorLoyalty(address);
+  const {
+    data: ledgerPages,
+    isLoading: ledgerLoading,
+    isError: ledgerError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useLoyaltyLedger(address);
 
   const [retentionDays] = useState(45); // Active investor retention
   const [redeemAmount, setRedeemAmount] = useState("");
-  const [ledger, setLedger] = useState(() => reconcileRewardLedger(MOCK_LEDGER_ENTRIES));
+  const [localRedemptions, setLocalRedemptions] = useState<LoyaltyRewardLedgerEntry[]>([]);
   const [redemptionError, setRedemptionError] = useState<string | null>(null);
   const [redemptionSuccess, setRedemptionSuccess] = useState<string | null>(null);
+
+  const serverEntries = useMemo<LoyaltyRewardLedgerEntry[]>(
+    () => (ledgerPages?.pages ?? []).flatMap((page) => page.entries),
+    [ledgerPages],
+  );
+
+  const ledger = useMemo(
+    () => reconcileRewardLedger([...serverEntries, ...localRedemptions]),
+    [serverEntries, localRedemptions],
+  );
 
   // Server snapshot evaluation state
   const [customSnapshot, setCustomSnapshot] = useState<ServerLoyaltySnapshot | null>(null);
@@ -134,7 +123,10 @@ export function LoyaltyTierPage() {
     if (!res.success) {
       setRedemptionError(res.error || "Failed to redeem reward.");
     } else {
-      setLedger(res.updatedSummary);
+      const redeemed = res.updatedSummary.entries[0];
+      if (redeemed) {
+        setLocalRedemptions((prev) => [...prev, redeemed]);
+      }
       setRedeemAmount("");
       setRedemptionSuccess(`Successfully redeemed ${amt} XLM.`);
     }
@@ -354,38 +346,66 @@ export function LoyaltyTierPage() {
           )}
 
           {/* Ledger Table */}
-          <Table data-testid="rewards-ledger-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {ledger.entries.map((entry) => (
-                <TableRow key={entry.id} data-testid={`ledger-row-${entry.id}`}>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(entry.date).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={entry.type === "earned" ? "default" : "outline"} className="capitalize">
-                      {entry.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">{entry.description}</TableCell>
-                  <TableCell className={`text-right font-medium tabular-nums ${entry.type === "earned" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
-                    {entry.type === "earned" ? `+${entry.amount}` : `-${entry.amount}`} XLM
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className="text-xs text-muted-foreground capitalize">{entry.status}</span>
-                  </TableCell>
+          {ledgerLoading ? (
+            <p className="py-4 text-center text-sm text-muted-foreground" data-testid="ledger-loading">
+              Loading reward history…
+            </p>
+          ) : ledgerError ? (
+            <p className="py-4 text-center text-sm text-destructive" role="alert" data-testid="ledger-error">
+              Could not load your reward ledger. Refresh to try again.
+            </p>
+          ) : ledger.entries.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground" data-testid="ledger-empty">
+              No rewards yet. Your earned multipliers and redemptions will appear here.
+            </p>
+          ) : (
+            <Table data-testid="rewards-ledger-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {ledger.entries.map((entry) => (
+                  <TableRow key={entry.id} data-testid={`ledger-row-${entry.id}`}>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(entry.date).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={entry.type === "earned" ? "default" : "outline"} className="capitalize">
+                        {entry.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm">{entry.description}</TableCell>
+                    <TableCell className={`text-right font-medium tabular-nums ${entry.type === "earned" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                      {entry.type === "earned" ? `+${entry.amount}` : `-${entry.amount}`} XLM
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className="text-xs text-muted-foreground capitalize">{entry.status}</span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          {hasNextPage && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              data-testid="ledger-load-more"
+              className="w-full"
+            >
+              {isFetchingNextPage ? "Loading…" : "Load more history"}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

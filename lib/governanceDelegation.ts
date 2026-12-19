@@ -212,31 +212,3 @@ export function updateDelegation(
     return d;
   });
 }
-
-const STORAGE_KEY_PREFIX = "ss_governance_delegations_";
-
-export function loadStoredDelegations(keyId: string): GovernanceDelegation[] {
-  if (typeof window === "undefined" || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(`${STORAGE_KEY_PREFIX}${keyId}`);
-    if (!raw) return [];
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-}
-
-export function saveStoredDelegations(
-  keyId: string,
-  delegations: GovernanceDelegation[]
-): void {
-  if (typeof window === "undefined" || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(
-      `${STORAGE_KEY_PREFIX}${keyId}`,
-      JSON.stringify(delegations)
-    );
-  } catch {
-    // ignore local storage quota errors
-  }
-}
