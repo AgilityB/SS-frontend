@@ -15,11 +15,9 @@ import { GovernanceDelegationModal } from "@/components/keys/GovernanceDelegatio
 import { GovernanceDelegationList } from "@/components/keys/GovernanceDelegationList";
 import {
   calculateEffectiveVotingPower,
-  loadStoredDelegations,
-  revokeDelegation,
-  saveStoredDelegations,
   type GovernanceDelegation,
 } from "@/lib/governanceDelegation";
+import { useGovernanceDelegations } from "@/hooks/useGovernanceDelegations";
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now());
@@ -176,14 +174,12 @@ export function GovernanceTab({
   const { data, isLoading } = useKeyProposals(keyId, status, jwt);
   const proposals = data?.proposals ?? [];
 
-  // Local delegations state
-  const [delegations, setDelegations] = useState<GovernanceDelegation[]>(() =>
-    loadStoredDelegations(keyId)
-  );
-
-  useEffect(() => {
-    saveStoredDelegations(keyId, delegations);
-  }, [keyId, delegations]);
+  // Server-backed delegations (#822)
+  const {
+    delegations,
+    createDelegation,
+    revoke,
+  } = useGovernanceDelegations(keyId, jwt);
 
   const userAddr = address ?? "";
 
@@ -208,12 +204,10 @@ export function GovernanceTab({
     [holderBalance, outgoing, incoming, now]
   );
 
-  const handleDelegationCreated = (newDel: GovernanceDelegation) => {
-    setDelegations((prev) => [...prev, newDel]);
-  };
+  const handleDelegationCreated = (_newDel: GovernanceDelegation) => {};
 
   const handleRevoke = (id: string) => {
-    setDelegations((prev) => revokeDelegation(id, prev, Date.now()));
+    void revoke(id, userAddr).catch(() => {});
   };
 
   return (
@@ -334,6 +328,7 @@ export function GovernanceTab({
           whitelistEnabled={whitelistEnabled}
           open={delegationModalOpen}
           onOpenChange={setDelegationModalOpen}
+          submitDelegation={createDelegation}
           onDelegationCreated={handleDelegationCreated}
         />
       )}
