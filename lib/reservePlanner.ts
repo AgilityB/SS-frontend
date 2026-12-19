@@ -15,6 +15,8 @@ export interface ScheduledContribution {
   sourceAccount: string;
   description?: string;
   recurring?: "none" | "weekly" | "monthly";
+  /** Local what-if scenario entry — not persisted to the server. */
+  isWhatIf?: boolean;
 }
 
 export type WarningSeverity = "info" | "warning" | "critical";

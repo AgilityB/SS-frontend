@@ -29,6 +29,7 @@ import {
   useLimitOrders,
   usePlaceLimitOrderMutation,
 } from "@/hooks/useLimitOrders";
+import { useLimitOrderHistory } from "@/hooks/useLimitOrderHistory";
 import { useInvoiceOrderBook } from "@/hooks/useInvoiceOrderBook";
 import {
   DEFAULT_PROTOCOL_LIMITS,
@@ -342,48 +343,16 @@ interface ActiveOrdersListProps {
   walletAddress: string | null | undefined;
 }
 
-const SAMPLE_HISTORICAL_ORDERS: ExtendedLimitOrder[] = [
-  {
-    id: "ord-m1",
-    invoice_id: "inv-881",
-    investor_address: "GINV",
-    fraction_amount: 20,
-    max_price_per_fraction: 98.0,
-    total_escrowed: 1960.0,
-    status: "filled",
-    created_at: "2026-10-10T10:00:00Z",
-    matched_at: "2026-10-10T10:15:00Z",
-    avg_execution_price: 97.5,
-    audit_id: "AUD-FILL-9982",
-  },
-  {
-    id: "ord-c1",
-    invoice_id: "inv-882",
-    investor_address: "GINV",
-    fraction_amount: 15,
-    max_price_per_fraction: 105.0,
-    total_escrowed: 1575.0,
-    status: "cancelled",
-    created_at: "2026-10-14T09:00:00Z",
-    cancelled_at: "2026-10-14T11:00:00Z",
-    audit_id: "AUD-CANC-1142",
-  },
-  {
-    id: "ord-e1",
-    invoice_id: "inv-883",
-    investor_address: "GINV",
-    fraction_amount: 10,
-    max_price_per_fraction: 92.0,
-    total_escrowed: 920.0,
-    status: "expired",
-    created_at: "2026-09-01T12:00:00Z",
-    expires_at: "2026-09-04T12:00:00Z",
-    audit_id: "AUD-EXP-0081",
-  },
-];
-
 function ActiveOrdersList({ walletAddress }: ActiveOrdersListProps) {
   const { data: rawOrders, isLoading } = useLimitOrders(walletAddress);
+  const {
+    data: historyPages,
+    isLoading: historyLoading,
+    isError: historyError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useLimitOrderHistory(walletAddress);
   const cancelMutation = useCancelLimitOrderMutation(walletAddress);
 
   const [activeTab, setActiveTab] = useState<string>("open");
@@ -392,10 +361,17 @@ function ActiveOrdersList({ walletAddress }: ActiveOrdersListProps) {
   const allOrders: ExtendedLimitOrder[] = useMemo(() => {
     const live = (rawOrders ?? []).map((o) => ({
       ...o,
-      audit_id: `AUD-LIVE-${o.id}`,
+      audit_id: o.audit_id ?? `AUD-LIVE-${o.id}`,
     }));
-    return [...live, ...SAMPLE_HISTORICAL_ORDERS];
-  }, [rawOrders]);
+    const historical = (historyPages?.pages ?? [])
+      .flatMap((page) => page.orders)
+      .map((o) => ({
+        ...o,
+        audit_id: o.audit_id ?? `AUD-HIST-${o.id}`,
+      }));
+    const liveIds = new Set(live.map((o) => o.id));
+    return [...live, ...historical.filter((o) => !liveIds.has(o.id))];
+  }, [rawOrders, historyPages]);
 
   const filteredOrders = useMemo(() => {
     if (activeTab === "all") return allOrders;
@@ -408,7 +384,7 @@ function ActiveOrdersList({ walletAddress }: ActiveOrdersListProps) {
 
   if (!walletAddress) return null;
 
-  if (isLoading) {
+  if (isLoading || historyLoading) {
     return (
       <div className="space-y-2" data-testid="active-orders-loading">
         {Array.from({ length: 2 }).map((_, i) => (
@@ -488,6 +464,12 @@ function ActiveOrdersList({ walletAddress }: ActiveOrdersListProps) {
         </TabsList>
       </Tabs>
 
+      {historyError && (
+        <p className="py-3 text-center text-sm text-destructive" role="alert" data-testid="order-history-error">
+          Could not load your order history. Refresh to try again.
+        </p>
+      )}
+
       {filteredOrders.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted-foreground" data-testid="no-active-orders">
           No {activeTab === "all" ? "" : activeTab} limit orders
@@ -562,6 +544,20 @@ function ActiveOrdersList({ walletAddress }: ActiveOrdersListProps) {
             );
           })}
         </ul>
+      )}
+
+      {hasNextPage && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => fetchNextPage()}
+          disabled={isFetchingNextPage}
+          data-testid="order-history-load-more"
+          className="w-full"
+        >
+          {isFetchingNextPage ? "Loading…" : "Load more history"}
+        </Button>
       )}
     </div>
   );

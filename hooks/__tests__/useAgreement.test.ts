@@ -11,75 +11,160 @@ import {
 } from "@/hooks/useAgreement";
 
 describe("useAgreement Hook (Issue #760)", () => {
+import { renderHook, act, waitFor } from "@testing-library/react";
+
+
+const fetchMock = vi.fn();
+
+vi.stubGlobal("fetch", fetchMock);
+
+function jsonResponse(payload: unknown, ok = true, status = 200) {
+  return {
+    ok,
+    status,
+    json: async () => payload,
+  } as Response;
+}
+
+describe("useAgreement Hook (Issue #820)", () => {
   beforeEach(() => {
-    localStorage.clear();
+    fetchMock.mockReset();
   });
 
-  it("initializes with unaccepted state when storage is empty", () => {
+  it("loads accepted agreements from the server", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        {
+          version: CURRENT_TERMS_VERSION,
+          acceptedAt: "2026-12-01T00:00:00.000Z",
+          termsTitle: "Terms",
+          confirmationId: "AGR-SERVER-1",
+        },
+      ])
+    );
+
     const { result } = renderHook(() => useAgreement());
 
-    expect(result.current.currentVersion).toBe(CURRENT_TERMS_VERSION);
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/agreements/acceptances",
+      expect.anything()
+    );
+    expect(result.current.hasAcceptedCurrentVersion).toBe(true);
+    expect(result.current.isInvestingBlocked).toBe(false);
+    expect(result.current.acceptedAgreements[0].confirmationId).toBe("AGR-SERVER-1");
+  });
+
+  it("blocks investing until the current version is accepted", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        {
+          version: "2.0.0",
+          acceptedAt: "2026-01-01T00:00:00.000Z",
+          termsTitle: "Old Terms",
+          confirmationId: "AGR-OLD-1",
+        },
+      ])
+    );
+
+    const { result } = renderHook(() => useAgreement());
+
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
     expect(result.current.hasAcceptedCurrentVersion).toBe(false);
     expect(result.current.isInvestingBlocked).toBe(true);
     expect(result.current.investingBlockReason).toContain(CURRENT_TERMS_VERSION);
-    expect(result.current.acceptedAgreements).toEqual([]);
+    expect(result.current.latestAcceptedVersion).toBe("2.0.0");
   });
 
-  it("records acceptance with version, timestamp and confirmationId", () => {
+  it("records acceptance using the confirmation id returned by the server", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        version: CURRENT_TERMS_VERSION,
+        acceptedAt: "2026-12-19T00:00:00.000Z",
+        termsTitle: "Terms",
+        confirmationId: "AGR-SERVER-NEW",
+      })
+    );
+
     const { result } = renderHook(() => useAgreement());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
 
     let record: any;
-    act(() => {
-      record = result.current.acceptAgreement();
+    await act(async () => {
+      record = await result.current.acceptAgreement();
     });
 
-    expect(record.version).toBe(CURRENT_TERMS_VERSION);
-    expect(record.confirmationId).toMatch(/^AGR-/);
-    expect(record.acceptedAt).toBeDefined();
-
+    expect(record.confirmationId).toBe("AGR-SERVER-NEW");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/agreements/acceptances",
+      expect.objectContaining({ method: "POST" })
+    );
     expect(result.current.hasAcceptedCurrentVersion).toBe(true);
     expect(result.current.isInvestingBlocked).toBe(false);
-    expect(result.current.investingBlockReason).toBeNull();
-    expect(result.current.acceptedAgreements.length).toBe(1);
-
-    // Verify localStorage persistence
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY_AGREEMENTS) || "[]");
-    expect(stored.length).toBe(1);
-    expect(stored[0].version).toBe(CURRENT_TERMS_VERSION);
   });
 
-  it("re-prompts and blocks investing when terms version changes", () => {
-    // User had previously accepted v2.0.0
-    const previousAcceptance = [
-      {
-        version: "2.0.0",
-        acceptedAt: "2026-01-01T00:00:00.000Z",
-        termsTitle: "Old Terms",
-        confirmationId: "AGR-OLD-1",
-      },
-    ];
-    localStorage.setItem(STORAGE_KEY_AGREEMENTS, JSON.stringify(previousAcceptance));
+  it("re-prompts when the terms version changes and accepts the new version", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        {
+          version: "2.0.0",
+          acceptedAt: "2026-01-01T00:00:00.000Z",
+          termsTitle: "Old Terms",
+          confirmationId: "AGR-OLD-1",
+        },
+      ])
+    );
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        version: CURRENT_TERMS_VERSION,
+        acceptedAt: "2026-12-19T00:00:00.000Z",
+        termsTitle: "Terms",
+        confirmationId: "AGR-NEW-1",
+      })
+    );
 
-    // Platform is now at CURRENT_TERMS_VERSION (2.1.0)
     const { result } = renderHook(() => useAgreement());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
 
-    expect(result.current.hasAcceptedCurrentVersion).toBe(false);
     expect(result.current.isInvestingBlocked).toBe(true);
-    expect(result.current.investingBlockReason).toContain("2.1.0");
-    expect(result.current.latestAcceptedVersion).toBe("2.0.0");
 
-    // Accepting the new version unblocks investing
-    act(() => {
-      result.current.acceptAgreement("2.1.0");
+    await act(async () => {
+      await result.current.acceptAgreement(CURRENT_TERMS_VERSION);
     });
 
     expect(result.current.hasAcceptedCurrentVersion).toBe(true);
     expect(result.current.isInvestingBlocked).toBe(false);
     expect(result.current.acceptedAgreements.length).toBe(2);
+    expect(result.current.acceptedAgreements[0].confirmationId).toBe("AGR-NEW-1");
   });
 
-  it("handles agreement copy download", () => {
+  it("does not mark acceptance when the request fails", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ message: "server error" }, false, 500)
+    );
+
     const { result } = renderHook(() => useAgreement());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+    await act(async () => {
+      await expect(result.current.acceptAgreement()).rejects.toThrow();
+    });
+
+    expect(result.current.hasAcceptedCurrentVersion).toBe(false);
+    expect(result.current.isInvestingBlocked).toBe(true);
+    expect(result.current.acceptError).toBeTruthy();
+    expect(result.current.acceptedAgreements).toEqual([]);
+  });
+
+  it("handles agreement copy download", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+
+    const { result } = renderHook(() => useAgreement());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
 
     const createObjectURL = vi.fn().mockReturnValue("blob:mock-url");
     const revokeObjectURL = vi.fn();
