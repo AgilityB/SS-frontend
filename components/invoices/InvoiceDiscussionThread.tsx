@@ -91,10 +91,12 @@ export function InvoiceDiscussionThread({
     }
   }, [invoiceId]);
 
+  const hasInitialThreads = Boolean(initialThreads && initialThreads.length > 0);
+
   useEffect(() => {
-    if (initialThreads && initialThreads.length > 0) return;
+    if (hasInitialThreads) return;
     void refresh();
-  }, [initialThreads, refresh]);
+  }, [hasInitialThreads, refresh]);
 
   const updateThreads = (next: DiscussionThread[]) => setThreads(next);
 
