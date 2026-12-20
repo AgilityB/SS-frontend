@@ -5,6 +5,7 @@ import enCommon from "../locales/en/common.json";
 import esCommon from "../locales/es/common.json";
 import frCommon from "../locales/fr/common.json";
 import { getRawStorageItem } from "@/lib/storage";
+import { LOCALE_STORAGE_KEY, parseLocaleCookie, resolveLocale } from "@/lib/locale";
 
 const resources = {
   en: { common: enCommon },
@@ -19,19 +20,13 @@ const getInitialLanguage = (): string => {
     return "en";
   }
 
-  // Check localStorage first
-  const stored = getRawStorageItem("language");
-  if (stored && ["en", "es", "fr"].includes(stored)) {
-    return stored;
-  }
-
-  // Check navigator.language
-  const navLang = navigator.language.split("-")[0];
-  if (["en", "es", "fr"].includes(navLang)) {
-    return navLang;
-  }
-
-  return "en";
+  // Cookie first (matches the server-rendered lang), then the legacy
+  // stored preference, then navigator.language.
+  return resolveLocale({
+    cookie: parseLocaleCookie(document.cookie),
+    stored: getRawStorageItem(LOCALE_STORAGE_KEY),
+    navigatorLanguage: navigator.language,
+  });
 };
 
 i18n.use(initReactI18next).init({
