@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -39,10 +39,24 @@ import {
   resolveDispute,
   transitionToAdjudication,
   type DisputeStage,
+  type EvidencePayload,
   type EvidenceType,
   type InvoiceDisputeRecord,
   type ParticipantRole,
 } from "@/lib/disputeEvidence";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  EVIDENCE_ACCEPTED_TYPES,
+  EVIDENCE_MAX_FILE_BYTES,
+  fetchPersistedEvidence,
+  persistEvidence,
+  signAttestation,
+  uploadEvidenceFile,
+  validateEvidenceFile,
+  type PersistEvidenceInput,
+  type UploadedEvidenceFile,
+} from "@/lib/api/disputeEvidence";
+import type { DisputeTimelineEvent } from "@/lib/disputeEvidence";
 
 interface DisputeEvidenceTimelineProps {
   invoiceId: string;
@@ -50,6 +64,18 @@ interface DisputeEvidenceTimelineProps {
   initialDispute?: InvoiceDisputeRecord;
   currentUserRole?: ParticipantRole;
   currentUserAddress?: string;
+  /** Injectable for tests; defaults hit the real document/dispute APIs (#817). */
+  onUploadFile?: (file: File) => Promise<UploadedEvidenceFile>;
+  onSignAttestation?: (input: {
+    invoiceId: string;
+    signer: string;
+    claim: string;
+  }) => Promise<string>;
+  onPersistEvidence?: (
+    invoiceId: string,
+    input: PersistEvidenceInput,
+  ) => Promise<DisputeTimelineEvent | null>;
+  loadPersistedEvidence?: (invoiceId: string) => Promise<DisputeTimelineEvent[]>;
 }
 
 const DEFAULT_ISSUER = "GBZXN7PIRZGNMHGA72ODXR6DTZS657SDNVWYTG52M7NA65I4Q2IT5678";
@@ -62,6 +88,10 @@ export function DisputeEvidenceTimeline({
   initialDispute,
   currentUserRole = "issuer",
   currentUserAddress = DEFAULT_ISSUER,
+  onUploadFile = uploadEvidenceFile,
+  onSignAttestation = (input) => signAttestation(input),
+  onPersistEvidence = persistEvidence,
+  loadPersistedEvidence = fetchPersistedEvidence,
 }: DisputeEvidenceTimelineProps) {
   const [dispute, setDispute] = useState<InvoiceDisputeRecord>(
     () =>
@@ -73,15 +103,35 @@ export function DisputeEvidenceTimeline({
   const [evidenceTab, setEvidenceTab] = useState<EvidenceType>("text");
   const [title, setTitle] = useState("");
   const [textStatement, setTextStatement] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [fileCid, setFileCid] = useState("");
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [attestationClaim, setAttestationClaim] = useState("");
-  const [attestationSignature, setAttestationSignature] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfidential, setIsConfidential] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   const isLocked = !canSubmitEvidence(dispute.stage);
+
+  // Evidence persisted through the API survives a reload (#817).
+  useEffect(() => {
+    let cancelled = false;
+    loadPersistedEvidence(invoiceId)
+      .then((events) => {
+        if (cancelled || events.length === 0) return;
+        setDispute((prev) => {
+          const known = new Set(prev.events.map((e) => e.eventId));
+          const merged = [...prev.events, ...events.filter((e) => !known.has(e.eventId))];
+          return { ...prev, events: merged };
+        });
+      })
+      .catch(() => {
+        // Timeline still renders local/initial events if the API is down.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invoiceId]);
 
   // Filter events based on active role
   const visibleEvents = useMemo(() => {
@@ -98,7 +148,7 @@ export function DisputeEvidenceTimeline({
     });
   }, [dispute.events, activeRole, currentUserAddress, dispute.claimantAddress, dispute.respondentAddress, sortOrder]);
 
-  const handleSubmitEvidence = (e: React.FormEvent) => {
+  const handleSubmitEvidence = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmissionError(null);
 
@@ -114,8 +164,9 @@ export function DisputeEvidenceTimeline({
       return;
     }
 
+    setIsSubmitting(true);
     try {
-      let payload = {};
+      let payload: EvidencePayload = {};
       if (evidenceTab === "text") {
         if (!textStatement.trim()) {
           setSubmissionError("Text statement is required");
@@ -123,8 +174,8 @@ export function DisputeEvidenceTimeline({
         }
         payload = { textStatement: textStatement.trim() };
       } else if (evidenceTab === "upload") {
-        if (!fileName.trim()) {
-          setSubmissionError("File name is required");
+        if (!evidenceFile) {
+          setSubmissionError("Choose a file to upload as evidence");
           return;
         }
         if (!fileCid.trim()) {
@@ -136,6 +187,13 @@ export function DisputeEvidenceTimeline({
           fileCid: fileCid.trim(),
           fileMimeType: "application/pdf",
           fileSizeBytes: 102400,
+        // Only the CID returned by the document API is recorded (#817).
+        const uploaded = await onUploadFile(evidenceFile);
+        payload = {
+          fileName: uploaded.fileName,
+          fileCid: uploaded.cid,
+          fileMimeType: uploaded.fileMimeType,
+          fileSizeBytes: uploaded.fileSizeBytes,
         };
       } else if (evidenceTab === "attestation") {
         if (!attestationClaim.trim()) {
@@ -144,36 +202,57 @@ export function DisputeEvidenceTimeline({
         }
         if (!attestationSignature.trim()) {
           setSubmissionError("Attestation signature is required");
+        // Real wallet signature over the canonical claim message (#817).
+        const signature = await onSignAttestation({
+          invoiceId,
+          signer: currentUserAddress,
+          claim: attestationClaim.trim(),
+        });
+        if (!signature) {
+          setSubmissionError("Attestation was not signed");
           return;
         }
         payload = {
           attestationSigner: currentUserAddress,
           attestationClaim: attestationClaim.trim(),
           attestationSignature: attestationSignature.trim(),
+          attestationSignature: signature,
         };
       }
 
-      const updated = addEvidenceEvent(
-        dispute,
-        activeRole,
-        currentUserAddress,
-        evidenceTab,
-        title.trim(),
+      // Persist through the API first; only then show it on the timeline.
+      const persisted = await onPersistEvidence(invoiceId, {
+        actorRole: activeRole,
+        actorAddress: currentUserAddress,
+        evidenceType: evidenceTab,
+        title: title.trim(),
         payload,
-        isConfidential
-      );
+        isConfidential,
+      });
 
-      setDispute(updated);
+      setDispute((prev) =>
+        persisted
+          ? { ...prev, events: [...prev.events, persisted] }
+          : addEvidenceEvent(
+              prev,
+              activeRole,
+              currentUserAddress,
+              evidenceTab,
+              title.trim(),
+              payload,
+              isConfidential
+            )
+      );
       setTitle("");
       setTextStatement("");
-      setFileName("");
-      setFileCid("");
+      setEvidenceFile(null);
       setAttestationClaim("");
-      setAttestationSignature("");
     } catch (err: unknown) {
       setSubmissionError(
         err instanceof Error ? err.message : "Evidence submission failed"
       );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -533,24 +612,40 @@ export function DisputeEvidenceTimeline({
 
                 <TabsContent value="upload" className="space-y-3 pt-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="file-name">Document Name</Label>
+                    <Label htmlFor="evidence-file">Evidence File</Label>
                     <Input
-                      id="file-name"
-                      placeholder="e.g. proof_of_delivery_bol.pdf"
-                      value={fileName}
-                      onChange={(e) => setFileName(e.target.value)}
-                      data-testid="input-file-name"
+                      id="evidence-file"
+                      type="file"
+                      accept={EVIDENCE_ACCEPTED_TYPES.join(",")}
+                      data-testid="input-evidence-file"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setSubmissionError(null);
+                        if (file) {
+                          try {
+                            validateEvidenceFile(file);
+                          } catch (err) {
+                            setSubmissionError(
+                              err instanceof Error ? err.message : "Invalid evidence file"
+                            );
+                            e.target.value = "";
+                            setEvidenceFile(null);
+                            return;
+                          }
+                        }
+                        setEvidenceFile(file);
+                      }}
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="file-cid">IPFS Content Identifier (CID)</Label>
-                    <Input
-                      id="file-cid"
-                      placeholder="e.g. QmZtmD2qt8fQgdfmkfd82ndsa8fd"
-                      value={fileCid}
-                      onChange={(e) => setFileCid(e.target.value)}
-                      data-testid="input-file-cid"
-                    />
+                    <p className="text-xs text-muted-foreground">
+                      PDF, PNG, JPEG, WebP, or plain text, up to{" "}
+                      {Math.round(EVIDENCE_MAX_FILE_BYTES / (1024 * 1024))} MB. The file is
+                      uploaded and the returned CID is recorded.
+                    </p>
+                    {evidenceFile && (
+                      <p className="text-xs" data-testid="selected-evidence-file">
+                        {evidenceFile.name} ({evidenceFile.size.toLocaleString()} bytes)
+                      </p>
+                    )}
                   </div>
                 </TabsContent>
 
@@ -565,22 +660,15 @@ export function DisputeEvidenceTimeline({
                       data-testid="input-attestation-claim"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="attestation-signature">Cryptographic Signature</Label>
-                    <Input
-                      id="attestation-signature"
-                      placeholder="SIG_ED25519_..."
-                      value={attestationSignature}
-                      onChange={(e) => setAttestationSignature(e.target.value)}
-                      data-testid="input-attestation-signature"
-                    />
-                  </div>
+                  <p className="text-xs text-muted-foreground">
+                      Submitting requests a wallet signature over this claim; submission is
+                      blocked without a signature.
+                    </p>
                 </TabsContent>
               </Tabs>
 
               <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="confidential-toggle"
                   checked={isConfidential}
                   onChange={(e) => setIsConfidential(e.target.checked)}
@@ -599,8 +687,8 @@ export function DisputeEvidenceTimeline({
               )}
 
               <div className="flex justify-end pt-2">
-                <Button type="submit" size="sm" data-testid="submit-evidence-btn">
-                  Submit Evidence
+                <Button type="submit" size="sm" disabled={isSubmitting} data-testid="submit-evidence-btn">
+                  {isSubmitting ? "Submitting..." : "Submit Evidence"}
                 </Button>
               </div>
             </form>

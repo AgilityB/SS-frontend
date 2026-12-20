@@ -91,7 +91,7 @@ export default function WatchlistPage() {
           data-testid="watchlist-loading"
         >
           {Array.from({ length: 3 }).map((_, index) => (
-            <WatchlistCardSkeleton key={index} />
+            <WatchlistCardSkeleton key={`placeholder-${index}`} />
           ))}
         </div>
       ) : isError ? (

@@ -126,7 +126,7 @@ export function TradingControlsPanel() {
       {isLoading ? (
         <div className="space-y-2" data-testid="trading-controls-loading">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-20 w-full" />
           ))}
         </div>
       ) : controls.length === 0 ? (

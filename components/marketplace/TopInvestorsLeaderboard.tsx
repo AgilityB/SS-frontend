@@ -18,7 +18,7 @@ export function TopInvestorsLeaderboard() {
         <CardContent>
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="flex items-center justify-between py-2 border-b last:border-0">
+              <div key={`placeholder-${index}`} className="flex items-center justify-between py-2 border-b last:border-0">
                 <div className="flex items-center gap-4">
                   <Skeleton className="h-5 w-6" />
                   <Skeleton className="h-5 w-32" />
@@ -72,7 +72,7 @@ export function TopInvestorsLeaderboard() {
                 const rank = index + 1;
 
                 return (
-                  <tr key={walletAddr || index} className="hover:bg-muted/30 transition-colors">
+                  <tr key={walletAddr || `unknown-${rank}`} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-semibold text-center">{rank}</td>
                     <td className="px-4 py-3 font-mono">{truncateAddress(walletAddr)}</td>
                     <td className="px-4 py-3 text-right font-medium"><Money xlm={totalCommitted} /></td>

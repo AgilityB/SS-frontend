@@ -21,6 +21,7 @@ import {
 import { usePortfolioConcentration } from "@/hooks/usePortfolioConcentration";
 import { formatXLM } from "@/lib/format";
 import { ExposureTreemap } from "./ExposureTreemap";
+import { Button } from "@/components/ui/button";
 
 const TABS: Array<{ value: ConcentrationTab; label: string }> = [
   { value: "debtor", label: "Debtor" },
@@ -56,14 +57,14 @@ export function ConcentrationPanel({
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       aria-label="How exposure is calculated"
                       data-testid="concentration-info"
                       className="text-muted-foreground hover:text-foreground"
                     >
                       <Info className="h-4 w-4" />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>
                     Share is each segment&apos;s outstanding principal divided by the total

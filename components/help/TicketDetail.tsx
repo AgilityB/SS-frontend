@@ -10,6 +10,7 @@ import {
   useSupportTicketDetail,
   useReplySupportTicket,
 } from "@/hooks/useSupportTickets";
+import { Textarea } from "@/components/ui/textarea";
 
 interface TicketDetailProps {
   ticketId: string;
@@ -100,7 +101,7 @@ export function TicketDetail({ ticketId }: TicketDetailProps) {
             <p className="text-sm font-medium">Reply</p>
           </CardHeader>
           <CardContent className="space-y-3 pb-4">
-            <textarea
+            <Textarea
               rows={4}
               value={replyBody}
               onChange={(e) => setReplyBody(e.target.value)}

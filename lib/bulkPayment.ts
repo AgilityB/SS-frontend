@@ -211,7 +211,12 @@ export async function executeBulkPaymentBatch(
   const successfulSettlements: SettlementHistoryEntry[] = [];
 
   for (const item of items) {
-    if (item.status === "cancelled" || item.error?.includes("Validation error")) {
+    // Already-settled rows are never paid again on a re-run or retry (#816).
+    if (
+      item.status === "success" ||
+      item.status === "cancelled" ||
+      item.error?.includes("Validation error")
+    ) {
       results.push(item);
       continue;
     }
@@ -271,6 +276,7 @@ export async function retryBulkPaymentRow(
   submitPaymentFn: (item: BulkPaymentRow) => Promise<{ txHash: string }>,
   onRowUpdate?: (updatedRow: BulkPaymentRow) => void,
 ): Promise<BulkPaymentRow> {
+  if (row.status === "success") return row;
   const processing: BulkPaymentRow = { ...row, status: "processing" };
   onRowUpdate?.(processing);
 

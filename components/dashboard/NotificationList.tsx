@@ -16,7 +16,7 @@ export function NotificationList() {
         </CardHeader>
         <CardContent className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex items-center justify-between p-3 rounded-lg border">
+            <div key={`placeholder-${i}`} className="flex items-center justify-between p-3 rounded-lg border">
               <div className="space-y-1">
                 <Skeleton className="h-4 w-48" />
                 <Skeleton className="h-3 w-32" />

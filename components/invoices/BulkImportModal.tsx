@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 const PREVIEW_ROWS = 20;
@@ -214,7 +215,7 @@ function ModalContent({ onClose }: ModalContentProps) {
           Drag and drop a CSV file here, or click to select
         </p>
         <p className="text-xs text-muted-foreground">Max 2 MB · .csv only</p>
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           accept=".csv"

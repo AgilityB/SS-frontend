@@ -6,6 +6,7 @@ import { formatPercent } from "@/lib/format";
 import { Money } from "@/components/currency";
 import { InvoiceStatusBadge } from "@/components/invoices/InvoiceStatusBadge";
 import { formatDate, type IssuerInvoice } from "@/lib/issuers";
+import { DataTable } from "@/components/ui/data-table";
 
 interface InvoiceHistoryTableProps {
   invoices: IssuerInvoice[];
@@ -16,7 +17,7 @@ function HistorySkeleton() {
   return (
     <div className="space-y-3" data-testid="invoice-history-loading">
       {Array.from({ length: 3 }).map((_, i) => (
-        <Skeleton key={i} className="h-10 w-full" />
+        <Skeleton key={`placeholder-${i}`} className="h-10 w-full" />
       ))}
     </div>
   );
@@ -47,75 +48,27 @@ export function InvoiceHistoryTable({ invoices, isLoading = false }: InvoiceHist
             This issuer has not published any invoices yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="invoice-history-table">
-              <thead>
-                <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    Title
-                  </th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">
-                    Face value
-                  </th>
-                  <th scope="col" className="py-2 pr-4 text-right font-medium">
-                    Yield
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    Status
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    Maturity
-                  </th>
-                  <th scope="col" className="py-2 font-medium">
-                    Settlement
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((invoice) => (
-                  <tr
-                    key={invoice.id}
-                    data-testid={`history-row-${invoice.id}`}
-                    className="border-b last:border-0"
-                  >
-                    <td className="py-3 pr-4 font-medium">{invoice.title}</td>
-                    <td className="py-3 pr-4 text-right tabular-nums">
-                      <Money xlm={invoice.face_value} />
-                    </td>
-                    <td className="py-3 pr-4 text-right tabular-nums">
-                      {formatPercent(invoice.yield_percentage)}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <InvoiceStatusBadge status={invoice.status} />
-                    </td>
-                    <td className="py-3 pr-4 tabular-nums">
-                      {formatDate(invoice.maturity_date)}
-                    </td>
-                    <td className="py-3">
-                      {invoice.settlement?.outcome ? (
-                        <span
-                          data-testid={`settlement-outcome-${invoice.id}`}
-                          className={
-                            invoice.settlement.outcome === "on_time"
-                              ? "text-xs font-medium text-green-700"
-                              : "text-xs font-medium text-muted-foreground"
-                          }
-                        >
-                          {invoice.settlement.outcome === "on_time"
-                            ? "On time"
-                            : invoice.settlement.outcome === "late"
-                              ? "Late"
-                              : "Defaulted"}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            caption="Invoice history"
+            testId="invoice-history-table"
+            data={sorted}
+            getRowId={(invoice) => invoice.id}
+            rowTestId={(invoice) => `history-row-${invoice.id}`}
+            pageSize={10}
+            initialSort={{ columnId: "maturity", direction: "desc" }}
+            columns={[
+              { id: "title", label: "Title", header: "Title", sortable: true, sortValue: (invoice) => invoice.title, cellClassName: "font-medium", cell: (invoice) => invoice.title },
+              { id: "face", label: "Face value", header: "Face value", align: "right", sortable: true, sortValue: (invoice) => invoice.face_value, cellClassName: "tabular-nums", cell: (invoice) => <Money xlm={invoice.face_value} /> },
+              { id: "yield", label: "Yield", header: "Yield", align: "right", sortable: true, sortValue: (invoice) => invoice.yield_percentage, cellClassName: "tabular-nums", cell: (invoice) => formatPercent(invoice.yield_percentage) },
+              { id: "status", label: "Status", header: "Status", cell: (invoice) => <InvoiceStatusBadge status={invoice.status} /> },
+              { id: "maturity", label: "Maturity", header: "Maturity", sortable: true, sortValue: (invoice) => invoice.maturity_date, cellClassName: "tabular-nums", cell: (invoice) => formatDate(invoice.maturity_date) },
+              { id: "settlement", label: "Settlement", header: "Settlement", cell: (invoice) => invoice.settlement?.outcome ? (
+                <span data-testid={`settlement-outcome-${invoice.id}`} className={invoice.settlement.outcome === "on_time" ? "text-xs font-medium text-green-700" : "text-xs font-medium text-muted-foreground"}>
+                  {invoice.settlement.outcome === "on_time" ? "On time" : invoice.settlement.outcome === "late" ? "Late" : "Defaulted"}
+                </span>
+              ) : (<span className="text-xs text-muted-foreground">—</span>) },
+            ]}
+          />
         )}
       </CardContent>
     </Card>

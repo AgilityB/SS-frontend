@@ -29,14 +29,18 @@ import {
   type SettlementHistoryEntry,
 } from "@/lib/bulkPayment";
 
-const SAMPLE_CSV = `invoice_id,debtor_reference,amount,scheduled_date,memo
-inv-101,DEBTOR-CORP-A,500,2026-07-01,Settlement July Batch
-inv-102,DEBTOR-CORP-B,750,2026-07-02,Batch payment 102
-inv-103,DEBTOR-CORP-C,1200,2026-07-03,Invoice 103 Final`;
+/** Downloadable CSV template (#816) — the form itself starts empty. */
+export const BULK_PAYMENT_CSV_TEMPLATE =
+  "invoice_id,debtor_reference,amount,scheduled_date,memo\n";
 
 interface BulkPaymentSchedulerProps {
   walletBalance?: number;
-  onSubmitPayment?: (item: BulkPaymentRow) => Promise<{ txHash: string }>;
+  /**
+   * Required real submission handler (#816): prepare via API, wallet-sign,
+   * and resolve only after confirmation. There is deliberately no default —
+   * a missing handler must never fabricate a transaction hash.
+   */
+  onSubmitPayment: (item: BulkPaymentRow) => Promise<{ txHash: string }>;
   className?: string;
 }
 
@@ -45,21 +49,26 @@ export function BulkPaymentScheduler({
   onSubmitPayment = async (_item): Promise<{ txHash: string }> => {
     throw new Error("onSubmitPayment must be provided by the host application");
   },
+  onSubmitPayment,
   className,
 }: BulkPaymentSchedulerProps) {
   const [startDate, setStartDate] = useState("2026-07-01");
   const [endDate, setEndDate] = useState("2026-07-31");
-  const [csvText, setCsvText] = useState(SAMPLE_CSV);
+  const [csvText, setCsvText] = useState("");
   const [isExecuting, setIsExecuting] = useState(false);
-  const [preview, setPreview] = useState<BulkPaymentBatchPreview | null>(() =>
-    parseBulkPaymentCsv(SAMPLE_CSV, {
-      startDate: "2026-07-01",
-      endDate: "2026-07-31",
-      availableBalance: walletBalance,
-    }),
-  );
-  const [rows, setRows] = useState<BulkPaymentRow[]>(() => preview?.items ?? []);
+  const [preview, setPreview] = useState<BulkPaymentBatchPreview | null>(null);
+  const [rows, setRows] = useState<BulkPaymentRow[]>([]);
   const [history, setHistory] = useState<SettlementHistoryEntry[]>(() => loadSettlementHistory());
+
+  const handleDownloadTemplate = () => {
+    const blob = new Blob([BULK_PAYMENT_CSV_TEMPLATE], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bulk-payments-template.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleCsvChange = (text: string) => {
     setCsvText(text);
@@ -91,7 +100,7 @@ export function BulkPaymentScheduler({
 
     const { results } = await executeBulkPaymentBatch(
       batchId,
-      preview.items,
+      rows.length > 0 ? rows : preview.items,
       onSubmitPayment,
       (updated) => {
         setRows((prev) => prev.map((r) => (r.rowNumber === updated.rowNumber ? updated : r)));
@@ -158,9 +167,10 @@ export function BulkPaymentScheduler({
                 variant="ghost"
                 size="sm"
                 className="h-7 text-xs"
-                onClick={() => handleCsvChange(SAMPLE_CSV)}
+                data-testid="download-template-btn"
+                onClick={handleDownloadTemplate}
               >
-                Reset Sample
+                <Download className="mr-1 h-3 w-3" /> Download CSV Template
               </Button>
             </div>
             <Textarea
@@ -222,8 +232,8 @@ export function BulkPaymentScheduler({
               <AlertTitle>Unresolved CSV Validation Errors</AlertTitle>
               <AlertDescription className="mt-1 text-xs">
                 <ul className="list-disc pl-5 space-y-0.5">
-                  {preview.errors.map((err, i) => (
-                    <li key={i} data-testid={`error-row-${err.rowNumber}`}>
+                  {preview.errors.map((err) => (
+                    <li key={`${err.rowNumber}-${err.message}`} data-testid={`error-row-${err.rowNumber}`}>
                       {err.message}
                     </li>
                   ))}

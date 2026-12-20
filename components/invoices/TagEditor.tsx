@@ -10,6 +10,7 @@ import {
   removeTag,
   suggestTags,
 } from "@/lib/invoiceNotes";
+import { Button } from "@/components/ui/button";
 
 export interface TagEditorProps {
   tags: string[];
@@ -49,14 +50,14 @@ export function TagEditor({ tags, onChange, knownTags }: TagEditorProps) {
             data-testid={`tag-${tag}`}
           >
             {tag}
-            <button
+            <Button variant="ghost"
               type="button"
               aria-label={`Remove tag ${tag}`}
               onClick={() => onChange(removeTag(tags, tag))}
               className="rounded-full hover:text-destructive"
             >
               <X className="h-3 w-3" aria-hidden="true" />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -91,13 +92,13 @@ export function TagEditor({ tags, onChange, knownTags }: TagEditorProps) {
         >
           {suggestions.map((tag) => (
             <li key={tag}>
-              <button
+              <Button variant="ghost"
                 type="button"
                 className="rounded-full border px-2 py-0.5 text-xs hover:bg-accent"
                 onClick={() => commit(tag)}
               >
                 {tag}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

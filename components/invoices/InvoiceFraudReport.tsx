@@ -22,6 +22,9 @@ import {
   type InvoiceReportReason,
   INVOICE_REPORT_REASONS,
 } from "@/lib/api";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { createStableId } from "@/lib/stableKeys";
 
 const FRAUD_CATEGORIES: { value: InvoiceReportReason; label: string }[] = [
   { value: "forged_invoice", label: "Forged Invoice" },
@@ -50,6 +53,7 @@ async function evidenceHash(evidence: string): Promise<string> {
 }
 
 interface UploadedFile {
+  id: string;
   file: File;
   progress: number;
 }
@@ -152,7 +156,7 @@ export function InvoiceFraudReport({
         return;
       }
 
-      setUploadedFiles((prev) => [...prev, { file, progress: 100 }]);
+      setUploadedFiles((prev) => [...prev, { id: createStableId("evidence-file"), file, progress: 100 }]);
     });
 
     if (errors.length > 0) {
@@ -219,7 +223,7 @@ export function InvoiceFraudReport({
             <div className="space-y-4">
               <label className="block space-y-2 text-sm font-medium">
                 Fraud Category *
-                <select
+                <NativeSelect
                   className="w-full rounded-md border bg-background px-3 py-2"
                   value={reason}
                   onChange={(e) =>
@@ -233,7 +237,7 @@ export function InvoiceFraudReport({
                       {opt.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <label className="block space-y-2 text-sm font-medium">
                 Description{" "}
@@ -265,7 +269,7 @@ export function InvoiceFraudReport({
                   onDrop={handleDrop}
                   data-testid="file-upload-zone"
                 >
-                  <input
+                  <Input
                     type="file"
                     multiple
                     accept=".pdf,.png,.jpg,.jpeg"
@@ -289,17 +293,17 @@ export function InvoiceFraudReport({
                   <div className="space-y-2">
                     {uploadedFiles.map((item, idx) => (
                       <div
-                        key={idx}
+                        key={item.id}
                         className="flex items-center justify-between rounded-md border p-2 text-sm"
                       >
                         <span className="truncate">{item.file.name}</span>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => removeFile(idx)}
                           className="text-muted-foreground hover:text-foreground"
                         >
                           <X className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </div>
                     ))}
                   </div>

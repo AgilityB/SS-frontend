@@ -97,7 +97,7 @@ export function PlatformActivityFeed({ limit = 20 }: { limit?: number }) {
         </CardHeader>
         <CardContent className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-14 w-full" />
           ))}
         </CardContent>
       </Card>

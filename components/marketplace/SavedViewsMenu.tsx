@@ -172,7 +172,7 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
                     )}
                   </span>
                   <span className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       data-action="rename"
                       className="p-1 rounded hover:bg-muted"
@@ -184,8 +184,8 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
                       title="Rename"
                     >
                       <Pencil className="size-3" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost"
                       type="button"
                       data-action="delete"
                       className="p-1 rounded hover:bg-destructive/10 text-destructive"
@@ -197,7 +197,7 @@ export function SavedViewsMenu({ currentFilters, onApply }: SavedViewsMenuProps)
                       title="Delete"
                     >
                       <Trash2 className="size-3" />
-                    </button>
+                    </Button>
                   </span>
                 </DropdownMenuItem>
               ),

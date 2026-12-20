@@ -96,7 +96,7 @@ export function InvoiceRatingWidget({
         <>
         <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
           {[1, 2, 3, 4, 5].map((star) => (
-            <button
+            <Button variant="ghost"
               key={star}
               type="button"
               role="radio"
@@ -115,7 +115,7 @@ export function InvoiceRatingWidget({
                 )}
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           ))}
         </div>
 

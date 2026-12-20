@@ -24,6 +24,7 @@ import {
 import { RolloverActivityList } from "./RolloverActivityList";
 import { RolloverSummaryCard } from "./RolloverSummaryCard";
 import { DisableRolloverDialog } from "./DisableRolloverDialog";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface RolloverSettingsPanelProps {
   className?: string;
@@ -184,7 +185,7 @@ export function RolloverSettingsPanel({ className }: RolloverSettingsPanelProps)
               >
                 <div className="space-y-2">
                   <Label htmlFor="rollover-sector">Sector</Label>
-                  <select
+                  <NativeSelect
                     id="rollover-sector"
                     value={draft.sector}
                     onChange={(event) => updateField("sector", event.target.value)}
@@ -197,7 +198,7 @@ export function RolloverSettingsPanel({ className }: RolloverSettingsPanelProps)
                         {AUTO_INVEST_SECTOR_LABELS[sector]}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {submitted && validation.errors.sector && (
                     <p role="alert" className="text-xs text-destructive" data-testid="rollover-sector-error">
                       {validation.errors.sector}

@@ -51,7 +51,7 @@ export function FeaturedInvoicesCarousel({
         <div className="mb-3 h-6 w-48 animate-pulse rounded bg-muted" />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i}>
+            <Card key={`placeholder-${i}`}>
               <CardHeader className="pb-2">
                 <Skeleton className="h-5 w-3/4" />
               </CardHeader>

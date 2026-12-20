@@ -3,6 +3,7 @@
 import { AlertCircle, Plus } from "lucide-react";
 import { needsMemoWarning, type Destination } from "@/lib/destinations";
 import { truncateAddress } from "@/lib/stellar";
+import { Button } from "@/components/ui/button";
 
 interface DestinationPickerProps {
   destinations: Destination[];
@@ -41,7 +42,7 @@ export function DestinationPicker({
             data-testid={`picker-destination-${destination.id}`}
             className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"
           >
-            <button
+            <Button variant="ghost"
               type="button"
               disabled={!usable}
               aria-pressed={selectedId === destination.id}
@@ -53,7 +54,7 @@ export function DestinationPicker({
               <span className="font-mono text-xs text-muted-foreground">
                 {truncateAddress(destination.address)}
               </span>
-            </button>
+            </Button>
 
             {needsMemoWarning(destination) && (
               <span
@@ -66,27 +67,27 @@ export function DestinationPicker({
             )}
 
             {!usable && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => onConfirm(destination.id)}
                 data-testid={`confirm-destination-${destination.id}`}
                 className="text-xs font-medium text-primary underline"
               >
                 Confirm to enable
-              </button>
+              </Button>
             )}
           </div>
         );
       })}
 
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={onUseNew}
         data-testid="use-new-address"
         className="inline-flex items-center gap-1 text-sm text-primary underline"
       >
         <Plus className="size-3.5" /> Use new address
-      </button>
+      </Button>
     </fieldset>
   );
 }

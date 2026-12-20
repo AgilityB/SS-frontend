@@ -1,6 +1,23 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TaxProfileStep } from "@/components/onboarding/TaxProfileStep";
+
+const { fetchTaxProfile, saveTaxProfileToServer } = vi.hoisted(() => ({
+  fetchTaxProfile: vi.fn().mockResolvedValue(null),
+  saveTaxProfileToServer: vi.fn().mockResolvedValue({
+    country: "United States",
+    maskedTin: "••••••6789",
+    formType: "W-9",
+    certified: true,
+    status: "pending",
+    submittedAt: "2026-12-20T00:00:00.000Z",
+  }),
+}));
+vi.mock("@/lib/api/taxProfile", () => ({
+  fetchTaxProfile,
+  saveTaxProfileToServer,
+  deleteTaxProfile: vi.fn().mockResolvedValue(undefined),
+}));
 
 describe("TaxProfileStep Component (Issue #759)", () => {
   beforeEach(() => {
@@ -30,7 +47,7 @@ describe("TaxProfileStep Component (Issue #759)", () => {
     expect(screen.getByTestId("tax-help-text").textContent).toContain("W-8BEN");
   });
 
-  it("enables submit only when valid TIN and certification are provided", () => {
+  it("enables submit only when valid TIN and certification are provided", async () => {
     const onSuccess = vi.fn();
     render(<TaxProfileStep onSuccess={onSuccess} />);
 
@@ -50,11 +67,10 @@ describe("TaxProfileStep Component (Issue #759)", () => {
 
     // Submit
     fireEvent.click(submitBtn);
-    expect(onSuccess).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
 
-    // Verify stored data has masked TIN
-    const stored = JSON.parse(localStorage.getItem("ss_tax_profile") || "{}");
-    expect(stored.maskedTin).toBe("••••••6789");
-    expect(stored.status).toBe("submitted");
+    // Saved on the server (#819); nothing tax-related in browser storage.
+    expect(saveTaxProfileToServer).toHaveBeenCalled();
+    expect(localStorage.getItem("ss_tax_profile")).toBeNull();
   });
 });

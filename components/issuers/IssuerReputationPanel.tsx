@@ -12,6 +12,7 @@ import {
   sortReputationHistory,
 } from "@/lib/reputation";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export function IssuerReputationSkeleton() {
   return (
@@ -23,7 +24,7 @@ export function IssuerReputationSkeleton() {
       </CardHeader>
       <CardContent className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+          <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
         ))}
       </CardContent>
     </Card>
@@ -47,7 +48,7 @@ export function ReputationBadge({ score }: { score: number | null }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           data-testid="reputation-badge"
           data-tier={tier.id}
@@ -63,7 +64,7 @@ export function ReputationBadge({ score }: { score: number | null }) {
               {Math.round(score)}
             </span>
           )}
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs" data-testid="reputation-tier-tooltip">
         <p className="mb-1 font-medium">Reputation tiers</p>

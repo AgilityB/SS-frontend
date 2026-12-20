@@ -9,6 +9,7 @@ import {
   computeSuitabilityTier,
   type Answers,
 } from "@/lib/suitability";
+import { Radio } from "@/components/ui/radio";
 
 interface RiskProfileQuestionnaireProps {
   /** Called with the raw answers so the caller can submit them for scoring (#828). */
@@ -38,8 +39,7 @@ export function RiskProfileQuestionnaire({ onComplete, onCancel }: RiskProfileQu
             <legend className="mb-2 font-medium">{question.title}</legend>
             {question.options.map((opt) => (
               <label key={opt.value} className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm">
-                <input
-                  type="radio"
+                <Radio
                   name={question.id}
                   value={opt.value}
                   checked={answers[question.id] === opt.value}

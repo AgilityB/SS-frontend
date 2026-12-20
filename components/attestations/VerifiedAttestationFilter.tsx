@@ -1,6 +1,7 @@
 "use client";
 
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /** Marketplace checkbox for invoices with a verified attestation. */
 export function VerifiedAttestationFilter({
@@ -16,8 +17,7 @@ export function VerifiedAttestationFilter({
         Attestation
       </Label>
       <label className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
           className="size-4 rounded border-gray-300 accent-primary"

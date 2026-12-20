@@ -16,6 +16,7 @@ import {
   validateDestination,
   type DestinationInput,
 } from "@/lib/destinations";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AddDestinationModalProps {
   onAdd: (input: DestinationInput) => void;
@@ -95,8 +96,7 @@ export function AddDestinationModal({ onAdd, editing, onEdit }: AddDestinationMo
           </div>
 
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={requiresMemo}
               onChange={(event) => setRequiresMemo(event.target.checked)}
               data-testid="requires-memo"

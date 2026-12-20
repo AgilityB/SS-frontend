@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatBytes, type BulkDocument, type SkipReason } from "@/lib/bulkDownload";
 import { useBulkDownload, type UseBulkDownloadOptions } from "@/hooks/useBulkDownload";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const SKIP_LABELS: Record<SkipReason, string> = {
   forbidden: "You don't have access to this document",
@@ -101,8 +102,7 @@ export function DataRoom({
       <fieldset disabled={isRunning} className="space-y-1">
         <legend className="sr-only">Documents to include</legend>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={allSelected}
             onChange={() =>
               setSelected(allSelected ? new Set() : new Set(documents.map((d) => d.id)))
@@ -115,8 +115,7 @@ export function DataRoom({
           {documents.map((doc) => (
             <li key={doc.id}>
               <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={selected.has(doc.id)}
                   onChange={() => toggle(doc.id)}
                   data-testid={`data-room-check-${doc.id}`}

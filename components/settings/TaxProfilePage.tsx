@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export function TaxProfilePage() {
   const {
@@ -19,8 +21,8 @@ export function TaxProfilePage() {
     isMissing,
     isSubmitted,
     isVerified,
+    isRejected,
     saveTaxProfile,
-    verifyTaxProfile,
     resetTaxProfile,
   } = useTaxProfile();
 
@@ -38,11 +40,11 @@ export function TaxProfilePage() {
     setFormType(getDefaultFormForCountry(val));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
     try {
-      saveTaxProfile({
+      await saveTaxProfile({
         country,
         tin,
         formType,
@@ -127,6 +129,21 @@ export function TaxProfilePage() {
         </div>
       )}
 
+      {isRejected && (
+        <div
+          role="status"
+          aria-label="Tax profile rejected banner"
+          data-testid="tax-status-rejected"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-destructive"
+        >
+          <h3 className="font-semibold text-sm">Tax Profile Rejected</h3>
+          <p className="text-xs mt-1 leading-relaxed">
+            The server rejected this tax profile. Correct the details and resubmit;
+            verification status is set by the server and cannot be changed here.
+          </p>
+        </div>
+      )}
+
       {message && (
         <div
           className={`rounded-md p-3 text-xs font-medium ${
@@ -186,12 +203,12 @@ export function TaxProfilePage() {
                 <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
                   Update Tax Profile
                 </Button>
-                {status === "submitted" && (
-                  <Button variant="secondary" size="sm" onClick={verifyTaxProfile}>
-                    Simulate Verification
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" className="text-destructive" onClick={resetTaxProfile}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive"
+                  onClick={() => void resetTaxProfile()}
+                >
                   Clear Data
                 </Button>
               </div>
@@ -211,7 +228,7 @@ export function TaxProfilePage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="page-tax-form">Tax Form Type</Label>
-                <select
+                <NativeSelect
                   id="page-tax-form"
                   value={formType}
                   onChange={(e) => setFormType(e.target.value as TaxFormType)}
@@ -221,7 +238,7 @@ export function TaxProfilePage() {
                   <option value="W-8BEN">Form W-8BEN (Non-US Individuals)</option>
                   <option value="W-8BEN-E">Form W-8BEN-E (Non-US Entities)</option>
                   <option value="OTHER">Other Form</option>
-                </select>
+                </NativeSelect>
                 <p className="text-xs text-muted-foreground mt-1">{getCountryHelpText(country)}</p>
               </div>
 
@@ -243,8 +260,7 @@ export function TaxProfilePage() {
 
               <div className="pt-2">
                 <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     id="page-tax-certify"
                     checked={certified}
                     onChange={(e) => setCertified(e.target.checked)}

@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useConfirm } from "@/hooks/useConfirm";
 
 interface Draft {
   id: string;
@@ -27,6 +29,8 @@ interface InvoiceDraftsListProps {
 }
 
 export function InvoiceDraftsList({ drafts, isLoading = false, onDelete }: InvoiceDraftsListProps) {
+  const confirm = useConfirm();
+  const { t } = useTranslation();
   if (isLoading) {
     return (
       <Card>
@@ -35,7 +39,7 @@ export function InvoiceDraftsList({ drafts, isLoading = false, onDelete }: Invoi
         </CardHeader>
         <CardContent className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="space-y-2">
+            <div key={`placeholder-${i}`} className="space-y-2">
               <Skeleton className="h-4 w-48" />
               <Skeleton className="h-3 w-32" />
             </div>
@@ -84,8 +88,15 @@ export function InvoiceDraftsList({ drafts, isLoading = false, onDelete }: Invoi
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-label={t("confirm.discardDraftConfirm")}
                   onClick={async () => {
-                    if (confirm("Discard this draft?") && onDelete) {
+                    const confirmed = await confirm({
+                      title: t("confirm.discardDraftTitle"),
+                      description: t("confirm.discardDraftDescription"),
+                      confirmLabel: t("confirm.discardDraftConfirm"),
+                      destructive: true,
+                    });
+                    if (confirmed && onDelete) {
                       await onDelete(draft.id);
                     }
                   }}

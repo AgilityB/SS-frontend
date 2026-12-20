@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useCovenantBreaches, useCreateCovenantProposal, useVoteOnCovenantProposal } from "@/hooks/useProtectionFlows";
 import { covenantVoteProgress } from "@/lib/covenantVoting";
 import type { CovenantBreach, CovenantProposal } from "@/lib/api/protectionFlows";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const ACTION_LABELS: Record<CovenantProposal["action"], string> = {
   waiver: "Waiver",
@@ -39,7 +40,7 @@ function CureProposalForm({ breach }: { breach: CovenantBreach }) {
     <form className="space-y-3 border-t pt-4" onSubmit={submit} data-testid={`cure-proposal-form-${breach.id}`}>
       <h3 className="text-sm font-semibold">Propose a cure</h3>
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
-        <div className="space-y-1"><Label htmlFor={`cure-action-${breach.id}`}>Proposal type</Label><select id={`cure-action-${breach.id}`} className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={action} onChange={(event) => setAction(event.target.value as CovenantProposal["action"])}><option value="waiver">Waiver</option><option value="extension">Extension</option><option value="restructuring">Restructuring</option></select></div>
+        <div className="space-y-1"><Label htmlFor={`cure-action-${breach.id}`}>Proposal type</Label><NativeSelect id={`cure-action-${breach.id}`} className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={action} onChange={(event) => setAction(event.target.value as CovenantProposal["action"])}><option value="waiver">Waiver</option><option value="extension">Extension</option><option value="restructuring">Restructuring</option></NativeSelect></div>
         <div className="space-y-1"><Label htmlFor={`cure-terms-${breach.id}`}>Proposed cure terms</Label><Input id={`cure-terms-${breach.id}`} value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Describe the requested waiver, extension, or restructure" data-testid={`cure-terms-${breach.id}`} /></div>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div className="space-y-1"><Label htmlFor={`cure-evidence-${breach.id}`}>Breach evidence</Label><Input id={`cure-evidence-${breach.id}`} type="file" accept=".pdf,image/*" onChange={(event) => setEvidence(event.target.files?.[0] ?? null)} required data-testid={`cure-evidence-${breach.id}`} /></div><Button type="submit" disabled={!terms.trim() || !evidence || mutation.isPending} data-testid={`submit-cure-${breach.id}`}>{mutation.isPending ? "Submitting…" : "Submit proposal"}</Button></div>

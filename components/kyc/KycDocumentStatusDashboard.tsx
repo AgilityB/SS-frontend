@@ -28,6 +28,7 @@ import {
   type KycDocumentType,
 } from "@/lib/api";
 import { useKycDocuments, useResubmitKycDocument } from "@/hooks/useKycDocuments";
+import { Input } from "@/components/ui/input";
 
 export const KYC_DOCUMENT_LABELS: Record<KycDocumentType, string> = {
   business_registration: "Business registration",
@@ -162,7 +163,7 @@ function KycDocumentCard({ doc, isUploading, onUpload }: DocumentCardProps) {
 
         {canReplace && (
           <>
-            <input
+            <Input
               ref={inputRef}
               type="file"
               accept=".pdf,.jpg,.jpeg,.png"

@@ -445,7 +445,7 @@ export function InvoiceDiscussionThread({
 
                         <div className="flex items-center gap-2">
                           {canEditComment(comment, currentUserAddress) && (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => {
                                 setEditingCommentId(
@@ -457,20 +457,20 @@ export function InvoiceDiscussionThread({
                               data-testid={`edit-btn-${comment.id}`}
                             >
                               <Pencil className="h-2.5 w-2.5" /> Edit
-                            </button>
+                            </Button>
                           )}
                           {canDeleteComment(comment, currentUserAddress) && (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => void handleDeleteComment(thread.id, comment.id)}
                               className="text-muted-foreground hover:text-destructive flex items-center gap-0.5 text-[10px]"
                               data-testid={`delete-btn-${comment.id}`}
                             >
                               <Trash2 className="h-2.5 w-2.5" /> Delete
-                            </button>
+                            </Button>
                           )}
                           {currentUserAddress && (
-                            <button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() =>
                                 setReportingCommentId(
@@ -481,7 +481,7 @@ export function InvoiceDiscussionThread({
                               data-testid={`report-btn-${comment.id}`}
                             >
                               <Flag className="h-2.5 w-2.5" /> Report
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>

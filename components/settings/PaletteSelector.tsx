@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { usePreferences } from "@/context/PreferencesContext";
 import { PALETTES, type Palette } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const PALETTE_LABELS: Record<Palette, string> = {
   default: "Default",
@@ -26,7 +27,7 @@ export function PaletteSelector() {
       <legend className="text-sm font-medium">Color palette</legend>
       <div className="grid gap-2 sm:grid-cols-3">
         {PALETTES.map((palette) => (
-          <button
+          <Button variant="ghost"
             key={palette}
             type="button"
             aria-pressed={preferences.palette === palette}
@@ -43,7 +44,7 @@ export function PaletteSelector() {
               {PALETTE_LABELS[palette]}
             </span>
             <span className="text-xs text-muted-foreground">{PALETTE_DESCRIPTIONS[palette]}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </fieldset>

@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useStellarWallet } from "@/hooks/useStellarWallet";
 import { useKycTier } from "@/hooks/useKycTier";
 import { truncateAddress } from "@/lib/stellar";
+import { Button } from "@/components/ui/button";
 
 type ProfileTab = "overview" | "activity";
 
@@ -41,7 +42,7 @@ export function UserProfile() {
       <KycTierPanel />
 
       <div className="flex gap-4 border-b">
-        <button
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "overview"
@@ -52,8 +53,8 @@ export function UserProfile() {
           data-testid="profile-overview-tab"
         >
           Overview
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "activity"
@@ -64,7 +65,7 @@ export function UserProfile() {
           data-testid="profile-activity-tab"
         >
           Activity
-        </button>
+        </Button>
       </div>
 
       {activeTab === "overview" ? (

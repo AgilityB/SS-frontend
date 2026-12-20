@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TemplatesPanel } from "../TemplatesPanel";
+import { ConfirmProvider } from "@/hooks/useConfirm";
+import "@/src/i18n";
 
 const { mockUseInvoiceTemplates, mockSaveTemplate, mockDeleteTemplate } = vi.hoisted(
   () => ({
@@ -46,10 +48,12 @@ beforeEach(() => {
 describe("TemplatesPanel (#609)", () => {
   it("applies a saved template to the form", () => {
     render(
-      <TemplatesPanel
-        values={{ debtor: "", terms: "", description: "" }}
-        onApply={onApply}
-      />
+      <ConfirmProvider>
+        <TemplatesPanel
+          values={{ debtor: "", terms: "", description: "" }}
+          onApply={onApply}
+        />
+      </ConfirmProvider>
     );
 
     fireEvent.click(screen.getByTestId("template-apply-tpl-1"));
@@ -60,33 +64,34 @@ describe("TemplatesPanel (#609)", () => {
     });
   });
 
-  it("asks before replacing values already entered", () => {
-    const confirmMock = vi.fn().mockReturnValue(false);
-    vi.stubGlobal("confirm", confirmMock);
-
+  it("asks before replacing values already entered", async () => {
     render(
-      <TemplatesPanel
-        values={{ debtor: "Existing debtor", terms: "", description: "" }}
-        onApply={onApply}
-      />
+      <ConfirmProvider>
+        <TemplatesPanel
+          values={{ debtor: "Existing debtor", terms: "", description: "" }}
+          onApply={onApply}
+        />
+      </ConfirmProvider>
     );
 
     fireEvent.click(screen.getByTestId("template-apply-tpl-1"));
-    expect(confirmMock).toHaveBeenCalled();
+    expect(await screen.findByTestId("confirm-dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("confirm-cancel"));
     expect(onApply).not.toHaveBeenCalled();
 
-    confirmMock.mockReturnValue(true);
     fireEvent.click(screen.getByTestId("template-apply-tpl-1"));
-    expect(onApply).toHaveBeenCalledTimes(1);
-    vi.unstubAllGlobals();
+    fireEvent.click(await screen.findByTestId("confirm-accept"));
+    await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
   });
 
   it("saves only the supported fields under a name", () => {
     render(
-      <TemplatesPanel
+      <ConfirmProvider>
+        <TemplatesPanel
         values={{ debtor: "Acme", terms: "Net 30", description: "Services" }}
-        onApply={onApply}
-      />
+          onApply={onApply}
+        />
+      </ConfirmProvider>
     );
 
     fireEvent.change(screen.getByTestId("template-name"), {
@@ -108,7 +113,9 @@ describe("TemplatesPanel (#609)", () => {
 
   it("deletes a template from the list", () => {
     render(
-      <TemplatesPanel values={{}} onApply={onApply} />
+      <ConfirmProvider>
+        <TemplatesPanel values={{}} onApply={onApply} />
+      </ConfirmProvider>
     );
 
     fireEvent.click(screen.getByTestId("template-delete-tpl-1"));

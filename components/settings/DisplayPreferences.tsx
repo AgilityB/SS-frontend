@@ -5,6 +5,7 @@ import { usePreferences } from "@/context/PreferencesContext";
 import { DENSITIES, TEXT_SIZES, type Density, type TextSize } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { PaletteSelector } from "./PaletteSelector";
+import { Button } from "@/components/ui/button";
 
 const DENSITY_LABELS: Record<Density, string> = {
   comfortable: "Comfortable",
@@ -41,7 +42,7 @@ function OptionGroup<T extends string>({
       <legend className="text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2" data-testid={testId}>
         {options.map((option) => (
-          <button
+          <Button variant="ghost"
             key={option}
             type="button"
             aria-pressed={value === option}
@@ -55,7 +56,7 @@ function OptionGroup<T extends string>({
           >
             {value === option && <Check aria-hidden="true" className="size-3.5" />}
             {labels[option]}
-          </button>
+          </Button>
         ))}
       </div>
     </fieldset>

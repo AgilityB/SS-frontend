@@ -15,6 +15,7 @@ import { AccreditationProvider } from "@/context/AccreditationContext";
 import { PreferencesProvider } from "@/context/PreferencesContext";
 import { PlatformOnboardingTour } from "@/components/onboarding/PlatformOnboardingTour";
 import { RateLimitedToast } from "@/components/RateLimitedToast";
+import { ConfirmProvider } from "@/hooks/useConfirm";
 import i18n from "@/src/i18n";
 import { initSentry, setRouteContext, setWalletNetworkContext } from "@/src/monitoring/sentry";
 import { useWallet } from "@/context/WalletContext";
@@ -85,7 +86,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 <CurrencyProvider>
                   <AccreditationProvider>
                     <PreferencesProvider>
-                      {children}
+                      <ConfirmProvider>{children}</ConfirmProvider>
                       <PlatformOnboardingTour />
                       <RateLimitedToast />
                       <Toaster position="top-right" />
