@@ -25,6 +25,8 @@ import { ReferralAccountsTable } from "@/components/referrals/ReferralAccountsTa
 import { REFERRAL_TIER_QUERY_KEY } from "@/hooks/useReferralTier";
 import { useReferralProgramme } from "@/hooks/useReferralProgramme";
 import { useWallet } from "@/context/WalletContext";
+import { useTranslation } from "react-i18next";
+import { useConfirm } from "@/hooks/useConfirm";
 import {
   type AttributedReferral,
   generateInstitutionalReferralCsv,
@@ -56,6 +58,8 @@ export function ReferralProgramme() {
   const [attributionSuccess, setAttributionSuccess] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const { t } = useTranslation();
 
   const referralLink = useMemo(() => {
     const base =
@@ -96,9 +100,12 @@ export function ReferralProgramme() {
   };
 
   const handleRegenerateCode = async () => {
-    const confirmed = window.confirm(
-      "Generating a new referral code invalidates the current code. Existing links with the old code will stop working. Continue?"
-    );
+    const confirmed = await confirm({
+      title: t("confirm.regenerateCodeTitle"),
+      description: t("confirm.regenerateCodeDescription"),
+      confirmLabel: t("confirm.regenerateCodeConfirm"),
+      destructive: true,
+    });
     if (!confirmed) return;
     try {
       await regenerateCode();

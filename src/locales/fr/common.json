@@ -70,5 +70,18 @@
     "success": "Succès",
     "warning": "Avertissement",
     "info": "Information"
+  },
+  "confirm": {
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "discardDraftTitle": "Supprimer ce brouillon ?",
+    "discardDraftDescription": "Le brouillon sera définitivement supprimé et ne pourra pas être récupéré.",
+    "discardDraftConfirm": "Supprimer le brouillon",
+    "applyTemplateTitle": "Remplacer les valeurs saisies ?",
+    "applyTemplateDescription": "L'application de ce modèle remplacera les valeurs que vous avez déjà saisies.",
+    "applyTemplateConfirm": "Remplacer les valeurs",
+    "regenerateCodeTitle": "Générer un nouveau code de parrainage ?",
+    "regenerateCodeDescription": "La génération d'un nouveau code de parrainage invalide le code actuel. Les liens existants avec l'ancien code cesseront de fonctionner.",
+    "regenerateCodeConfirm": "Générer un nouveau code"
   }
 }

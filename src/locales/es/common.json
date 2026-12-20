@@ -70,5 +70,18 @@
     "success": "Éxito",
     "warning": "Advertencia",
     "info": "Información"
+  },
+  "confirm": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "discardDraftTitle": "¿Descartar este borrador?",
+    "discardDraftDescription": "El borrador se eliminará permanentemente y no se podrá recuperar.",
+    "discardDraftConfirm": "Descartar borrador",
+    "applyTemplateTitle": "¿Reemplazar los valores ingresados?",
+    "applyTemplateDescription": "Aplicar esta plantilla reemplazará los valores que ya ingresó.",
+    "applyTemplateConfirm": "Reemplazar valores",
+    "regenerateCodeTitle": "¿Generar un nuevo código de referencia?",
+    "regenerateCodeDescription": "Generar un nuevo código de referencia invalida el código actual. Los enlaces existentes con el código anterior dejarán de funcionar.",
+    "regenerateCodeConfirm": "Generar nuevo código"
   }
 }
