@@ -30,7 +30,7 @@ import { IssuerTierBadge } from "@/components/issuers/IssuerTierBadge";
 import { RecourseBadge } from "./RecourseBadge";
 import { useSandboxMode } from "@/hooks/useSandboxMode";
 import { DebtorStatusBadge } from "@/components/debtor/DebtorStatusBadge";
-import { FundingDepth } from "@/components/marketplace/FundingDepth";
+import { FundingDepth } from "@/components/common/lazy-charts";
 
 const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
   open: "default",

@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderBookDepthChart, FundingDepth } from "@/components/common/lazy-charts";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FundingProgressBar } from "@/components/invoices/FundingProgressBar";
 import { FundingThresholdWarningBadge } from "@/components/invoices/FundingThresholdWarningBadge";
@@ -8,13 +9,11 @@ import { SecondaryMarketTabsPanel } from "@/components/invoices/SecondaryMarketT
 import { InvoiceDocumentsTab } from "@/components/invoices/InvoiceDocumentsTab";
 import { InvestorSocialProof } from "@/components/invoices/InvestorSocialProof";
 import { AttestationList } from "@/components/attestations/AttestationList";
-import { OrderBookDepthChart } from "@/components/marketplace/OrderBookDepthChart";
 import { InvestorDemandMetrics } from "@/components/marketplace/InvestorDemandMetrics";
 import { InvoiceClassificationBadges } from "@/components/marketplace/InvoiceClassificationBadges";
 import { InvoiceTagPills } from "@/components/marketplace/InvoiceTagPills";
 import { SettlementCountdown } from "@/components/marketplace/SettlementCountdown";
 import { AnnouncementFeed } from "@/components/invoices/AnnouncementFeed";
-import { FundingDepth } from "@/components/marketplace/FundingDepth";
 import { SyndicatePanel } from "@/components/invoices/SyndicatePanel";
 import { InvoiceNavPanel } from "@/components/invoices/InvoiceNavPanel";
 import { truncateAddress } from "@/lib/stellar";

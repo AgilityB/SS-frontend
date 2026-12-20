@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { InvoiceDetailView } from "@/components/invoices/InvoiceDetailView";
-import { PriceHistoryChart } from "@/components/marketplace/PriceHistoryChart";
+import { PriceHistoryChart } from "@/components/common/lazy-charts";
 
 /**
  * Marketplace deep link to an invoice. Renders the same view as the canonical

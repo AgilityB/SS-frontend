@@ -1,3 +1,4 @@
+import { staticMetadata, siteOrigin } from "@/lib/public-route-metadata";
 import type { Metadata } from "next";
 import { Providers } from "@/components/providers";
 import { AppErrorBoundary } from "@/components/ErrorBoundary";
@@ -10,10 +11,7 @@ import { EscapeBanner } from "@/components/escape/EscapeBanner";
 import { buildPreferencesScript } from "@/lib/preferences-script";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "StellarSettle",
-  description: "Modern web interface for decentralized invoice financing",
-};
+export const metadata: Metadata = { ...staticMetadata(""), metadataBase: siteOrigin() };
 
 export default function RootLayout({
   children,
