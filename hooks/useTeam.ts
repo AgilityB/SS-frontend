@@ -1,4 +1,5 @@
 "use client";
+import { env } from "@/lib/env";
 /**
  * Team member data-fetching and mutation hooks for issuer team accounts (#645).
  */
@@ -6,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { TeamRole } from "@/lib/permissions";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export const TEAM_QUERY_KEY = ["team-members"] as const;
 

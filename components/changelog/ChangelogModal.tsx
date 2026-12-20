@@ -36,7 +36,7 @@ export function ChangelogModal({ open, onOpenChange }: ChangelogModalProps) {
         <DialogHeader>
           <DialogTitle data-testid="changelog-title">What&apos;s new</DialogTitle>
           <DialogDescription>
-            The latest features and fixes in StellarSettle.
+            The latest features and fixes in StellarState.
           </DialogDescription>
         </DialogHeader>
 

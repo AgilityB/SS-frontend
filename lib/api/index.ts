@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { parseInvestError } from "@/lib/investCurrency";
 import type { InvestmentPosition } from "@/lib/portfolio";
 import type { KycTier } from "@/lib/kycTier";
@@ -348,7 +349,7 @@ export type KycStatus =
   | "flagged"
   | "not_submitted";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 /**
  * Raised by API helpers when the server reports the resource is absent, so

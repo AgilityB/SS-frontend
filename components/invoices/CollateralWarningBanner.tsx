@@ -1,4 +1,5 @@
 "use client";
+import { env } from "@/lib/env";
 /**
  * Collateral warning banner for the issuer dashboard (#644).
  *
@@ -10,7 +11,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export const COLLATERAL_SUMMARY_QUERY_KEY = ["issuer-collateral-summary"] as const;
 

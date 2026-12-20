@@ -342,9 +342,9 @@ export function WaitlistPage({
                 size="sm"
                 onClick={() => {
                   const href = `mailto:?subject=${encodeURIComponent(
-                    "Join me on StellarSettle Waitlist"
+                    "Join me on StellarState Waitlist"
                   )}&body=${encodeURIComponent(
-                    `I'm on the StellarSettle waitlist! Join me to help me move up the queue.\n\n${waitlistData.referralLink}`
+                    `I'm on the StellarState waitlist! Join me to help me move up the queue.\n\n${waitlistData.referralLink}`
                   )}`;
                   window.location.href = href;
                 }}

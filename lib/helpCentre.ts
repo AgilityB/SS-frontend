@@ -64,7 +64,7 @@ export const HELP_CENTRE_ARTICLES: HelpArticle[] = [
     id: "platform-wallet",
     category: "platform",
     title: "Which wallet can I use?",
-    body: "StellarSettle supports the Freighter browser wallet on the Stellar network. Connect it from the nav bar to start transacting.",
+    body: "StellarState supports the Freighter browser wallet on the Stellar network. Connect it from the nav bar to start transacting.",
     views: 300,
   },
   {

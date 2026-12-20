@@ -7,6 +7,7 @@
  * penalty always wins over the computed estimate.
  */
 
+import { env } from "@/lib/env";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const GRACE_PERIOD_DAYS = 7;
@@ -79,7 +80,7 @@ export interface InvoiceEvent {
   amount?: number | null;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export async function fetchInvoiceEvents(
   invoiceId: string,

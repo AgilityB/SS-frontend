@@ -1,6 +1,6 @@
 # Accessibility Compliance Guide (WCAG 2.1 AA)
 
-This document outlines accessibility improvements implemented across StellarSettle to meet WCAG 2.1 AA compliance standards.
+This document outlines accessibility improvements implemented across StellarState to meet WCAG 2.1 AA compliance standards.
 
 ## Keyboard Navigation
 

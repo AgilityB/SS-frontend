@@ -1,3 +1,4 @@
+import "@/lib/env"; // Validate configured values before rendering any route.
 import type { Metadata } from "next";
 import { Providers } from "@/components/providers";
 import { AppErrorBoundary } from "@/components/ErrorBoundary";
@@ -11,7 +12,7 @@ import { buildPreferencesScript } from "@/lib/preferences-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "StellarSettle",
+  title: "StellarState",
   description: "Modern web interface for decentralized invoice financing",
 };
 

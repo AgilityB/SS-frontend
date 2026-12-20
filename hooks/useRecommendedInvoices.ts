@@ -1,8 +1,9 @@
 "use client";
+import { env } from "@/lib/env";
 import { useQuery } from "@tanstack/react-query";
 import type { Invoice } from "@/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export const RECOMMENDED_INVOICES_QUERY_KEY = ["recommended-invoices"] as const;
 

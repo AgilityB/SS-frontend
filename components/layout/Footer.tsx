@@ -19,7 +19,7 @@ export function Footer() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <p className="font-semibold">StellarSettle</p>
+            <p className="font-semibold">StellarState</p>
             <p className="text-sm text-muted-foreground">
               Decentralized invoice financing on Stellar
             </p>

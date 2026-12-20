@@ -5,7 +5,8 @@
  * Pure helpers live here so pricing rules can be tested without React.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { env } from "@/lib/env";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export type MyListingStatus = "active" | "sold" | "cancelled";
 

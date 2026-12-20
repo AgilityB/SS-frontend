@@ -7,6 +7,7 @@
  * supporting both Freighter and Albedo without coupling to either.
  */
 
+import { env } from "@/lib/env";
 import { Asset, Horizon, Networks, Operation, TransactionBuilder, BASE_FEE } from "stellar-sdk";
 import type { Network } from "@/lib/stellar";
 import { getDefaultNetwork } from "@/lib/stellar/network";
@@ -24,7 +25,7 @@ export interface TrustlineSubmitter {
 
 function resolveHorizonUrl(network: Network, override?: string): string {
   if (override) return override.replace(/\/$/, "");
-  const fromEnv = process.env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
+  const fromEnv = env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
   if (fromEnv && network === getDefaultNetwork()) return fromEnv.replace(/\/$/, "");
   return HORIZON_URLS[network];
 }
