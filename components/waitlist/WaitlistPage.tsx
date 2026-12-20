@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Check,
   Copy,
@@ -22,44 +22,49 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useWallet } from "@/context/WalletContext";
+import {
+  buildReferralLink,
+  fetchWaitlistStatus,
+  joinWaitlist,
+  type WaitlistStatus,
+} from "@/lib/api/waitlist";
 
-interface WaitlistData {
-  queuePosition: number;
-  totalQueue: number;
-  estimatedAccessDate: string;
-  referralCount: number;
-  referralLink: string;
-  boostAmount: number; // How many more referrals needed to move up one tier
+interface WaitlistPageProps {
+  /** Injectable for tests; defaults hit the real waitlist API (#818). */
+  loadStatus?: (address: string) => Promise<WaitlistStatus | null>;
+  onJoin?: (address: string) => Promise<WaitlistStatus>;
 }
 
-// Mock data - in production, fetch from API
-const generateMockWaitlistData = (address: string): WaitlistData => {
-  const hash = address
-    .split("")
-    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const position = (hash % 450) + 1;
-  const totalQueue = 500;
-  const referralCount = Math.floor((hash % 50) / 10);
-  const boostAmount = 5 - (referralCount % 5);
-
-  // Estimate access date based on queue position
-  const daysToAccess = Math.ceil((position / totalQueue) * 60);
-  const estimatedDate = new Date();
-  estimatedDate.setDate(estimatedDate.getDate() + daysToAccess);
-
-  return {
-    queuePosition: position,
-    totalQueue,
-    estimatedAccessDate: estimatedDate.toISOString().split("T")[0],
-    referralCount,
-    referralLink: `https://stellarsettle.app/waitlist?ref=${address.slice(-8)}`,
-    boostAmount,
-  };
-};
-
-export function WaitlistPage() {
+export function WaitlistPage({
+  loadStatus = fetchWaitlistStatus,
+  onJoin = (address) => joinWaitlist(address),
+}: WaitlistPageProps = {}) {
   const { address } = useWallet();
   const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<WaitlistStatus | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!address) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      setStatus(await loadStatus(address));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load waitlist status");
+    } finally {
+      setIsLoading(false);
+      setHasLoaded(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   if (!address) {
     return (
@@ -76,12 +81,96 @@ export function WaitlistPage() {
     );
   }
 
-  const waitlistData = generateMockWaitlistData(address);
-  const progressPercentage = (waitlistData.referralCount / (waitlistData.referralCount + waitlistData.boostAmount)) * 100;
-  const daysUntilAccess = Math.ceil(
-    (new Date(waitlistData.estimatedAccessDate).getTime() - new Date().getTime()) /
-      (1000 * 60 * 60 * 24)
-  );
+  if (isLoading && !hasLoaded) {
+    return (
+      <main className="container mx-auto px-4 py-8" data-testid="waitlist-loading">
+        <p className="text-sm text-muted-foreground">Loading your waitlist status…</p>
+      </main>
+    );
+  }
+
+  if (error && !status) {
+    return (
+      <main className="container mx-auto px-4 py-8">
+        <Card className="border-destructive/40">
+          <CardHeader>
+            <CardTitle>Could not load waitlist status</CardTitle>
+            <CardDescription data-testid="waitlist-error">{error}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button type="button" onClick={() => void refresh()} data-testid="waitlist-retry">
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!status) {
+    return (
+      <main className="container mx-auto px-4 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Join the Waitlist</CardTitle>
+            <CardDescription>
+              This wallet is not on the waitlist yet. Join to get your queue
+              position and referral link from the server.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {error && (
+              <p className="text-sm text-destructive" data-testid="waitlist-error">
+                {error}
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={isJoining}
+              data-testid="waitlist-join"
+              onClick={async () => {
+                setIsJoining(true);
+                setError(null);
+                try {
+                  setStatus(await onJoin(address));
+                  await refresh();
+                } catch (err) {
+                  setError(
+                    err instanceof Error ? err.message : "Failed to join the waitlist",
+                  );
+                } finally {
+                  setIsJoining(false);
+                }
+              }}
+            >
+              {isJoining ? "Joining…" : "Join Waitlist"}
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  const waitlistData = {
+    ...status,
+    referralLink: buildReferralLink(status.referralCode),
+    boostAmount: status.referralsToNextTier,
+  };
+  const progressPercentage =
+    waitlistData.referralCount + waitlistData.boostAmount > 0
+      ? (waitlistData.referralCount /
+          (waitlistData.referralCount + waitlistData.boostAmount)) *
+        100
+      : 0;
+  const daysUntilAccess = waitlistData.estimatedAccessDate
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(waitlistData.estimatedAccessDate).getTime() - Date.now()) /
+            (1000 * 60 * 60 * 24),
+        ),
+      )
+    : 0;
 
   const copyLink = async () => {
     try {
@@ -111,6 +200,22 @@ export function WaitlistPage() {
         <p className="text-muted-foreground mt-1">
           Your position in the queue and referral progress
         </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          disabled={isLoading}
+          onClick={() => void refresh()}
+          data-testid="waitlist-refresh"
+        >
+          {isLoading ? "Refreshing…" : "Refresh status"}
+        </Button>
+        {error && (
+          <p className="text-sm text-destructive mt-2" data-testid="waitlist-error">
+            {error}
+          </p>
+        )}
       </div>
 
       {/* Queue Position Card */}
