@@ -104,7 +104,7 @@ describe("transactionExplorerUrl", () => {
 
   it("points at mainnet when the wallet is on mainnet", () => {
     expect(transactionExplorerUrl("abc123", "mainnet")).toBe(
-      "https://stellar.expert/explorer/mainnet/tx/abc123"
+      "https://stellar.expert/explorer/public/tx/abc123"
     );
   });
 

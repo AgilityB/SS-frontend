@@ -46,6 +46,9 @@ interface BulkPaymentSchedulerProps {
 
 export function BulkPaymentScheduler({
   walletBalance = 5000,
+  onSubmitPayment = async (_item): Promise<{ txHash: string }> => {
+    throw new Error("onSubmitPayment must be provided by the host application");
+  },
   onSubmitPayment,
   className,
 }: BulkPaymentSchedulerProps) {

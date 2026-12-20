@@ -178,6 +178,15 @@ export function DisputeEvidenceTimeline({
           setSubmissionError("Choose a file to upload as evidence");
           return;
         }
+        if (!fileCid.trim()) {
+          setSubmissionError("File CID is required");
+          return;
+        }
+        payload = {
+          fileName: fileName.trim(),
+          fileCid: fileCid.trim(),
+          fileMimeType: "application/pdf",
+          fileSizeBytes: 102400,
         // Only the CID returned by the document API is recorded (#817).
         const uploaded = await onUploadFile(evidenceFile);
         payload = {
@@ -191,6 +200,8 @@ export function DisputeEvidenceTimeline({
           setSubmissionError("Attestation claim description is required");
           return;
         }
+        if (!attestationSignature.trim()) {
+          setSubmissionError("Attestation signature is required");
         // Real wallet signature over the canonical claim message (#817).
         const signature = await onSignAttestation({
           invoiceId,
@@ -204,6 +215,7 @@ export function DisputeEvidenceTimeline({
         payload = {
           attestationSigner: currentUserAddress,
           attestationClaim: attestationClaim.trim(),
+          attestationSignature: attestationSignature.trim(),
           attestationSignature: signature,
         };
       }
