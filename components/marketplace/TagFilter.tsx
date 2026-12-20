@@ -1,6 +1,7 @@
 "use client";
 
 import { useNoteIndex } from "@/hooks/useNoteIndex";
+import { Button } from "@/components/ui/button";
 
 export interface TagFilterProps {
   selected: string[];
@@ -24,7 +25,7 @@ export function TagFilter({ selected, onChange }: TagFilterProps) {
       {allTags.map((tag) => {
         const active = selected.includes(tag);
         return (
-          <button
+          <Button variant="ghost"
             key={tag}
             type="button"
             aria-pressed={active}
@@ -35,17 +36,17 @@ export function TagFilter({ selected, onChange }: TagFilterProps) {
             data-testid={`tag-filter-${tag}`}
           >
             {tag}
-          </button>
+          </Button>
         );
       })}
       {selected.length > 0 && (
-        <button
+        <Button variant="ghost"
           type="button"
           className="text-xs text-muted-foreground underline"
           onClick={() => onChange([])}
         >
           Clear
-        </button>
+        </Button>
       )}
     </div>
   );

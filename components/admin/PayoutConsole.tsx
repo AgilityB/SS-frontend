@@ -115,7 +115,7 @@ export function PayoutConsole() {
       </section>
 
       <div className="flex flex-wrap gap-1 border-b" role="tablist" aria-label="Payout status">
-        {STATUS_OPTIONS.map((option) => <button key={option.value} type="button" role="tab" aria-selected={status === option.value} className={`border-b-2 px-3 py-2 text-sm ${status === option.value ? "border-primary font-semibold" : "border-transparent text-muted-foreground"}`} onClick={() => setStatus(option.value)} data-testid={`payout-tab-${option.value}`}>{option.label}</button>)}
+        {STATUS_OPTIONS.map((option) => <Button variant="ghost" key={option.value} type="button" role="tab" aria-selected={status === option.value} className={`border-b-2 px-3 py-2 text-sm ${status === option.value ? "border-primary font-semibold" : "border-transparent text-muted-foreground"}`} onClick={() => setStatus(option.value)} data-testid={`payout-tab-${option.value}`}>{option.label}</Button>)}
       </div>
 
       {status === "unmatched" ? <UnmatchedPaymentsList /> : activeQuery.isLoading ? (

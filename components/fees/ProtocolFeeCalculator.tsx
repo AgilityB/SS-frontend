@@ -44,6 +44,7 @@ import {
   type FeeTransactionType,
   type ProtocolFeeConfig,
 } from "@/lib/protocolFeeCalculator";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface ProtocolFeeCalculatorProps {
   rates?: Partial<Record<FeeType, number>>;
@@ -178,7 +179,7 @@ export function ProtocolFeeCalculator({
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor={`${scenario.id}-role`}>Role</Label>
-                    <select
+                    <NativeSelect
                       id={`${scenario.id}-role`}
                       className={selectClassName}
                       value={scenario.role}
@@ -193,13 +194,13 @@ export function ProtocolFeeCalculator({
                           {ROLE_LABELS[role]}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor={`${scenario.id}-transaction`}>
                       Transaction type
                     </Label>
-                    <select
+                    <NativeSelect
                       id={`${scenario.id}-transaction`}
                       className={selectClassName}
                       value={scenario.transactionType}
@@ -214,11 +215,11 @@ export function ProtocolFeeCalculator({
                           {TRANSACTION_LABELS[type]}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor={`${scenario.id}-tier`}>Fee tier</Label>
-                    <select
+                    <NativeSelect
                       id={`${scenario.id}-tier`}
                       className={selectClassName}
                       value={scenario.tier}
@@ -231,7 +232,7 @@ export function ProtocolFeeCalculator({
                           {tier.tier} ({formatRate(tier.fee_percentage)})
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor={`${scenario.id}-volume`}>

@@ -18,6 +18,7 @@ import {
   SettlementCountdown,
 } from "@/components/marketplace";
 import { WatchlistButton } from "@/components/marketplace/WatchlistButton";
+import { Button } from "@/components/ui/button";
 
 export type SortField = "amount" | "due_date" | null;
 export type SortDirection = "asc" | "desc";
@@ -37,7 +38,7 @@ export function SortHeader({
 }) {
   const isActive = activeField === field;
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       onClick={() => onSort(field)}
       className="inline-flex items-center gap-1 text-sm font-medium transition-colors hover:text-foreground"
@@ -46,7 +47,7 @@ export function SortHeader({
       {label}
       {isActive && activeDirection === "asc" && <ArrowUp className="size-3" />}
       {isActive && activeDirection === "desc" && <ArrowDown className="size-3" />}
-    </button>
+    </Button>
   );
 }
 

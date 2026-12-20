@@ -10,6 +10,7 @@ import { useCurrency } from "@/hooks/useCurrency";
 import type { ClaimableSettlement, ClaimedHistory } from "@/hooks/useSettlements";
 import { PayoutWaterfall } from "@/components/invoices/PayoutWaterfall";
 import { estimateClaimFee, estimateClaimPayout, getClaimEligibility } from "@/lib/settlementClaims";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface ClaimableCardProps {
   settlement: ClaimableSettlement;
@@ -44,8 +45,7 @@ export function ClaimableSettlementCard({
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {onSelect && (
-              <input
-                type="checkbox"
+              <Checkbox
                 aria-label={`Select ${settlement.invoice_title} for bulk claim`}
                 checked={isSelected}
                 onChange={(event) => onSelect(event.target.checked)}

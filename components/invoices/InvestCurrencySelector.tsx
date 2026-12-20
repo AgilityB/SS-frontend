@@ -11,6 +11,7 @@ import {
   type FxRate,
   type InvestCurrency,
 } from "@/lib/investCurrency";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface InvestCurrencySelectorProps {
   currency: InvestCurrency;
@@ -40,7 +41,7 @@ export function InvestCurrencySelector({
   return (
     <div className="space-y-2" data-testid="invest-currency-selector">
       <Label htmlFor="invest-currency">Pay with</Label>
-      <select
+      <NativeSelect
         id="invest-currency"
         value={currency}
         onChange={(e) => {
@@ -54,7 +55,7 @@ export function InvestCurrencySelector({
             {c}
           </option>
         ))}
-      </select>
+      </NativeSelect>
 
       {!isBase && (
         <div className="space-y-1 text-xs" data-testid="invest-fx-info">

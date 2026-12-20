@@ -49,6 +49,7 @@ import {
   previewFeeChanges,
 } from "@/lib/feeConfig";
 import { truncateAddress } from "@/lib/stellar";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const FEE_SCHEDULE_QUERY_KEY = ["admin", "fee-schedule"] as const;
 export const FEE_HISTORY_QUERY_KEY = ["admin", "fee-history"] as const;
@@ -212,8 +213,7 @@ export function FeeConfigPanel({ token }: FeeConfigPanelProps) {
           </Table>
 
           <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               className="mt-1"
               checked={acknowledged}
               onChange={(event) => setAcknowledged(event.target.checked)}

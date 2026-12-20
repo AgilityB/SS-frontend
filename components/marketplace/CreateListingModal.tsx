@@ -198,13 +198,13 @@ export function CreateListingModal({
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         aria-label="About the listing fee"
                         data-testid="listing-fee-tooltip-trigger"
                       >
                         <Info className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent data-testid="listing-fee-tooltip">
                       {feeConfig.data

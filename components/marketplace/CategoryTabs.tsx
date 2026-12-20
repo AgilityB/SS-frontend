@@ -14,6 +14,7 @@ import {
   CATEGORY_LABELS,
   type InvoiceCategory,
 } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 interface CategoryTabsProps {
   value: InvoiceCategory;
@@ -53,7 +54,7 @@ export function CategoryTabs({ value, onChange, counts }: CategoryTabsProps) {
         const active = value === category;
         const count = counts?.[category];
         return (
-          <button
+          <Button variant="ghost"
             key={category}
             id={`category-tab-${category}`}
             role="tab"
@@ -73,7 +74,7 @@ export function CategoryTabs({ value, onChange, counts }: CategoryTabsProps) {
             {count !== undefined && (
               <span className="ml-1.5 text-xs opacity-70">{count}</span>
             )}
-          </button>
+          </Button>
         );
       })}
     </div>

@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInvoiceTemplates } from "@/hooks/useInvoiceTemplates";
+import { useTranslation } from "react-i18next";
+import { useConfirm } from "@/hooks/useConfirm";
 import {
   buildTemplate,
   hasExistingValues,
@@ -21,6 +23,8 @@ export function TemplatesPanel({
   onApply: (values: { debtor: string; terms: string; description: string }) => void;
 }) {
   const [name, setName] = useState("");
+  const confirm = useConfirm();
+  const { t } = useTranslation();
   const {
     data: templates = [],
     isLoading,
@@ -30,14 +34,16 @@ export function TemplatesPanel({
     isDeleting,
   } = useInvoiceTemplates();
 
-  const apply = (templateId: string) => {
+  const apply = async (templateId: string) => {
     const template = templates.find((entry) => entry.id === templateId);
     if (!template) return;
-    if (
-      hasExistingValues(values) &&
-      !window.confirm("Applying this template will replace the values you already entered. Continue?")
-    ) {
-      return;
+    if (hasExistingValues(values)) {
+      const confirmed = await confirm({
+        title: t("confirm.applyTemplateTitle"),
+        description: t("confirm.applyTemplateDescription"),
+        confirmLabel: t("confirm.applyTemplateConfirm"),
+      });
+      if (!confirmed) return;
     }
     onApply(templateValues(template));
   };

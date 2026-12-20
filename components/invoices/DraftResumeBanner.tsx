@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FileText, X } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useConfirm } from "@/hooks/useConfirm";
 
 interface DraftResumeBannerProps {
   draftId: string;
@@ -27,6 +29,8 @@ export function DraftResumeBanner({
   onDiscard,
 }: DraftResumeBannerProps) {
   const [isDismissed, setIsDismissed] = useState(false);
+  const confirm = useConfirm();
+  const { t } = useTranslation();
 
   if (isDismissed) return null;
 
@@ -52,10 +56,14 @@ export function DraftResumeBanner({
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => {
-              if (confirm("Are you sure you want to discard this draft?")) {
-                onDiscard();
-              }
+            onClick={async () => {
+              const confirmed = await confirm({
+                title: t("confirm.discardDraftTitle"),
+                description: t("confirm.discardDraftDescription"),
+                confirmLabel: t("confirm.discardDraftConfirm"),
+                destructive: true,
+              });
+              if (confirmed) onDiscard();
             }}
           >
             Discard

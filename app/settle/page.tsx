@@ -28,7 +28,7 @@ export default function SettleEligiblePage() {
       {isLoading ? (
         <div className="space-y-4" data-testid="settle-list-loading" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i}>
+            <Card key={`placeholder-${i}`}>
               <CardHeader>
                 <Skeleton className="h-5 w-48" />
               </CardHeader>

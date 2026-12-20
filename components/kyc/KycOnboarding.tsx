@@ -54,7 +54,7 @@ function FileUpload({
     <div className="space-y-2">
       <Label>{label}</Label>
       <div className="relative">
-        <input
+        <Input
           type="file"
           accept={accept}
           onChange={handleChange}
@@ -74,7 +74,7 @@ function FileUpload({
             <div className="flex items-center gap-2 text-green-600">
               <FileText className="h-5 w-5" />
               <span className="text-sm font-medium">{fileName}</span>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={(e) => {
                   e.preventDefault();
@@ -84,7 +84,7 @@ function FileUpload({
                 className="text-muted-foreground hover:text-destructive"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="text-center text-muted-foreground">
@@ -457,8 +457,8 @@ export function KycOnboarding() {
         <Card className="border-destructive bg-destructive/10">
           <CardContent className="pt-4 pb-4 px-4">
             <ul className="space-y-1 text-sm text-destructive">
-              {errors.map((error, i) => (
-                <li key={i} className="flex items-center gap-2">
+              {errors.map((error) => (
+                <li key={error} className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 flex-shrink-0" />
                   {error}
                 </li>

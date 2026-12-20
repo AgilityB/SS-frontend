@@ -152,8 +152,8 @@ function AccountDeletionCard({ token }: { token: string }) {
               <div className="space-y-2">
                 <p className="font-medium">Cannot delete account. Resolve these first:</p>
                 <ul className="list-inside list-disc space-y-1 text-sm">
-                  {blockingReasons.map((r, i) => (
-                    <li key={i}>
+                  {blockingReasons.map((r) => (
+                    <li key={r.reason}>
                       {r.reason}
                       {r.details && ` — ${r.details}`}
                     </li>

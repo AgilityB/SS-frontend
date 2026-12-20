@@ -33,7 +33,7 @@ export function InvestorPortfolio() {
         </Card>
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <PortfolioRowSkeleton key={i} />
+            <PortfolioRowSkeleton key={`placeholder-${i}`} />
           ))}
         </div>
       </div>
@@ -75,7 +75,7 @@ export function InvestorPortfolio() {
 
       <div className="flex items-center justify-between border-b gap-4">
         <div className="flex gap-4">
-          <button
+          <Button variant="ghost"
             type="button"
             className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "active"
@@ -86,8 +86,8 @@ export function InvestorPortfolio() {
             data-testid="tab-active-positions"
           >
             Active Positions ({activePositions.length})
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "history"
@@ -98,15 +98,15 @@ export function InvestorPortfolio() {
             data-testid="tab-position-history"
           >
             Position History ({historicalPositions.length})
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${activeTab === "payouts" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
             onClick={() => setActiveTab("payouts")}
             data-testid="tab-payout-history"
           >
             Payout History
-          </button>
+          </Button>
         </div>
         <div className="flex gap-4 pb-2">
           <Link

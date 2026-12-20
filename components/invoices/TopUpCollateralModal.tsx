@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { COLLATERAL_QUERY_KEY, type CollateralHealth } from "@/hooks/useCollateralHealth";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
@@ -103,7 +104,7 @@ export function TopUpCollateralModal({
 
           <div className="space-y-2">
             <Label htmlFor="topup-source">Source</Label>
-            <select
+            <NativeSelect
               id="topup-source"
               value={source}
               onChange={(event) => setSource(event.target.value)}
@@ -115,7 +116,7 @@ export function TopUpCollateralModal({
                   {item.label}{item.available_amount != null ? ` · ${item.available_amount.toLocaleString()} XLM available` : ""}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <Label htmlFor="topup-amount">Amount to top up (XLM)</Label>
             <Input
               id="topup-amount"

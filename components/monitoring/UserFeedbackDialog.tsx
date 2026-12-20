@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendUserFeedback } from "@/src/monitoring/sentry";
 import { CheckCircle2, MessageSquare } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 
 interface UserFeedbackDialogProps {
   open: boolean;
@@ -121,7 +122,7 @@ export function UserFeedbackDialog({
 
             <div className="space-y-1.5">
               <Label htmlFor="feedback-comments">What happened?</Label>
-              <textarea
+              <Textarea
                 id="feedback-comments"
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}

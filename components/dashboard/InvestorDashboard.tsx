@@ -219,7 +219,7 @@ function DashboardSkeleton() {
       <div className="h-8 w-48 bg-muted rounded animate-pulse" />
       <div className="grid gap-4 md:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Card key={i}>
+          <Card key={`placeholder-${i}`}>
             <CardHeader className="pb-2">
               <Skeleton className="h-4 w-32" />
             </CardHeader>
@@ -231,7 +231,7 @@ function DashboardSkeleton() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {Array.from({ length: 2 }).map((_, i) => (
-          <Card key={i}>
+          <Card key={`placeholder-${i}`}>
             <CardHeader>
               <Skeleton className="h-5 w-32" />
             </CardHeader>
@@ -245,7 +245,7 @@ function DashboardSkeleton() {
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full" />
+          <Skeleton key={`placeholder-${i}`} className="h-20 w-full" />
         ))}
       </div>
     </div>

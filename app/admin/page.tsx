@@ -7,6 +7,7 @@ import { AdminSettlements } from "@/components/admin/AdminSettlements";
 import { AuditLogViewer } from "@/components/admin/AuditLogViewer";
 import { TimelockProposalsPanel } from "@/components/admin/TimelockProposalsPanel";
 import { TradingControlsPanel } from "@/components/admin/TradingControlsPanel";
+import { Button } from "@/components/ui/button";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<
@@ -35,7 +36,7 @@ export default function AdminPage() {
         <Link href="/admin/suspicious" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Suspicious invoices →</Link>
       </div>
       <div className="mb-6 flex gap-4 border-b">
-        <button
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "invoices"
@@ -45,8 +46,8 @@ export default function AdminPage() {
           onClick={() => setActiveTab("invoices")}
         >
           Invoices
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "settlements"
@@ -57,8 +58,8 @@ export default function AdminPage() {
           data-testid="settlements-tab"
         >
           Settlements
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "audit-log"
@@ -69,8 +70,8 @@ export default function AdminPage() {
           data-testid="audit-log-tab"
         >
           Audit Log
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "timelock"
@@ -81,8 +82,8 @@ export default function AdminPage() {
           data-testid="timelock-tab"
         >
           Timelock
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === "trading-controls"
@@ -93,7 +94,7 @@ export default function AdminPage() {
           data-testid="trading-controls-tab"
         >
           Trading Controls
-        </button>
+        </Button>
       </div>
 
       {activeTab === "invoices" && <AdminInvoiceReview />}

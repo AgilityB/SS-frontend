@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useCreateProposalMutation } from "@/hooks/useCreatorKeys";
+import { createStableId } from "@/lib/stableKeys";
 
 const MAX_OPTIONS = 4;
 const MIN_OPTIONS = 2;
@@ -27,12 +28,15 @@ export function CreateProposalModal({ keyId }: CreateProposalModalProps) {
   const { address, jwt } = useAuth();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [options, setOptions] = useState<string[]>(["", ""]);
+  const [options, setOptions] = useState<{ id: string; value: string }[]>(() => [
+    { id: createStableId("option"), value: "" },
+    { id: createStableId("option"), value: "" },
+  ]);
   const [durationDays, setDurationDays] = useState<number>(7);
   const createMutation = useCreateProposalMutation(keyId);
 
   const filledOptionsCount = useMemo(
-    () => options.filter((option) => option.trim().length > 0).length,
+    () => options.filter((option) => option.value.trim().length > 0).length,
     [options]
   );
 
@@ -44,17 +48,20 @@ export function CreateProposalModal({ keyId }: CreateProposalModalProps) {
 
   const reset = () => {
     setTitle("");
-    setOptions(["", ""]);
+    setOptions([
+      { id: createStableId("option"), value: "" },
+      { id: createStableId("option"), value: "" },
+    ]);
     setDurationDays(7);
   };
 
   const handleOptionChange = (index: number, value: string) => {
-    setOptions((prev) => prev.map((option, i) => (i === index ? value : option)));
+    setOptions((prev) => prev.map((option, i) => (i === index ? { ...option, value } : option)));
   };
 
   const handleAddOption = () => {
     if (options.length >= MAX_OPTIONS) return;
-    setOptions((prev) => [...prev, ""]);
+    setOptions((prev) => [...prev, { id: createStableId("option"), value: "" }]);
   };
 
   const handleRemoveOption = (index: number) => {
@@ -68,7 +75,7 @@ export function CreateProposalModal({ keyId }: CreateProposalModalProps) {
     await createMutation.mutateAsync({
       input: {
         title: title.trim(),
-        options: options.map((option) => option.trim()).filter(Boolean),
+        options: options.map((option) => option.value.trim()).filter(Boolean),
         durationDays,
       },
       walletAddress: address,
@@ -129,9 +136,9 @@ export function CreateProposalModal({ keyId }: CreateProposalModalProps) {
               <div className="space-y-2">
                 <span className="text-sm font-medium">Options</span>
                 {options.map((option, index) => (
-                  <div key={index} className="flex items-center gap-2">
+                  <div key={option.id} className="flex items-center gap-2">
                     <Input
-                      value={option}
+                      value={option.value}
                       onChange={(event) =>
                         handleOptionChange(index, event.target.value)
                       }

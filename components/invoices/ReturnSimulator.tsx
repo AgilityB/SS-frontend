@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { calculateReturns, daysUntil, parseAmount, DEFAULT_FRACTION_PRICE } from "@/lib/returnsCalculator";
+import { Button } from "@/components/ui/button";
 
 type Scenario = "on-time" | "late" | "default";
 
@@ -93,7 +94,7 @@ export function ReturnSimulator({
 
         <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Return scenario">
           {(["on-time", "late", "default"] as Scenario[]).map((item) => (
-            <button
+            <Button variant="ghost"
               key={item}
               type="button"
               role="tab"
@@ -102,7 +103,7 @@ export function ReturnSimulator({
               className={`rounded-md border px-2 py-2 text-sm capitalize ${scenario === item ? "border-primary bg-primary/10" : ""}`}
             >
               {item}
-            </button>
+            </Button>
           ))}
         </div>
 

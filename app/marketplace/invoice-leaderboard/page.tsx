@@ -15,6 +15,7 @@ import {
   rankEntries,
 } from "@/lib/invoiceLeaderboard";
 import { INVOICE_LEADERBOARD_METRICS, type InvoiceLeaderboardMetric } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 const CHIP_BASE = "shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors";
 const CHIP_ACTIVE = `${CHIP_BASE} bg-primary text-primary-foreground`;
@@ -54,7 +55,7 @@ export default function InvoiceLeaderboardPage() {
         className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
         data-testid="leaderboard-sector-chips"
       >
-        <button
+        <Button variant="ghost"
           type="button"
           aria-pressed={sector === null}
           onClick={() => setSector(null)}
@@ -62,9 +63,9 @@ export default function InvoiceLeaderboardPage() {
           data-testid="leaderboard-sector-all"
         >
           All sectors
-        </button>
+        </Button>
         {CATEGORY_OPTIONS.map(({ value, label }) => (
-          <button
+          <Button variant="ghost"
             key={value}
             type="button"
             aria-pressed={sector === value}
@@ -73,14 +74,14 @@ export default function InvoiceLeaderboardPage() {
             data-testid={`leaderboard-sector-${value}`}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {isLoading ? (
         <div className="space-y-3" aria-busy="true" data-testid="leaderboard-loading">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-16 w-full" />
           ))}
         </div>
       ) : isError ? (

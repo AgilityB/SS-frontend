@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { GovernanceProposal } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useCastGovernanceVoteMutation } from "@/hooks/useCreatorKeys";
+import { Radio } from "@/components/ui/radio";
 
 interface VoteModalProps {
   keyId: string;
@@ -95,8 +96,7 @@ export function VoteModal({
                 key={`${proposal.id}-${option.label}`}
                 className="flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm"
               >
-                <input
-                  type="radio"
+                <Radio
                   name={`proposal-${proposal.id}`}
                   value={index}
                   checked={selectedOption === index}

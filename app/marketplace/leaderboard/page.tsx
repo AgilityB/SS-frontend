@@ -43,7 +43,7 @@ function SortButton({
 }) {
   const isActive = activeField === field;
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       onClick={() => onSort(field)}
       className="inline-flex items-center gap-1 text-sm font-medium hover:text-foreground transition-colors"
@@ -51,7 +51,7 @@ function SortButton({
       {label}
       {isActive && activeDirection === "asc" && <ArrowUp className="size-3" />}
       {isActive && activeDirection === "desc" && <ArrowDown className="size-3" />}
-    </button>
+    </Button>
   );
 }
 
@@ -109,7 +109,7 @@ export default function RatingsLeaderboardPage() {
         <h1 className="text-2xl font-bold mb-6">Key Ratings Leaderboard</h1>
         <div className="space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="p-4 border rounded-lg space-y-2">
+            <div key={`placeholder-${i}`} className="p-4 border rounded-lg space-y-2">
               <Skeleton className="h-6 w-40" />
               <Skeleton className="h-4 w-60" />
             </div>

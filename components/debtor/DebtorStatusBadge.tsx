@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { useDebtorStatus } from "@/hooks/useDebtorStatus";
 import { recentHistory, STATUS_VARIANT } from "@/lib/debtorStatus";
+import { Button } from "@/components/ui/button";
 
 /** Status badge with an accessible history popover capped at ten changes. */
 export function DebtorStatusBadge({ debtorHash }: { debtorHash?: string | null }) {
@@ -18,14 +19,14 @@ export function DebtorStatusBadge({ debtorHash }: { debtorHash?: string | null }
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           className="inline-flex items-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Debtor status ${status}. View history`}
           data-testid="debtor-status-badge"
         >
           <Badge variant={STATUS_VARIANT[status]}>{status}</Badge>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72" data-testid="debtor-status-history">
         <p className="mb-2 text-sm font-semibold">Status history</p>

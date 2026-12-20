@@ -207,7 +207,7 @@ export function AutoInvestSettingsPanel({
                     {AUTO_INVEST_SECTORS.map((sector) => {
                       const selected = draft.sectors.includes(sector);
                       return (
-                        <button
+                        <Button variant="ghost"
                           key={sector}
                           type="button"
                           aria-pressed={selected}
@@ -221,7 +221,7 @@ export function AutoInvestSettingsPanel({
                           )}
                         >
                           {AUTO_INVEST_SECTOR_LABELS[sector]}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>

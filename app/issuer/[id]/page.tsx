@@ -27,7 +27,7 @@ function IssuerProfileSkeleton() {
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (
-          <Card key={i}>
+          <Card key={`placeholder-${i}`}>
             <CardContent className="pt-6">
               <Skeleton className="h-4 w-20 mb-2" />
               <Skeleton className="h-8 w-32" />

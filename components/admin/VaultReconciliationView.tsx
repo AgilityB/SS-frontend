@@ -138,14 +138,14 @@ export function VaultReconciliationView() {
                         sortKey === column.key ? (descending ? "descending" : "ascending") : "none"
                       }
                     >
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => toggleSort(column.key)}
                         data-testid={`sort-${column.key}`}
                         className="hover:text-foreground"
                       >
                         {column.label}
-                      </button>
+                      </Button>
                     </TableHead>
                   ))}
                   <TableHead>Status</TableHead>

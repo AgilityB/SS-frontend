@@ -91,7 +91,7 @@ export function RecommendedInvoices({
         <Skeleton className="h-6 w-56" />
         <div className="flex gap-4 overflow-x-auto pb-2">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i} className="min-w-[260px] shrink-0">
+            <Card key={`placeholder-${i}`} className="min-w-[260px] shrink-0">
               <CardHeader className="pb-2">
                 <Skeleton className="h-5 w-3/4" />
               </CardHeader>
@@ -128,13 +128,13 @@ export function RecommendedInvoices({
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-1">
                   <h3 className="line-clamp-1 font-semibold text-sm flex-1">{invoice.title}</h3>
-                  <button
+                  <Button variant="ghost"
                     onClick={() => dismiss(invoice.id)}
                     className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
                     aria-label={`Dismiss ${invoice.title}`}
                   >
                     <X className="size-4" />
-                  </button>
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-3">

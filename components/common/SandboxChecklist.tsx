@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckSquare, Square } from "lucide-react";
 import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
+import { Button } from "@/components/ui/button";
 
 const CHECKLIST_KEY = "tipz_sandbox_checklist";
 
@@ -51,7 +52,7 @@ export function SandboxChecklist() {
         {STEPS.map((step) => {
           const checked = checks[step.key];
           return (
-            <button
+            <Button variant="ghost"
               key={step.key}
               type="button"
               className="flex w-full items-center gap-3 text-left text-sm"
@@ -65,7 +66,7 @@ export function SandboxChecklist() {
               <span className={checked ? "line-through text-muted-foreground" : ""}>
                 {step.label}
               </span>
-            </button>
+            </Button>
           );
         })}
       </CardContent>

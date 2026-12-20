@@ -87,7 +87,7 @@ export function CurveMigrationTimeline({ keyId, isCreator }: MigrationTimelinePr
         </CardHeader>
         <CardContent className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-24 w-full" />
           ))}
         </CardContent>
       </Card>
@@ -146,9 +146,9 @@ export function CurveMigrationTimeline({ keyId, isCreator }: MigrationTimelinePr
                 <div className="space-y-2">
                   <p className="text-sm font-semibold">Proposed Parameters:</p>
                   <div className="bg-muted/50 rounded p-2 space-y-1">
-                    {migration.proposedParams.map((param, idx) => (
+                    {migration.proposedParams.map((param) => (
                       <div
-                        key={idx}
+                        key={`${migration.id}-${param.label}`}
                         className="flex justify-between text-xs text-muted-foreground"
                       >
                         <span>{param.label}:</span>
@@ -216,9 +216,9 @@ export function CurveMigrationTimeline({ keyId, isCreator }: MigrationTimelinePr
                 <div className="space-y-2">
                   <p className="text-sm font-semibold">Applied Parameters:</p>
                   <div className="bg-muted/50 rounded p-2 space-y-1">
-                    {migration.proposedParams.map((param, idx) => (
+                    {migration.proposedParams.map((param) => (
                       <div
-                        key={idx}
+                        key={`${migration.id}-${param.label}`}
                         className="flex justify-between text-xs text-muted-foreground"
                       >
                         <span>{param.label}:</span>

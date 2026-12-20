@@ -101,7 +101,7 @@ export function AccreditationUpgradeFlow({
 
               <div className="space-y-2">
                 {["accredited", "qualified"].map((tier) => (
-                  <button
+                  <Button variant="ghost"
                     key={tier}
                     className="w-full text-left p-3 border rounded-lg hover:bg-accent transition-colors"
                     data-testid={`upgrade-tier-${tier}`}
@@ -115,7 +115,7 @@ export function AccreditationUpgradeFlow({
                         ? "$200k+ annual income or $1M+ net worth"
                         : "$5M+ net worth (excluding primary residence)"}
                     </p>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

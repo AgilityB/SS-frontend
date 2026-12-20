@@ -12,6 +12,7 @@ import {
   daysUntil,
   parseAmount,
 } from "@/lib/returnsCalculator";
+import { Button } from "@/components/ui/button";
 
 export const RETURNS_METHODOLOGY =
   "Your amount buys whole fractions at the current fraction price. Your pro-rata share is the fractions you hold divided by the invoice's total fractions. Projected yield is the amount invested × the invoice yield rate × days to maturity ÷ 365, before platform fees.";
@@ -46,14 +47,14 @@ export function ReturnsCalculator({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
                 type="button"
                 aria-label="How returns are calculated"
                 data-testid="returns-methodology-trigger"
                 className="text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
               >
                 <Info className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent className="max-w-xs" data-testid="returns-methodology">
               {RETURNS_METHODOLOGY}

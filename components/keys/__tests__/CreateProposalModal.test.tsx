@@ -54,6 +54,24 @@ describe("CreateProposalModal", () => {
     expect(screen.queryByTestId("proposal-option-input-4")).not.toBeInTheDocument();
   });
 
+  it("keeps option values with their item after deleting an earlier option (#848)", async () => {
+    const user = await openModal();
+    await user.click(screen.getByTestId("add-option-button"));
+    await user.type(screen.getByTestId("proposal-option-input-0"), "First");
+    await user.type(screen.getByTestId("proposal-option-input-1"), "Second");
+    await user.type(screen.getByTestId("proposal-option-input-2"), "Third");
+    const secondInput = screen.getByTestId("proposal-option-input-1");
+
+    await user.click(screen.getByLabelText("Remove option 1"));
+
+    // Stable IDs: the surviving inputs keep their values and DOM identity
+    // instead of inheriting the deleted row's state by position.
+    expect(screen.getByTestId("proposal-option-input-0")).toHaveValue("Second");
+    expect(screen.getByTestId("proposal-option-input-0")).toBe(secondInput);
+    expect(screen.getByTestId("proposal-option-input-1")).toHaveValue("Third");
+    expect(screen.queryByTestId("proposal-option-input-2")).not.toBeInTheDocument();
+  });
+
   it("submits with the correct title, options, and duration", async () => {
     const user = await openModal();
     await user.type(screen.getByTestId("proposal-title-input"), "Add treasury vote");

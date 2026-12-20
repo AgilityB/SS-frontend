@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ReferralProgramme } from "../ReferralProgramme";
+import { ConfirmProvider } from "@/hooks/useConfirm";
+import "@/src/i18n";
 import type { ReferralTierStatus } from "@/lib/api";
 
 const mockTier = vi.fn();
@@ -143,7 +145,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("renders the server referral code and link settings with copy action", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent(SERVER_CODE)
     );
@@ -156,7 +158,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("separates qualified, funded, and retained accounts in metric cards", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("qualified-count")).toBeInTheDocument()
     );
@@ -165,7 +167,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("shows pending, paid, and reversed rewards accurately", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("pending-rewards-total")).toHaveTextContent("XLM")
     );
@@ -174,7 +176,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("rejects self-referral attribution with clear warning message", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent(SERVER_CODE)
     );
@@ -188,7 +190,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("rejects duplicate referral attribution for already attributed account", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent(SERVER_CODE)
     );
@@ -204,7 +206,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("attributes a new valid unique referee account successfully", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent(SERVER_CODE)
     );
@@ -220,7 +222,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("allows reversing a reward and updates the reward state badge", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("reverse-reward-btn-ref-101")).toBeInTheDocument()
     );
@@ -231,7 +233,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("triggers institutional CSV export without throwing errors", async () => {
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("export-institutional-csv-btn")).toBeInTheDocument()
     );
@@ -245,14 +247,13 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("regenerates the code through the server endpoint after confirmation", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent(SERVER_CODE)
     );
 
     fireEvent.click(screen.getByTestId("regenerate-code-btn"));
+    fireEvent.click(await screen.findByTestId("confirm-accept"));
 
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent("STELLAR-NEWCODE1")
@@ -264,14 +265,13 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   });
 
   it("does not regenerate when confirmation is declined", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
-
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-code-display")).toHaveTextContent(SERVER_CODE)
     );
 
     fireEvent.click(screen.getByTestId("regenerate-code-btn"));
+    fireEvent.click(await screen.findByTestId("confirm-cancel"));
 
     expect(fetchMock).not.toHaveBeenCalledWith(
       "/api/referrals/G_CURRENT_USER_WALLET/code/regenerate",
@@ -283,7 +283,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
   it("shows an empty state when the server returns no referrals", async () => {
     mockApi({ referrals: [] });
 
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-empty-state")).toBeInTheDocument()
     );
@@ -298,7 +298,7 @@ describe("ReferralProgramme Dashboard (Issue #821)", () => {
       return jsonResponse({ code: SERVER_CODE, wallet: "G_CURRENT_USER_WALLET" });
     });
 
-    render(<ReferralProgramme />);
+    render(<ConfirmProvider><ReferralProgramme /></ConfirmProvider>);
     await waitFor(() =>
       expect(screen.getByTestId("referral-error-state")).toBeInTheDocument()
     );

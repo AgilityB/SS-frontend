@@ -11,6 +11,7 @@ import { Money, ExchangeRateDisclaimer } from "@/components/currency";
 import { PayoutDetailsDrawer } from "@/components/dashboard/PayoutDetailsDrawer";
 import { downloadPayoutsCsv } from "@/lib/payoutExport";
 import { withholdingForPayout, formatStellarAmount } from "@/lib/withholding";
+import { DataTable } from "@/components/ui/data-table";
 
 /** Shared payout history table, used on the dashboard and in the portfolio tab. */
 export function PayoutHistoryTable() {
@@ -26,7 +27,7 @@ export function PayoutHistoryTable() {
     return (
       <div className="space-y-3" data-testid="payout-history-loading">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+          <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
         ))}
       </div>
     );
@@ -62,64 +63,25 @@ export function PayoutHistoryTable() {
       </div>
       <div className="overflow-x-auto rounded-md border bg-card">
         <ExchangeRateDisclaimer className="px-3 pt-3" />
-        <table className="w-full text-left text-sm" data-testid="payout-history-table">
-          <thead className="border-b bg-muted/50 text-muted-foreground">
-            <tr>
-              <th className="p-3 font-medium">Invoice ID</th>
-              <th className="p-3 font-medium">Seller Name</th>
-              <th className="p-3 font-medium">Amount Invested</th>
-              <th className="p-3 font-medium">Amount Received</th>
-              <th className="p-3 font-medium">Yield</th>
-              <th className="p-3 font-medium">Withheld</th>
-              <th className="p-3 font-medium">Settled At</th>
-              <th className="p-3 font-medium">Transaction</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {allPayouts.map((row, idx) => {
-              const isShortfall = row.amountReceived < row.amountInvested;
-              const breakdown = withholdingForPayout(row, settings);
-              return (
-                <tr
-                  key={`${row.invoiceId}-${idx}`}
-                  className={
-                    isShortfall
-                      ? "bg-amber-500/15 text-amber-950 dark:text-amber-200 font-medium"
-                      : "hover:bg-muted/30"
-                  }
-                  data-testid={`payout-row-${row.invoiceId}`}
-                  onClick={() => {
-                    setSelected(row);
-                    setDrawerOpen(true);
-                  }}
-                >
-                  <td className="p-3">{row.invoiceId}</td>
-                  <td className="p-3">{row.sellerName}</td>
-                  <td className="p-3"><Money xlm={row.amountInvested} xlmText={`${row.amountInvested.toLocaleString()} XLM`} /></td>
-                  <td className="p-3 font-semibold"><Money xlm={row.amountReceived} xlmText={`${row.amountReceived.toLocaleString()} XLM`} /></td>
-                  <td className="p-3">{row.yield}%</td>
-                  <td className="p-3 tabular-nums" data-testid={`payout-withheld-${row.invoiceId}`}>
-                    {breakdown ? formatStellarAmount(breakdown.withheld) : "0.0000000"}
-                  </td>
-                  <td className="p-3 text-muted-foreground">
-                    {new Date(row.settledAt).toLocaleDateString()}
-                  </td>
-                  <td className="p-3">
-                    {row.transaction_hash || row.transactionHash ? (
-                      <TxHash
-                        hash={(row.transaction_hash ?? row.transactionHash) as string}
-                        className="text-xs"
-                        testId={`payout-tx-${row.invoiceId}`}
-                      />
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <DataTable
+          caption="Payout history"
+          testId="payout-history-table"
+          data={allPayouts}
+          getRowId={(row) => `${row.invoiceId}-${row.settledAt}`}
+          rowTestId={(row) => `payout-row-${row.invoiceId}`}
+          onRowClick={(row) => { setSelected(row); setDrawerOpen(true); }}
+          rowClassName={(row) => row.amountReceived < row.amountInvested ? "bg-amber-500/15 text-amber-950 dark:text-amber-200 font-medium" : "hover:bg-muted/30"}
+          columns={[
+            { id: "invoice", label: "Invoice ID", header: "Invoice ID", cell: (row) => row.invoiceId },
+            { id: "seller", label: "Seller Name", header: "Seller Name", sortable: true, sortValue: (row) => row.sellerName, cell: (row) => row.sellerName },
+            { id: "invested", label: "Amount Invested", header: "Amount Invested", sortable: true, sortValue: (row) => row.amountInvested, cell: (row) => <Money xlm={row.amountInvested} xlmText={`${row.amountInvested.toLocaleString()} XLM`} /> },
+            { id: "received", label: "Amount Received", header: "Amount Received", sortable: true, sortValue: (row) => row.amountReceived, cellClassName: "font-semibold", cell: (row) => <Money xlm={row.amountReceived} xlmText={`${row.amountReceived.toLocaleString()} XLM`} /> },
+            { id: "yield", label: "Yield", header: "Yield", sortable: true, sortValue: (row) => row.yield, cell: (row) => `${row.yield}%` },
+            { id: "withheld", label: "Withheld", header: "Withheld", cellClassName: "tabular-nums", cell: (row) => { const breakdown = withholdingForPayout(row, settings); return <span data-testid={`payout-withheld-${row.invoiceId}`}>{breakdown ? formatStellarAmount(breakdown.withheld) : "0.0000000"}</span>; } },
+            { id: "settled", label: "Settled At", header: "Settled At", sortable: true, sortValue: (row) => row.settledAt, cellClassName: "text-muted-foreground", cell: (row) => new Date(row.settledAt).toLocaleDateString() },
+            { id: "tx", label: "Transaction", header: "Transaction", cell: (row) => row.transaction_hash || row.transactionHash ? (<TxHash hash={(row.transaction_hash ?? row.transactionHash) as string} className="text-xs" testId={`payout-tx-${row.invoiceId}`} />) : (<span className="text-muted-foreground">—</span>) },
+          ]}
+        />
       </div>
 
       {hasNextPage && (

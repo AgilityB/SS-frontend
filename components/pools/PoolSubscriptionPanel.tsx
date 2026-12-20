@@ -160,7 +160,7 @@ export function PoolSubscriptionPanel({ poolId }: { poolId: string }) {
           {POOL_SUBSCRIPTION_INTERVALS.map((option) => {
             const selected = cadence === option;
             return (
-              <button
+              <Button variant="ghost"
                 key={option}
                 type="button"
                 aria-pressed={selected}
@@ -174,7 +174,7 @@ export function PoolSubscriptionPanel({ poolId }: { poolId: string }) {
                 )}
               >
                 {POOL_SUBSCRIPTION_INTERVAL_LABELS[option]}
-              </button>
+              </Button>
             );
           })}
         </div>

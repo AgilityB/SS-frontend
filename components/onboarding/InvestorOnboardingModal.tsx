@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TaxProfileStep } from "@/components/onboarding/TaxProfileStep";
 import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const KEY = "ss-investor-onboarded";
 const TKEY = "ss-terms-version";
@@ -36,9 +37,9 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
         <CardHeader>
           <CardTitle>Investor Onboarding</CardTitle>
           <div className="flex justify-center gap-2 mt-4">
-            {steps.map((_, i) => (
+            {steps.map((stepName, i) => (
               <div
-                key={i}
+                key={stepName}
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                   i < step
                     ? "bg-green-500 text-white"
@@ -86,8 +87,7 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
                 </li>
               </ul>
               <label className="flex items-center gap-2 mt-4 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={ack.risks}
                   onChange={(e) => setAck({ ...ack, risks: e.target.checked })}
                   className="h-4 w-4"
@@ -105,8 +105,7 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
                 <li>You did your own due diligence</li>
               </ul>
               <label className="flex items-center gap-2 mt-4 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={ack.acc}
                   onChange={(e) => setAck({ ...ack, acc: e.target.checked })}
                   className="h-4 w-4"

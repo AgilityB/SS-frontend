@@ -56,6 +56,7 @@ import {
   type UploadedEvidenceFile,
 } from "@/lib/api/disputeEvidence";
 import type { DisputeTimelineEvent } from "@/lib/disputeEvidence";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface DisputeEvidenceTimelineProps {
   invoiceId: string;
@@ -655,8 +656,7 @@ export function DisputeEvidenceTimeline({
               </Tabs>
 
               <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="confidential-toggle"
                   checked={isConfidential}
                   onChange={(e) => setIsConfidential(e.target.checked)}
