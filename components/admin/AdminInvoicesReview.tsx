@@ -29,6 +29,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentPreview } from "@/components/invoices/DocumentPreview";
 import { toast } from "sonner";
 import { FileText, CheckCircle, XCircle, ExternalLink, X, Eye } from "lucide-react";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { ModalDialog, ModalSheet } from "@/components/ui/modal-dialog";
+import { SheetTitle } from "@/components/ui/sheet";
 
 interface ConfirmationState {
   invoiceId: string;
@@ -317,21 +320,21 @@ export function AdminInvoicesReview() {
 
       {/* Detail drawer (issue #280): opens on row click with full invoice
           info and the IPFS document. */}
-      {drawerInvoice && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/50"
-          data-testid="invoice-drawer-backdrop"
-          onClick={() => setDrawerInvoiceId(null)}
-        >
-          <aside
-            role="dialog"
-            aria-label={`Invoice ${drawerInvoice.invoiceId} details`}
-            data-testid="invoice-drawer"
-            className="h-full w-full max-w-md overflow-y-auto border-l border-border bg-background p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <ModalSheet
+        open={drawerInvoice !== null}
+        onOpenChange={(next) => {
+          if (!next) setDrawerInvoiceId(null);
+        }}
+        aria-label={
+          drawerInvoice ? `Invoice ${drawerInvoice.invoiceId} details` : undefined
+        }
+        data-testid="invoice-drawer"
+        className="w-full max-w-md overflow-y-auto border-l border-border p-6 shadow-xl sm:max-w-md"
+      >
+        {drawerInvoice && (
+          <>
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold">Invoice Details</h3>
+              <SheetTitle className="text-lg font-bold">Invoice Details</SheetTitle>
               <Button
                 variant="ghost"
                 size="sm"
@@ -414,32 +417,42 @@ export function AdminInvoicesReview() {
                 Approve
               </Button>
             </div>
-          </aside>
-        </div>
-      )}
+          </>
+        )}
+      </ModalSheet>
 
       {/* Confirmation modal (issue #280) */}
-      {confirmation && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
-          data-testid="confirm-action-modal"
-        >
+      <ModalDialog
+        open={confirmation !== null}
+        onOpenChange={(next) => {
+          if (!next) setConfirmation(null);
+        }}
+        preventClose={approveMutation.isPending || rejectMutation.isPending}
+        data-testid="confirm-action-modal"
+        className="z-[60] sm:max-w-sm"
+      >
+        {confirmation && (
           <div className="w-full max-w-sm rounded-lg bg-card p-6 space-y-4 shadow-xl">
-            <h3 className="text-lg font-bold">
+            <DialogTitle className="text-lg font-bold">
               {confirmation.action === "approve" ? "Approve invoice?" : "Reject invoice?"}
-            </h3>
-            <p className="text-sm text-muted-foreground">
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
               {confirmation.action === "approve"
                 ? "This transitions the invoice to active so investors can fund it."
                 : `This rejects the invoice${rejectionReason.trim() ? ` — reason: “${rejectionReason.trim()}”` : ""}.`}
-            </p>
+            </DialogDescription>
             {confirmation.action === "reject" && !rejectionReason.trim() && (
               <p className="text-xs text-red-500">
                 A rejection reason is required before confirming.
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setConfirmation(null)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmation(null)}
+                disabled={approveMutation.isPending || rejectMutation.isPending}
+              >
                 Cancel
               </Button>
               <Button
@@ -466,26 +479,30 @@ export function AdminInvoicesReview() {
               </Button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
       {/* Document Modal */}
-      {selectedDocUrl && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          data-testid="document-modal"
-        >
+      <ModalDialog
+        open={selectedDocUrl !== null}
+        onOpenChange={(next) => {
+          if (!next) setSelectedDocUrl(null);
+        }}
+        data-testid="document-modal"
+        className="sm:max-w-2xl"
+      >
+        {selectedDocUrl && (
           <div className="w-full max-w-2xl rounded-lg bg-card p-6 space-y-4 shadow-xl">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold">Document Preview</h3>
+              <DialogTitle className="text-lg font-bold">Document Preview</DialogTitle>
               <Button variant="ghost" size="sm" onClick={() => setSelectedDocUrl(null)}>
                 Close
               </Button>
             </div>
             <DocumentPreview documentUrl={selectedDocUrl} />
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }
