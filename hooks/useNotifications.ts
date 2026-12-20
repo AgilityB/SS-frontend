@@ -63,15 +63,18 @@ export function useMarkNotificationRead() {
 
       // 4. Optimistically decrement nav bell unread count
       if (previousUnreadCount !== undefined) {
-        queryClient.setQueryData(UNREAD_COUNT_QUERY_KEY, (old: any) => {
-          if (typeof old === "number") {
-            return Math.max(0, old - 1);
+        queryClient.setQueryData<{ count: number } | number>(
+          UNREAD_COUNT_QUERY_KEY,
+          (old) => {
+            if (typeof old === "number") {
+              return Math.max(0, old - 1);
+            }
+            if (old && typeof old === "object" && "count" in old) {
+              return { ...old, count: Math.max(0, old.count - 1) };
+            }
+            return old;
           }
-          if (old && typeof old === "object" && "count" in old) {
-            return { ...old, count: Math.max(0, old.count - 1) };
-          }
-          return old;
-        });
+        );
       }
 
       return { previousNotifications, previousUnreadCount };
@@ -121,11 +124,16 @@ export function useMarkAllNotificationsRead() {
       }
 
       if (previousUnreadCount !== undefined) {
-        queryClient.setQueryData(UNREAD_COUNT_QUERY_KEY, (old: any) => {
-          if (typeof old === "number") return 0;
-          if (old && typeof old === "object" && "count" in old) return { ...old, count: 0 };
-          return old;
-        });
+        queryClient.setQueryData<{ count: number } | number>(
+          UNREAD_COUNT_QUERY_KEY,
+          (old) => {
+            if (typeof old === "number") return 0;
+            if (old && typeof old === "object" && "count" in old) {
+              return { ...old, count: 0 };
+            }
+            return old;
+          }
+        );
       }
 
       return { previousNotifications, previousUnreadCount };

@@ -8,10 +8,17 @@ export interface ApiUsageDay {
   rateLimitHits: number;
 }
 
+export interface ApiUsageTopEndpoint {
+  endpoint: string;
+  count: number;
+}
+
 export interface ApiUsageResponse {
   days: ApiUsageDay[];
   quotaUsed: number;
   quotaLimit: number;
+  /** Busiest endpoints in the window; absent on older responses. */
+  topEndpoints?: ApiUsageTopEndpoint[];
 }
 
 export const apiUsageQueryKey = (keyId: string, from: string, to: string) =>

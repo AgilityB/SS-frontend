@@ -14,12 +14,13 @@
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
   fetchAdminInvoices,
   approveAdminInvoice,
   rejectAdminInvoice,
   AdminInvoiceRow,
+  type AdminInvoicesResponse,
 } from "@/lib/api";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,18 +68,21 @@ export function AdminInvoicesReview() {
   });
 
   const removeInvoiceFromCache = (invoiceId: string) => {
-    queryClient.setQueryData(["admin-invoices-pending", jwt], (oldData: any) => {
-      if (!oldData) return oldData;
-      return {
-        ...oldData,
-        pages: oldData.pages.map((page: any) => ({
-          ...page,
-          invoices: page.invoices.filter(
-            (inv: AdminInvoiceRow) => inv.invoiceId !== invoiceId
-          ),
-        })),
-      };
-    });
+    queryClient.setQueryData<InfiniteData<AdminInvoicesResponse>>(
+      ["admin-invoices-pending", jwt],
+      (oldData) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          pages: oldData.pages.map((page) => ({
+            ...page,
+            invoices: page.invoices.filter(
+              (inv: AdminInvoiceRow) => inv.invoiceId !== invoiceId
+            ),
+          })),
+        };
+      }
+    );
   };
 
   /**
@@ -99,12 +103,12 @@ export function AdminInvoicesReview() {
       toast.success(`Invoice ${invoiceId.slice(0, 8)} approved — now active`);
     },
 
-    onError: (err: any, _invoiceId, context) => {
+    onError: (err, _invoiceId, context) => {
       // Optimistic rollback: restore the removed row.
       if (context?.previous) {
         queryClient.setQueryData(["admin-invoices-pending", jwt], context.previous);
       }
-      toast.error(err?.message || "Failed to approve invoice");
+      toast.error(err.message || "Failed to approve invoice");
     },
   });
 
@@ -125,12 +129,12 @@ export function AdminInvoicesReview() {
       setRejectionReason("");
     },
 
-    onError: (err: any, _variables, context) => {
+    onError: (err, _variables, context) => {
       // Optimistic rollback: restore the removed row.
       if (context?.previous) {
         queryClient.setQueryData(["admin-invoices-pending", jwt], context.previous);
       }
-      toast.error(err?.message || "Failed to reject invoice");
+      toast.error(err.message || "Failed to reject invoice");
     },
   });
 
