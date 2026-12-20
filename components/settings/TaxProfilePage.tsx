@@ -21,8 +21,8 @@ export function TaxProfilePage() {
     isMissing,
     isSubmitted,
     isVerified,
+    isRejected,
     saveTaxProfile,
-    verifyTaxProfile,
     resetTaxProfile,
   } = useTaxProfile();
 
@@ -40,11 +40,11 @@ export function TaxProfilePage() {
     setFormType(getDefaultFormForCountry(val));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
     try {
-      saveTaxProfile({
+      await saveTaxProfile({
         country,
         tin,
         formType,
@@ -129,6 +129,21 @@ export function TaxProfilePage() {
         </div>
       )}
 
+      {isRejected && (
+        <div
+          role="status"
+          aria-label="Tax profile rejected banner"
+          data-testid="tax-status-rejected"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-destructive"
+        >
+          <h3 className="font-semibold text-sm">Tax Profile Rejected</h3>
+          <p className="text-xs mt-1 leading-relaxed">
+            The server rejected this tax profile. Correct the details and resubmit;
+            verification status is set by the server and cannot be changed here.
+          </p>
+        </div>
+      )}
+
       {message && (
         <div
           className={`rounded-md p-3 text-xs font-medium ${
@@ -188,12 +203,12 @@ export function TaxProfilePage() {
                 <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
                   Update Tax Profile
                 </Button>
-                {status === "submitted" && (
-                  <Button variant="secondary" size="sm" onClick={verifyTaxProfile}>
-                    Simulate Verification
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" className="text-destructive" onClick={resetTaxProfile}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive"
+                  onClick={() => void resetTaxProfile()}
+                >
                   Clear Data
                 </Button>
               </div>

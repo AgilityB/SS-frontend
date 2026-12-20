@@ -34,7 +34,7 @@ export function TaxProfileStep({ onSuccess, onCancel }: TaxProfileStepProps) {
     setFormType(suggested);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -52,7 +52,7 @@ export function TaxProfileStep({ onSuccess, onCancel }: TaxProfileStepProps) {
     }
 
     try {
-      saveTaxProfile({
+      await saveTaxProfile({
         country: country.trim(),
         tin: tin.trim(),
         formType,

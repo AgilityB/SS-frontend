@@ -1,12 +1,25 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import {
   useTaxProfile,
   maskTaxId,
   getCountryHelpText,
   getDefaultFormForCountry,
   TAX_STORAGE_KEY,
+
 } from "@/hooks/useTaxProfile";
+
+const { fetchTaxProfile, saveTaxProfileToServer, deleteTaxProfile } = vi.hoisted(() => ({
+  fetchTaxProfile: vi.fn(),
+  saveTaxProfileToServer: vi.fn(),
+  deleteTaxProfile: vi.fn(),
+}));
+vi.mock("@/lib/api/taxProfile", () => ({
+  fetchTaxProfile: (...args: unknown[]) => fetchTaxProfile(...args),
+  saveTaxProfileToServer: (...args: unknown[]) => saveTaxProfileToServer(...args),
+  deleteTaxProfile: (...args: unknown[]) => deleteTaxProfile(...args),
+}));
+
 
 describe("useTaxProfile & Tax Utilities (Issue #759)", () => {
   beforeEach(() => {
@@ -45,112 +58,96 @@ describe("useTaxProfile & Tax Utilities (Issue #759)", () => {
     });
   });
 
-  describe("useTaxProfile hook", () => {
-    it("initializes with missing status when no profile is stored", () => {
+function serverProfile(status: string) {
+  return {
+    country: "United States",
+    maskedTin: "••••••6789",
+    formType: "W-9",
+    certified: true,
+    status,
+    submittedAt: "2026-12-20T00:00:00.000Z",
+    verifiedAt: status === "verified" ? "2026-12-20T01:00:00.000Z" : undefined,
+  };
+}
+
+  describe("useTaxProfile hook (#819)", () => {
+    beforeEach(() => {
+      fetchTaxProfile.mockReset().mockResolvedValue(null);
+      saveTaxProfileToServer.mockReset();
+      deleteTaxProfile.mockReset().mockResolvedValue(undefined);
+    });
+
+    it("initializes missing, clears legacy browser storage, reads server", async () => {
+      localStorage.setItem(TAX_STORAGE_KEY, JSON.stringify({ maskedTin: "old" }));
       const { result } = renderHook(() => useTaxProfile());
+      await waitFor(() => expect(result.current.isLoaded).toBe(true));
       expect(result.current.status).toBe("missing");
-      expect(result.current.isMissing).toBe(true);
       expect(result.current.canClaimPayout).toBe(false);
-      expect(result.current.payoutBlockReason).toContain("required");
+      expect(localStorage.getItem(TAX_STORAGE_KEY)).toBeNull();
+      expect(fetchTaxProfile).toHaveBeenCalled();
     });
 
-    it("validates required fields on submission", () => {
+    it.each(["pending", "verified", "rejected"] as const)(
+      "reflects server status %s and cannot change it locally",
+      async (status) => {
+        fetchTaxProfile.mockResolvedValue(serverProfile(status));
+        const { result } = renderHook(() => useTaxProfile());
+        await waitFor(() => expect(result.current.status).toBe(status));
+        expect(result.current.isVerified).toBe(status === "verified");
+        expect(result.current.isRejected).toBe(status === "rejected");
+        expect("verifyTaxProfile" in result.current).toBe(false);
+        expect(localStorage.getItem(TAX_STORAGE_KEY)).toBeNull();
+      },
+    );
+
+    it("validates required fields before calling the server", async () => {
       const { result } = renderHook(() => useTaxProfile());
-
-      expect(() => {
-        result.current.saveTaxProfile({
-          country: "",
-          tin: "123456789",
-          formType: "W-9",
-          certified: true,
-        });
-      }).toThrow("Country of tax residence is required");
-
-      expect(() => {
-        result.current.saveTaxProfile({
-          country: "US",
-          tin: "",
-          formType: "W-9",
-          certified: true,
-        });
-      }).toThrow("Tax Identification Number (TIN) is required");
-
-      expect(() => {
-        result.current.saveTaxProfile({
-          country: "US",
-          tin: "123456789",
-          formType: "W-9",
-          certified: false,
-        });
-      }).toThrow("You must certify");
+      await waitFor(() => expect(result.current.isLoaded).toBe(true));
+      await expect(
+        result.current.saveTaxProfile({ country: "", tin: "1", formType: "W-9", certified: true }),
+      ).rejects.toThrow("Country of tax residence is required");
+      await expect(
+        result.current.saveTaxProfile({ country: "US", tin: "", formType: "W-9", certified: true }),
+      ).rejects.toThrow("Tax Identification Number (TIN) is required");
+      await expect(
+        result.current.saveTaxProfile({ country: "US", tin: "1", formType: "W-9", certified: false }),
+      ).rejects.toThrow("You must certify");
+      expect(saveTaxProfileToServer).not.toHaveBeenCalled();
     });
 
-    it("saves profile with masked TIN and updates status to submitted", () => {
+    it("saves to the server and stores nothing in the browser", async () => {
+      saveTaxProfileToServer.mockResolvedValue(serverProfile("pending"));
       const { result } = renderHook(() => useTaxProfile());
-
-      act(() => {
-        result.current.saveTaxProfile({
+      await waitFor(() => expect(result.current.isLoaded).toBe(true));
+      await act(async () => {
+        await result.current.saveTaxProfile({
           country: "United States",
           tin: "123456789",
           formType: "W-9",
           certified: true,
         });
       });
-
-      expect(result.current.status).toBe("submitted");
-      expect(result.current.isSubmitted).toBe(true);
-      expect(result.current.canClaimPayout).toBe(true);
+      expect(saveTaxProfileToServer).toHaveBeenCalledWith({
+        country: "United States",
+        tin: "123456789",
+        formType: "W-9",
+        certified: true,
+      });
+      expect(result.current.status).toBe("pending");
       expect(result.current.profile?.maskedTin).toBe("••••••6789");
-      expect(result.current.payoutBlockReason).toBeNull();
-
-      // Check localStorage storage
-      const stored = JSON.parse(localStorage.getItem(TAX_STORAGE_KEY) || "{}");
-      expect(stored.maskedTin).toBe("••••••6789");
-      expect(stored.country).toBe("United States");
+      expect(localStorage.getItem(TAX_STORAGE_KEY)).toBeNull();
     });
 
-    it("transitions from submitted to verified", () => {
+    it("resets via the server", async () => {
+      fetchTaxProfile.mockResolvedValue(serverProfile("verified"));
       const { result } = renderHook(() => useTaxProfile());
-
-      act(() => {
-        result.current.saveTaxProfile({
-          country: "Germany",
-          tin: "DE987654321",
-          formType: "W-8BEN",
-          certified: true,
-        });
+      await waitFor(() => expect(result.current.status).toBe("verified"));
+      await act(async () => {
+        await result.current.resetTaxProfile();
       });
-
-      expect(result.current.status).toBe("submitted");
-
-      act(() => {
-        result.current.verifyTaxProfile();
-      });
-
-      expect(result.current.status).toBe("verified");
-      expect(result.current.isVerified).toBe(true);
-      expect(result.current.profile?.verifiedAt).toBeDefined();
-    });
-
-    it("resets tax profile", () => {
-      const { result } = renderHook(() => useTaxProfile());
-
-      act(() => {
-        result.current.saveTaxProfile({
-          country: "Canada",
-          tin: "CA123456789",
-          formType: "W-8BEN",
-          certified: true,
-        });
-      });
-      expect(result.current.status).toBe("submitted");
-
-      act(() => {
-        result.current.resetTaxProfile();
-      });
+      expect(deleteTaxProfile).toHaveBeenCalled();
       expect(result.current.status).toBe("missing");
       expect(result.current.profile).toBeNull();
-      expect(localStorage.getItem(TAX_STORAGE_KEY)).toBeNull();
     });
   });
 });

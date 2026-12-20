@@ -2,13 +2,42 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { BulkPaymentScheduler } from "@/components/payment/BulkPaymentScheduler";
 
-describe("BulkPaymentScheduler Component (#660)", () => {
+const CSV = `invoice_id,debtor_reference,amount,scheduled_date,memo
+inv-101,DEBTOR-CORP-A,500,2026-07-01,Settlement July Batch
+inv-102,DEBTOR-CORP-B,750,2026-07-02,Batch payment 102
+inv-103,DEBTOR-CORP-C,1200,2026-07-03,Invoice 103 Final`;
+
+function fillCsv() {
+  fireEvent.change(screen.getByTestId("csv-textarea"), { target: { value: CSV } });
+}
+
+describe("BulkPaymentScheduler Component (#660, #816)", () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it("renders preview reconciliation and batch totals", () => {
-    render(<BulkPaymentScheduler walletBalance={5000} />);
+  it("starts with an empty form and a downloadable template, no sample rows", () => {
+    render(
+      <BulkPaymentScheduler
+        walletBalance={5000}
+        onSubmitPayment={vi.fn().mockResolvedValue({ txHash: "0xreal" })}
+      />,
+    );
+
+    expect(screen.getByTestId("csv-textarea")).toHaveValue("");
+    expect(screen.getByTestId("download-template-btn")).toBeInTheDocument();
+    expect(screen.queryByTestId("batch-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("submit-batch-btn")).toBeDisabled();
+  });
+
+  it("renders preview reconciliation and batch totals after CSV import", () => {
+    render(
+      <BulkPaymentScheduler
+        walletBalance={5000}
+        onSubmitPayment={vi.fn().mockResolvedValue({ txHash: "0xreal" })}
+      />,
+    );
+    fillCsv();
 
     expect(screen.getByTestId("preview-reconciliation")).toBeInTheDocument();
     expect(screen.getByTestId("preview-valid-count")).toHaveTextContent("3 valid");
@@ -17,7 +46,12 @@ describe("BulkPaymentScheduler Component (#660)", () => {
   });
 
   it("reports row numbers for invalid CSV inputs and disables submit", () => {
-    render(<BulkPaymentScheduler walletBalance={5000} />);
+    render(
+      <BulkPaymentScheduler
+        walletBalance={5000}
+        onSubmitPayment={vi.fn().mockResolvedValue({ txHash: "0xreal" })}
+      />,
+    );
 
     const invalidCsv = `invoice_id,debtor,amount,date,memo\ninv-99,,invalid-amount,2026-07-01,Valid`;
     fireEvent.change(screen.getByTestId("csv-textarea"), { target: { value: invalidCsv } });
@@ -27,7 +61,7 @@ describe("BulkPaymentScheduler Component (#660)", () => {
     expect(screen.getByTestId("submit-batch-btn")).toBeDisabled();
   });
 
-  it("handles partial failure during execution and supports retry", async () => {
+  it("handles partial failure during execution and supports retry without re-paying successes", async () => {
     const mockSubmit = vi.fn().mockImplementation(async (row) => {
       if (row.invoiceId === "inv-102") {
         throw new Error("RPC timeout on inv-102");
@@ -36,34 +70,42 @@ describe("BulkPaymentScheduler Component (#660)", () => {
     });
 
     render(<BulkPaymentScheduler walletBalance={5000} onSubmitPayment={mockSubmit} />);
+    fillCsv();
 
     fireEvent.click(screen.getByTestId("submit-batch-btn"));
 
     await waitFor(() => {
-      // Row 101 settled
       expect(screen.getByTestId("status-2")).toHaveTextContent("Settled");
-      // Row 102 failed
       expect(screen.getByTestId("status-3")).toHaveTextContent("Failed");
-      // Row 103 settled
       expect(screen.getByTestId("status-4")).toHaveTextContent("Settled");
     });
 
-    // Check settlement history rendered
-    expect(screen.getByTestId("settlement-history-card")).toBeInTheDocument();
+    // History only contains confirmed settlements (2 of 3).
+    expect(screen.getByTestId("settlement-history-card")).toHaveTextContent(
+      "2 settlements recorded",
+    );
 
-    // Retry row 102
+    // Retry row 102 only — successful rows are not submitted again.
+    mockSubmit.mockClear();
     mockSubmit.mockResolvedValueOnce({ txHash: "0x-hash-retry-102" });
     fireEvent.click(screen.getByTestId("retry-row-3"));
 
     await waitFor(() => {
       expect(screen.getByTestId("status-3")).toHaveTextContent("Settled");
     });
+    expect(mockSubmit).toHaveBeenCalledTimes(1);
+    expect(mockSubmit.mock.calls[0][0].invoiceId).toBe("inv-102");
   });
 
   it("allows cancelling a pending row", () => {
-    render(<BulkPaymentScheduler walletBalance={5000} />);
+    render(
+      <BulkPaymentScheduler
+        walletBalance={5000}
+        onSubmitPayment={vi.fn().mockResolvedValue({ txHash: "0xreal" })}
+      />,
+    );
+    fillCsv();
 
-    // Cancel row 1 (Row index 2 in active rows)
     fireEvent.click(screen.getByTestId("cancel-row-2"));
     expect(screen.getByTestId("status-2")).toHaveTextContent("Cancelled");
   });
