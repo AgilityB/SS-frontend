@@ -109,14 +109,14 @@ export function SecondaryListingCard({
               <span>Implied yield</span>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button variant="ghost"
                     type="button"
                     className="cursor-default"
                     aria-label="How implied yield is calculated"
                     data-testid={`listing-yield-tooltip-${listing.id}`}
                   >
                     <Info className="h-3 w-3" />
-                  </button>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs text-left">
                   Annualised return from buying at the ask price: (maturity value − ask price) ÷

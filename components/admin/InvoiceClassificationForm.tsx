@@ -22,6 +22,7 @@ import {
   normalizeCategory,
   normalizeRiskTier,
 } from "@/lib/invoiceTaxonomy";
+import { NativeSelect } from "@/components/ui/native-select";
 
 /** True once both a known category and a known risk tier are saved. */
 export function isInvoiceClassified(invoice: {
@@ -82,7 +83,7 @@ export function InvoiceClassificationForm({
       <label className="sr-only" htmlFor={`category-${invoiceId}`}>
         Category
       </label>
-      <select
+      <NativeSelect
         id={`category-${invoiceId}`}
         className={selectClassName}
         value={draftCategory}
@@ -95,12 +96,12 @@ export function InvoiceClassificationForm({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
 
       <label className="sr-only" htmlFor={`risk-tier-${invoiceId}`}>
         Risk tier
       </label>
-      <select
+      <NativeSelect
         id={`risk-tier-${invoiceId}`}
         className={selectClassName}
         value={draftRiskTier}
@@ -113,7 +114,7 @@ export function InvoiceClassificationForm({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
 
       <Button
         size="sm"

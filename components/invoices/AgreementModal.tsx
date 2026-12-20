@@ -16,6 +16,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { AlertCircle, CheckCircle2, Download } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AgreementReviewContentProps {
   onAccepted?: () => void;
@@ -136,8 +137,7 @@ export function AgreementReviewContent({
 
       {terms && <div className="pt-1">
         <label className="flex items-start gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             id="agreement-ack-checkbox"
             checked={agreedCheckbox}
             onChange={(e) => setAgreedCheckbox(e.target.checked)}

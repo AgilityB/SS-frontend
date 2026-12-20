@@ -11,6 +11,7 @@ import {
   type TaxonomyDimension,
   type TaxonomyFilterState,
 } from "@/lib/invoiceTaxonomy";
+import { Checkbox } from "@/components/ui/checkbox";
 
 /** Dimension key in the state object, keyed by the singular dimension name. */
 const DIMENSION_KEYS: Record<TaxonomyDimension, keyof TaxonomyFilterState> = {
@@ -93,8 +94,7 @@ export function TaxonomyFilterPanel({
                     key={option.value}
                     className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={checked}
                       onChange={() =>
                         onFilterChange(

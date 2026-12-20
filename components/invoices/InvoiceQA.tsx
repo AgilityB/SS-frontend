@@ -31,6 +31,7 @@ import {
   type InvoiceQuestion,
   type ReportReason,
 } from "@/hooks/useInvoiceQuestions";
+import { Textarea } from "@/components/ui/textarea";
 
 const ANSWER_EDIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 
@@ -86,7 +87,7 @@ function AskQuestionForm({ invoiceId, isKycApproved }: AskQuestionFormProps) {
       })}
       className="space-y-2"
     >
-      <textarea
+      <Textarea
         {...register("text")}
         rows={3}
         maxLength={300}
@@ -130,7 +131,7 @@ function AnswerForm({ invoiceId, questionId, onDone }: AnswerFormProps) {
       })}
       className="mt-2 space-y-2 pl-4 border-l-2 border-muted"
     >
-      <textarea
+      <Textarea
         {...register("text")}
         rows={2}
         placeholder="Write your answer…"
@@ -162,7 +163,7 @@ function ReportButton({ questionId }: ReportButtonProps) {
 
   if (!open) {
     return (
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={() => setOpen(true)}
         className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
@@ -170,7 +171,7 @@ function ReportButton({ questionId }: ReportButtonProps) {
       >
         <Flag className="h-3 w-3" />
         Report
-      </button>
+      </Button>
     );
   }
 
@@ -264,13 +265,13 @@ function QuestionItem({ question, invoiceId, isIssuer }: QuestionItemProps) {
               {question.answer.editedAt && " · edited"}
             </span>
             {isIssuer && canEditAnswer && !showAnswerForm && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setShowAnswerForm(true)}
                 className="text-xs underline text-muted-foreground hover:text-foreground"
               >
                 Edit
-              </button>
+              </Button>
             )}
           </div>
         </div>

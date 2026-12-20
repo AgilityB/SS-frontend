@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { PerformanceBond } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 interface PerformanceBondPanelProps {
   bond?: PerformanceBond | null;
@@ -54,9 +55,9 @@ export function PerformanceBondPanel({ bond }: PerformanceBondPanelProps) {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button className="inline-flex">
+                <Button variant="ghost" className="inline-flex">
                   <AlertCircle className="h-4 w-4 text-muted-foreground hover:text-foreground transition-colors" />
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs" side="top">
                 <p>

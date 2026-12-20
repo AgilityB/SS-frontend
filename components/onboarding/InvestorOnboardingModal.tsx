@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TaxProfileStep } from "@/components/onboarding/TaxProfileStep";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const KEY = "ss-investor-onboarded";
 const TKEY = "ss-terms-version";
@@ -85,8 +86,7 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
                 </li>
               </ul>
               <label className="flex items-center gap-2 mt-4 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={ack.risks}
                   onChange={(e) => setAck({ ...ack, risks: e.target.checked })}
                   className="h-4 w-4"
@@ -104,8 +104,7 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
                 <li>You did your own due diligence</li>
               </ul>
               <label className="flex items-center gap-2 mt-4 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={ack.acc}
                   onChange={(e) => setAck({ ...ack, acc: e.target.checked })}
                   className="h-4 w-4"

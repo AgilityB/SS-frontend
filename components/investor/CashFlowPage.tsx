@@ -132,11 +132,11 @@ export function CashFlowPage() {
                           {projection && (
                             <Popover>
                               <PopoverTrigger asChild>
-                                <button type="button" className="mt-1 block w-full rounded bg-primary/10 p-1 text-left text-primary">
+                                <Button variant="ghost" type="button" className="mt-1 block w-full rounded bg-primary/10 p-1 text-left text-primary">
                                   {separate
                                     ? `${projection.principal.toLocaleString(undefined, { maximumFractionDigits: 1 })} + ${projection.yieldAmount.toLocaleString(undefined, { maximumFractionDigits: 1 })}`
                                     : `${(projection.principal + projection.yieldAmount).toLocaleString(undefined, { maximumFractionDigits: 1 })}`}
-                                </button>
+                                </Button>
                               </PopoverTrigger>
                               <PopoverContent className="w-72">
                                 <p className="mb-2 flex items-center gap-2 font-semibold"><CalendarDays className="size-4" />Invoices due</p>

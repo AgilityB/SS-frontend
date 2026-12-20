@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export function TaxProfilePage() {
   const {
@@ -211,7 +213,7 @@ export function TaxProfilePage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="page-tax-form">Tax Form Type</Label>
-                <select
+                <NativeSelect
                   id="page-tax-form"
                   value={formType}
                   onChange={(e) => setFormType(e.target.value as TaxFormType)}
@@ -221,7 +223,7 @@ export function TaxProfilePage() {
                   <option value="W-8BEN">Form W-8BEN (Non-US Individuals)</option>
                   <option value="W-8BEN-E">Form W-8BEN-E (Non-US Entities)</option>
                   <option value="OTHER">Other Form</option>
-                </select>
+                </NativeSelect>
                 <p className="text-xs text-muted-foreground mt-1">{getCountryHelpText(country)}</p>
               </div>
 
@@ -243,8 +245,7 @@ export function TaxProfilePage() {
 
               <div className="pt-2">
                 <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     id="page-tax-certify"
                     checked={certified}
                     onChange={(e) => setCertified(e.target.checked)}

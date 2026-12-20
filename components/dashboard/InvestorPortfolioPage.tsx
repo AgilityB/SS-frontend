@@ -38,7 +38,7 @@ function TabButton({
   testId?: string;
 }) {
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       data-testid={testId}
       onClick={onClick}
@@ -49,7 +49,7 @@ function TabButton({
       }`}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 

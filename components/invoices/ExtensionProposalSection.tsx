@@ -290,7 +290,7 @@ function VoteModal({
 
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Vote">
           {[true, false].map((value) => (
-            <button
+            <Button variant="ghost"
               key={String(value)}
               type="button"
               role="radio"
@@ -307,7 +307,7 @@ function VoteModal({
               )}
             >
               {value ? "For" : "Against"}
-            </button>
+            </Button>
           ))}
         </div>
 

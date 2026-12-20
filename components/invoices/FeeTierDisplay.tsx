@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useFeeTier } from "@/hooks/useFeeTier";
 import type { InvestorLoyalty } from "@/lib/api";
 import { BadgePercent, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const FEE_TOOLTIP = "Platform fee depends on 24h trading volume. Higher volume unlocks a lower fee tier.";
 
@@ -38,9 +39,9 @@ export function FeeTierDisplay({ amount, loyalty }: { amount?: number | null; lo
         )}
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="inline-flex cursor-help items-center text-muted-foreground" data-testid="fee-tier-tooltip-trigger" aria-label="Show all fee tiers">
+            <Button variant="ghost" type="button" className="inline-flex cursor-help items-center text-muted-foreground" data-testid="fee-tier-tooltip-trigger" aria-label="Show all fee tiers">
               <Info className="size-3.5" />
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent className="w-72" data-testid="fee-tier-tooltip" title={FEE_TOOLTIP}>
             <p className="mb-2 text-xs text-muted-foreground">{FEE_TOOLTIP}</p>

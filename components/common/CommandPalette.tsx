@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { commandRegistry, PRESET_COMMANDS, type Command } from "@/lib/commands";
+import { Input } from "@/components/ui/input";
 
 const RECENT_KEY = "command-palette-recent";
 const MAX_RECENT = 5;
@@ -203,7 +204,7 @@ export function CommandPalette() {
 
         {/* Search input */}
         <div className="flex items-center border-b px-3">
-          <input
+          <Input
             ref={inputRef}
             type="text"
             value={query}
@@ -215,7 +216,7 @@ export function CommandPalette() {
             className="flex h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             data-testid="command-palette-input"
           />
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setShowShortcuts(true)}
             className="ml-2 text-muted-foreground hover:text-foreground"
@@ -223,7 +224,7 @@ export function CommandPalette() {
             title="Press ? to see shortcuts"
           >
             <Keyboard className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Results */}
@@ -302,7 +303,7 @@ function CommandItem({
   onHover: () => void;
 }) {
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       role="option"
       aria-selected={isActive}
@@ -319,6 +320,6 @@ function CommandItem({
           {command.shortcut}
         </Badge>
       )}
-    </button>
+    </Button>
   );
 }

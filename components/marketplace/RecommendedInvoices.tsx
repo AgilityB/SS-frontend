@@ -127,13 +127,13 @@ export function RecommendedInvoices({
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-1">
                   <h3 className="line-clamp-1 font-semibold text-sm flex-1">{invoice.title}</h3>
-                  <button
+                  <Button variant="ghost"
                     onClick={() => dismiss(invoice.id)}
                     className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
                     aria-label={`Dismiss ${invoice.title}`}
                   >
                     <X className="size-4" />
-                  </button>
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-3">

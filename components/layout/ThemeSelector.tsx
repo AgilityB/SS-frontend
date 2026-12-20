@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const OPTIONS = [
   { value: "light", label: "Light", Icon: Sun },
@@ -36,7 +37,7 @@ export function ThemeSelector() {
         {OPTIONS.map(({ value, label, Icon }) => {
           const selected = current === value;
           return (
-            <button
+            <Button variant="ghost"
               key={value}
               type="button"
               role="radio"
@@ -50,7 +51,7 @@ export function ThemeSelector() {
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
-            </button>
+            </Button>
           );
         })}
       </div>

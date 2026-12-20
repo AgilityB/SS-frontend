@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /**
  * Manual dark mode toggle (issue #321).
@@ -25,7 +26,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       aria-label="Toggle dark mode"
       data-testid="theme-toggle"
@@ -37,6 +38,6 @@ export function ThemeToggle() {
       ) : (
         <Moon className="h-5 w-5" />
       )}
-    </button>
+    </Button>
   );
 }

@@ -10,6 +10,8 @@ import {
   filterSettlementHistory,
   settlementHistoryCsv,
 } from "@/lib/settlementHistory";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Input } from "@/components/ui/input";
 
 export function SettlementHistory() {
   const { data, isLoading } = useSettlements();
@@ -50,12 +52,12 @@ export function SettlementHistory() {
       </div>
 
       <div className="flex flex-wrap items-end gap-3" aria-label="Settlement history filters">
-        <label className="grid gap-1 text-sm">From date<input aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
-        <label className="grid gap-1 text-sm">To date<input aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
-        <label className="grid gap-1 text-sm">Invoice type<select aria-label="Invoice type" value={invoiceType} onChange={(event) => setInvoiceType(event.target.value)} className="h-9 rounded-md border bg-background px-2">
+        <label className="grid gap-1 text-sm">From date<Input aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
+        <label className="grid gap-1 text-sm">To date<Input aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-9 rounded-md border bg-background px-2" /></label>
+        <label className="grid gap-1 text-sm">Invoice type<NativeSelect aria-label="Invoice type" value={invoiceType} onChange={(event) => setInvoiceType(event.target.value)} className="h-9 rounded-md border bg-background px-2">
           <option value="all">All types</option>
           {types.map((type) => <option key={type} value={type}>{type}</option>)}
-        </select></label>
+        </NativeSelect></label>
       </div>
 
       {isLoading ? <p role="status">Loading settlement history…</p> : filtered.length === 0 ? (

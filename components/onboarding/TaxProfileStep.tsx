@@ -10,6 +10,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface TaxProfileStepProps {
   onSuccess?: () => void;
@@ -111,7 +113,7 @@ export function TaxProfileStep({ onSuccess, onCancel }: TaxProfileStepProps) {
 
         <div className="space-y-1.5">
           <Label htmlFor="tax-form-type">Tax Form Type</Label>
-          <select
+          <NativeSelect
             id="tax-form-type"
             name="formType"
             value={formType}
@@ -122,7 +124,7 @@ export function TaxProfileStep({ onSuccess, onCancel }: TaxProfileStepProps) {
             <option value="W-8BEN">Form W-8BEN (Non-US Individuals)</option>
             <option value="W-8BEN-E">Form W-8BEN-E (Non-US Entities)</option>
             <option value="OTHER">Other Applicable Form</option>
-          </select>
+          </NativeSelect>
           <p className="text-xs text-muted-foreground mt-1" data-testid="tax-help-text">
             {helpText}
           </p>
@@ -150,8 +152,7 @@ export function TaxProfileStep({ onSuccess, onCancel }: TaxProfileStepProps) {
 
         <div className="pt-2">
           <label className="flex items-start gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
               id="tax-certify"
               name="certified"
               checked={certified}

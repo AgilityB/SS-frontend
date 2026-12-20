@@ -42,13 +42,13 @@ function formatDate(iso: string) {
 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       onClick={onClick}
       className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { formatXLM } from "@/lib/format";
 import type { ConcentrationBucket } from "@/lib/analytics/concentration";
+import { Button } from "@/components/ui/button";
 
 export interface ExposureTreemapProps {
   buckets: readonly ConcentrationBucket[];
@@ -25,7 +26,7 @@ export function ExposureTreemap({ buckets, onSelect }: ExposureTreemapProps) {
       className="flex h-40 w-full overflow-hidden rounded-lg border bg-muted/30"
     >
       {buckets.map((bucket) => (
-        <button
+        <Button variant="ghost"
           key={bucket.key}
           type="button"
           data-testid={`treemap-${bucket.key}`}
@@ -45,7 +46,7 @@ export function ExposureTreemap({ buckets, onSelect }: ExposureTreemapProps) {
           <span className="block text-sm font-semibold" aria-hidden="true">
             {bucket.sharePercent}%
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -10,6 +10,7 @@ import { useDiscountRates } from "@/hooks/useAdminTools";
 import { ApiError } from "@/lib/api/shared";
 import { isValidEffectiveDate, validateDiscountRates } from "@/lib/adminPricingRules";
 import type { DiscountQuotePreview, DiscountRateSchedule } from "@/lib/api/adminTools";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const RISK_ORDER = ["A", "B", "C", "D", "E"];
 const rateKey = (tier: string, tenor: number) => `${tier}:${tenor}`;
@@ -131,8 +132,8 @@ export function DiscountRatesEditor() {
         <h2 className="text-lg font-semibold">Sample quote</h2>
         <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
           <div className="space-y-1"><Label htmlFor="quote-sample-amount">Invoice amount</Label><Input id="quote-sample-amount" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></div>
-          <div className="space-y-1"><Label htmlFor="quote-risk-tier">Risk tier</Label><select id="quote-risk-tier" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={selectedTier} onChange={(event) => setSelectedTier(event.target.value)}>{tiers.map((tier) => <option key={tier} value={tier}>{tier}</option>)}</select></div>
-          <div className="space-y-1"><Label htmlFor="quote-tenor">Tenor band</Label><select id="quote-tenor" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={selectedTenor} onChange={(event) => setSelectedTenor(event.target.value)}>{tenors.map(([days, label]) => <option key={days} value={days}>{label || `${days} days`}</option>)}</select></div>
+          <div className="space-y-1"><Label htmlFor="quote-risk-tier">Risk tier</Label><NativeSelect id="quote-risk-tier" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={selectedTier} onChange={(event) => setSelectedTier(event.target.value)}>{tiers.map((tier) => <option key={tier} value={tier}>{tier}</option>)}</NativeSelect></div>
+          <div className="space-y-1"><Label htmlFor="quote-tenor">Tenor band</Label><NativeSelect id="quote-tenor" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={selectedTenor} onChange={(event) => setSelectedTenor(event.target.value)}>{tenors.map(([days, label]) => <option key={days} value={days}>{label || `${days} days`}</option>)}</NativeSelect></div>
           <Button type="button" variant="outline" disabled={preview.isPending || errors.length > 0 || !Number.isFinite(Number(amount)) || Number(amount) <= 0} onClick={requestPreview} data-testid="preview-discount-quote">{preview.isPending ? "Calculating…" : "Preview quote"}</Button>
         </div>
         {preview.error && <p role="alert" className="text-sm text-destructive">Could not calculate sample quote.</p>}

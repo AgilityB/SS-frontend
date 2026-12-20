@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { PartialSettlementInput } from "@/lib/api/protectionFlows";
 import { validatePartialSettlementAllocation } from "@/lib/partialSettlement";
+import { NativeSelect } from "@/components/ui/native-select";
 
 function formatAmount(amount: number, currency: string): string {
   return `${amount.toLocaleString(undefined, { maximumFractionDigits: 7 })} ${currency}`;
@@ -92,7 +93,7 @@ export function PartialSettlementAllocationEditor() {
         <CardContent className="space-y-4">
           {invoices.length === 0 ? <p className="text-sm text-muted-foreground">No partial payments are awaiting allocation.</p> : (
             <>
-              <div className="space-y-1"><Label htmlFor="partial-invoice">Invoice</Label><select id="partial-invoice" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={selectedInvoice?.invoice_id ?? ""} onChange={(event) => chooseInvoice(event.target.value)} data-testid="partial-invoice-select">{invoices.map((invoice) => <option key={invoice.invoice_id} value={invoice.invoice_id}>{invoice.title} · {formatAmount(invoice.payment_received, invoice.currency)}</option>)}</select></div>
+              <div className="space-y-1"><Label htmlFor="partial-invoice">Invoice</Label><NativeSelect id="partial-invoice" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={selectedInvoice?.invoice_id ?? ""} onChange={(event) => chooseInvoice(event.target.value)} data-testid="partial-invoice-select">{invoices.map((invoice) => <option key={invoice.invoice_id} value={invoice.invoice_id}>{invoice.title} · {formatAmount(invoice.payment_received, invoice.currency)}</option>)}</NativeSelect></div>
               {selectedInvoice && <p className="text-xs text-muted-foreground">Remaining principal {formatAmount(selectedInvoice.principal_due, selectedInvoice.currency)} · fees due {formatAmount(selectedInvoice.fees_due, selectedInvoice.currency)} · reserve target {formatAmount(selectedInvoice.reserve_target, selectedInvoice.currency)}</p>}
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {([

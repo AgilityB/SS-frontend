@@ -43,7 +43,7 @@ function SortButton({
 }) {
   const isActive = activeField === field;
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       onClick={() => onSort(field)}
       className="inline-flex items-center gap-1 text-sm font-medium hover:text-foreground transition-colors"
@@ -51,7 +51,7 @@ function SortButton({
       {label}
       {isActive && activeDirection === "asc" && <ArrowUp className="size-3" />}
       {isActive && activeDirection === "desc" && <ArrowDown className="size-3" />}
-    </button>
+    </Button>
   );
 }
 

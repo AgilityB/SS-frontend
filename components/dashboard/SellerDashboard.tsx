@@ -143,7 +143,7 @@ export function SellerDashboard() {
           role="group"
           aria-label="Filter invoices by pipeline stage"
         >
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setSelectedStage(null)}
             aria-pressed={selectedStage === null}
@@ -156,9 +156,9 @@ export function SellerDashboard() {
             )}
           >
             All ({data.invoices.length})
-          </button>
+          </Button>
           {stageCounts.map((stage) => (
-            <button
+            <Button variant="ghost"
               key={stage.key}
               type="button"
               onClick={() => setSelectedStage(stage.key)}
@@ -172,7 +172,7 @@ export function SellerDashboard() {
               )}
             >
               {stage.label} ({stage.count})
-            </button>
+            </Button>
           ))}
         </div>
       </div>

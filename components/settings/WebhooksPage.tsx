@@ -33,6 +33,7 @@ import {
   useSendTestEventMutation,
   type Webhook,
 } from "@/hooks/useWebhooks";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const SUPPORTED_EVENTS = [
   { value: "invoice.funded", label: "Invoice funded" },
@@ -107,8 +108,7 @@ function WebhookForm({ onCreated }: { onCreated: (secret: string) => void }) {
         <div className="space-y-1">
           {SUPPORTED_EVENTS.map((ev) => (
             <label key={ev.value} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selectedEvents.includes(ev.value)}
                 onChange={() => toggleEvent(ev.value)}
                 className="h-4 w-4"

@@ -44,7 +44,7 @@ export function ActiveTaxonomyChips({
           data-testid={`filter-chip-${chip.dimension}-${chip.value}`}
         >
           {chip.label}
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onRemove(chip)}
             className="ml-0.5 rounded-full p-0.5 hover:bg-muted"
@@ -52,7 +52,7 @@ export function ActiveTaxonomyChips({
             data-testid={`remove-filter-${chip.dimension}-${chip.value}`}
           >
             <X className="size-3" aria-hidden="true" />
-          </button>
+          </Button>
         </span>
       ))}
       {chips.length > 1 && (

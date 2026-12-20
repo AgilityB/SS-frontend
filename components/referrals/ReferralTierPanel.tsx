@@ -21,6 +21,7 @@ import {
   getReferralTierProgress,
   isMaxReferralTier,
 } from "@/lib/referralTier";
+import { Button } from "@/components/ui/button";
 
 /**
  * Referral tier progress for the connected wallet: current tier, the
@@ -59,14 +60,14 @@ export function ReferralTierPanel() {
           <p className="text-sm text-destructive" role="alert" data-testid="referral-tier-error">
             Could not load your referral tier.
           </p>
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => refetch()}
             className="text-sm text-primary underline"
             data-testid="referral-tier-retry"
           >
             Try again
-          </button>
+          </Button>
         </CardContent>
       </Card>
     );

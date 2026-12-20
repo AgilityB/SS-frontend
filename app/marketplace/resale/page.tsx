@@ -28,6 +28,7 @@ import {
   type SecondaryMarketFilters,
 } from "@/lib/secondaryMarket";
 import type { ResaleListing } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 export default function SecondaryMarketPage() {
   usePageTitle("Secondary Market");
@@ -86,13 +87,13 @@ export default function SecondaryMarketPage() {
           {isError ? (
             <div className="space-y-3 text-center" data-testid="secondary-market-error">
               <p className="text-sm text-destructive">Failed to load listings.</p>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => refetch()}
                 className="text-sm text-primary underline"
               >
                 Try again
-              </button>
+              </Button>
             </div>
           ) : isLoading ? (
             <div

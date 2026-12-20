@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { VerifiedAttestationFilter } from "@/components/attestations/VerifiedAttestationFilter";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Slider } from "@/components/ui/slider";
 
 export type FundingStatus = "open" | "funded" | "settled" | "expired";
 
@@ -57,7 +59,7 @@ export function FilterPanel({ filters, onFilterChange, onClear }: FilterPanelPro
   return (
     <div className="w-full md:w-64 shrink-0 space-y-4">
       <div className="flex items-center justify-between rounded-lg border p-4 bg-card">
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           className="flex items-center gap-2 font-semibold text-sm hover:text-foreground transition-colors"
@@ -71,7 +73,7 @@ export function FilterPanel({ filters, onFilterChange, onClear }: FilterPanelPro
             </Badge>
           )}
           {isOpen ? <ChevronUp className="size-4 ml-auto" /> : <ChevronDown className="size-4 ml-auto" />}
-        </button>
+        </Button>
 
         {activeCount > 0 && (
           <Button
@@ -102,8 +104,7 @@ export function FilterPanel({ filters, onFilterChange, onClear }: FilterPanelPro
                     key={opt.value}
                     className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={checked}
                       onChange={() => handleStatusToggle(opt.value)}
                       className="size-4 rounded border-gray-300 accent-primary"
@@ -131,8 +132,7 @@ export function FilterPanel({ filters, onFilterChange, onClear }: FilterPanelPro
               </Label>
               <span className="text-sm font-medium">{filters.minYield}%</span>
             </div>
-            <input
-              type="range"
+            <Slider
               min="0"
               max="30"
               step="1"
@@ -239,80 +239,80 @@ export function FilterPanel({ filters, onFilterChange, onClear }: FilterPanelPro
                 {filters.statuses.map((s) => (
                   <Badge key={s} variant="secondary" className="text-xs gap-1">
                     {s}
-                    <button
+                    <Button variant="ghost"
                       onClick={() => handleStatusToggle(s)}
                       className="ml-0.5 hover:text-foreground"
                       aria-label={`Remove ${s} filter`}
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 ))}
                 {filters.verifiedAttestation && (
                   <Badge variant="secondary" className="text-xs gap-1">
                     Verified attestation
-                    <button
+                    <Button variant="ghost"
                       onClick={() => onFilterChange({ ...filters, verifiedAttestation: false })}
                       className="ml-0.5 hover:text-foreground"
                       aria-label="Remove verified attestation filter"
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 )}
                 {filters.minYield > 0 && (
                   <Badge variant="secondary" className="text-xs gap-1">
                     Yield ≥ {filters.minYield}%
-                    <button
+                    <Button variant="ghost"
                       onClick={() => onFilterChange({ ...filters, minYield: 0 })}
                       className="ml-0.5 hover:text-foreground"
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 )}
                 {filters.fromDate && (
                   <Badge variant="secondary" className="text-xs gap-1">
                     From {filters.fromDate}
-                    <button
+                    <Button variant="ghost"
                       onClick={() => onFilterChange({ ...filters, fromDate: "" })}
                       className="ml-0.5 hover:text-foreground"
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 )}
                 {filters.toDate && (
                   <Badge variant="secondary" className="text-xs gap-1">
                     To {filters.toDate}
-                    <button
+                    <Button variant="ghost"
                       onClick={() => onFilterChange({ ...filters, toDate: "" })}
                       className="ml-0.5 hover:text-foreground"
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 )}
                 {filters.minAmount > 0 && (
                   <Badge variant="secondary" className="text-xs gap-1">
                     Min {filters.minAmount} XLM
-                    <button
+                    <Button variant="ghost"
                       onClick={() => onFilterChange({ ...filters, minAmount: 0 })}
                       className="ml-0.5 hover:text-foreground"
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 )}
                 {filters.maxAmount > 0 && (
                   <Badge variant="secondary" className="text-xs gap-1">
                     Max {filters.maxAmount} XLM
-                    <button
+                    <Button variant="ghost"
                       onClick={() => onFilterChange({ ...filters, maxAmount: 0 })}
                       className="ml-0.5 hover:text-foreground"
                     >
                       ×
-                    </button>
+                    </Button>
                   </Badge>
                 )}
               </div>

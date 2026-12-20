@@ -33,7 +33,7 @@ function HelpArticleAccordionItem({
 
   return (
     <div>
-      <button
+      <Button variant="ghost"
         type="button"
         aria-expanded={open}
         aria-controls={bodyId}
@@ -46,7 +46,7 @@ function HelpArticleAccordionItem({
           aria-hidden="true"
           className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </Button>
       {open && (
         <div
           id={bodyId}

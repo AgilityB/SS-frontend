@@ -91,7 +91,7 @@ export function CreatorKeyDetail({ keyId }: CreatorKeyDetailProps) {
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
           <div className="flex border-b gap-4">
-            <button
+            <Button variant="ghost"
               type="button"
               className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
                 activeTab === "overview"
@@ -101,8 +101,8 @@ export function CreatorKeyDetail({ keyId }: CreatorKeyDetailProps) {
               onClick={() => setActiveTab("overview")}
             >
               Overview
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
                 activeTab === "governance"
@@ -113,9 +113,9 @@ export function CreatorKeyDetail({ keyId }: CreatorKeyDetailProps) {
               data-testid="governance-tab"
             >
               Governance
-            </button>
+            </Button>
             {isHolder && (
-              <button
+              <Button variant="ghost"
                 type="button"
                 className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
                   activeTab === "statements"
@@ -126,11 +126,11 @@ export function CreatorKeyDetail({ keyId }: CreatorKeyDetailProps) {
                 data-testid="statements-tab"
               >
                 Statements
-              </button>
+              </Button>
             )}
             {creatorKey.is_creator && (
               <>
-                <button
+                <Button variant="ghost"
                   type="button"
                   className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
                     activeTab === "settings"
@@ -141,8 +141,8 @@ export function CreatorKeyDetail({ keyId }: CreatorKeyDetailProps) {
                   data-testid="settings-tab"
                 >
                   Settings
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost"
                   type="button"
                   className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${
                     activeTab === "whitelist"
@@ -153,7 +153,7 @@ export function CreatorKeyDetail({ keyId }: CreatorKeyDetailProps) {
                   data-testid="whitelist-tab"
                 >
                   Whitelist
-                </button>
+                </Button>
               </>
             )}
           </div>
