@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TaxProfileStep } from "@/components/onboarding/TaxProfileStep";
+import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 
 const KEY = "ss-investor-onboarded";
 const TKEY = "ss-terms-version";
@@ -12,7 +13,7 @@ const TV = "1.0";
 
 function onboarded() {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem(KEY) === "true" && localStorage.getItem(TKEY) === TV;
+  return getRawStorageItem(KEY) === "true" && getRawStorageItem(TKEY) === TV;
 }
 
 export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => void }) {
@@ -21,8 +22,8 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
 
   const done = useMutation({
     mutationFn: async () => {
-      localStorage.setItem(KEY, "true");
-      localStorage.setItem(TKEY, TV);
+      setRawStorageItem(KEY, "true");
+      setRawStorageItem(TKEY, TV);
     },
     onSuccess: () => onComplete?.(),
   });

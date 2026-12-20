@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { commandRegistry, PRESET_COMMANDS, type Command } from "@/lib/commands";
+import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 
 const RECENT_KEY = "command-palette-recent";
 const MAX_RECENT = 5;
@@ -13,7 +14,7 @@ const MAX_RECENT = 5;
 function loadRecent(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return JSON.parse(getRawStorageItem(RECENT_KEY) ?? "[]");
   } catch {
     return [];
   }
@@ -21,7 +22,7 @@ function loadRecent(): string[] {
 
 function saveRecent(id: string): void {
   const prev = loadRecent().filter((x) => x !== id);
-  localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...prev].slice(0, MAX_RECENT)));
+  setRawStorageItem(RECENT_KEY, JSON.stringify([id, ...prev].slice(0, MAX_RECENT)));
 }
 
 function groupByCategory(commands: Command[]): Record<string, Command[]> {

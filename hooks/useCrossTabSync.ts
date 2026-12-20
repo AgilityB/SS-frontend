@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { setRawStorageItem } from "@/lib/storage";
 
 export type CrossTabEvent =
   | { type: "wallet-connect"; account: string; network: string }
@@ -41,10 +42,10 @@ export function useCrossTabSync(
         broadcastChannel.current.postMessage(payload);
       } catch (e) {
         console.error("BroadcastChannel error:", e);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } else {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));
     }
   }, []);
 

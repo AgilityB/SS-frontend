@@ -4,6 +4,7 @@ import { initReactI18next } from "react-i18next";
 import enCommon from "../locales/en/common.json";
 import esCommon from "../locales/es/common.json";
 import frCommon from "../locales/fr/common.json";
+import { getRawStorageItem } from "@/lib/storage";
 
 const resources = {
   en: { common: enCommon },
@@ -19,7 +20,7 @@ const getInitialLanguage = (): string => {
   }
 
   // Check localStorage first
-  const stored = localStorage.getItem("language");
+  const stored = getRawStorageItem("language");
   if (stored && ["en", "es", "fr"].includes(stored)) {
     return stored;
   }

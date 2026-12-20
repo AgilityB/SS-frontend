@@ -2,19 +2,28 @@
   "extends": "next/core-web-vitals",
   "rules": {
     "no-restricted-globals": [
-      "warn",
+      "error",
       {
         "name": "localStorage",
-        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem) instead of direct localStorage access."
+        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem, or the raw-string helpers for legacy keys) instead of direct localStorage access."
       }
     ],
     "no-restricted-properties": [
-      "warn",
+      "error",
       {
         "object": "window",
         "property": "localStorage",
-        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem) instead of direct localStorage access."
+        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem, or the raw-string helpers for legacy keys) instead of direct localStorage access."
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["lib/storage.ts", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
 }

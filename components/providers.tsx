@@ -19,6 +19,7 @@ import i18n from "@/src/i18n";
 import { initSentry, setRouteContext, setWalletNetworkContext } from "@/src/monitoring/sentry";
 import { useWallet } from "@/context/WalletContext";
 import { usePathname } from "next/navigation";
+import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 
 function SentryContextBridge() {
   const { address, network } = useWallet();
@@ -50,14 +51,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     initSentry();
-    const storedLanguage = localStorage.getItem("language");
+    const storedLanguage = getRawStorageItem("language");
     if (storedLanguage && ["en", "es", "fr"].includes(storedLanguage)) {
       i18n.changeLanguage(storedLanguage);
     } else {
       const navLang = navigator.language.split("-")[0];
       if (["en", "es", "fr"].includes(navLang)) {
         i18n.changeLanguage(navLang);
-        localStorage.setItem("language", navLang);
+        setRawStorageItem("language", navLang);
       }
     }
 
