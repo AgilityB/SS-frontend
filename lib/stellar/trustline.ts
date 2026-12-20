@@ -7,7 +7,7 @@
  * supporting both Freighter and Albedo without coupling to either.
  */
 
-import { Asset, Horizon, Networks, Operation, TransactionBuilder, BASE_FEE } from "stellar-sdk";
+import { Asset, Horizon, Networks, Operation, TransactionBuilder, BASE_FEE } from "@stellar/stellar-sdk";
 import type { Network } from "@/lib/stellar";
 import { getDefaultNetwork } from "@/lib/stellar/network";
 import { getUsdcAsset } from "./usdc";

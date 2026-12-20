@@ -9,7 +9,7 @@
  * re-derive it.
  */
 
-import { StrKey } from "stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
 
 import type { Network } from "@/lib/stellar";
 

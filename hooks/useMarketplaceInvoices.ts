@@ -212,7 +212,7 @@ export function useMarketplaceInvoices() {
     isFetching,
   } = useInfiniteQuery({
     queryKey: ["invoices", queryParamsObj],
-    queryFn: ({ pageParam }) => fetchInvoices(pageParam as string | undefined, queryParamsObj),
+    queryFn: ({ pageParam, signal }) => fetchInvoices(pageParam as string | undefined, queryParamsObj, signal),
     initialPageParam: initialCursorRef.current as string | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.has_more ? lastPage.next_cursor ?? undefined : undefined,

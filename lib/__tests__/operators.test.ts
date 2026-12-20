@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Keypair } from "stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
 import {
   countActiveOperators,
   expiryDateToIso,
@@ -28,7 +28,7 @@ describe("operator helpers (#591)", () => {
     expect(operatorAddressError("", null, [], NOW)).toMatch(/Enter/);
     expect(operatorAddressError("GABC", null, [], NOW)).toBe("Invalid Stellar address");
     expect(operatorAddressError("CABC", null, [], NOW)).toMatch(/contract address/);
-    const valid = Keypair.random().publicKey();
+    const valid = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 1));
     expect(operatorAddressError(valid, null, [], NOW)).toBeNull();
     expect(operatorAddressError(valid, valid, [], NOW)).toMatch(/your own wallet/);
   });

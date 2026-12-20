@@ -1,4 +1,4 @@
-import { StrKey } from "stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
 
 export type DelegationScope = "all" | "parameter_only" | "emergency_only";
 export type DelegationStatus = "active" | "expired" | "revoked";
