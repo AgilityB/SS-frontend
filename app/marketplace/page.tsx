@@ -96,7 +96,7 @@ function MarketplacePageContent() {
           </div>
           <div className="flex-1 space-y-4" aria-busy="true" data-testid="marketplace-loading">
             {Array.from({ length: 5 }).map((_, i) => (
-              <InvoiceCardSkeleton key={i} />
+              <InvoiceCardSkeleton key={`placeholder-${i}`} />
             ))}
           </div>
         </div>

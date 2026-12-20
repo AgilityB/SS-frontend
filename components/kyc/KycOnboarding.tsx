@@ -457,8 +457,8 @@ export function KycOnboarding() {
         <Card className="border-destructive bg-destructive/10">
           <CardContent className="pt-4 pb-4 px-4">
             <ul className="space-y-1 text-sm text-destructive">
-              {errors.map((error, i) => (
-                <li key={i} className="flex items-center gap-2">
+              {errors.map((error) => (
+                <li key={error} className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 flex-shrink-0" />
                   {error}
                 </li>

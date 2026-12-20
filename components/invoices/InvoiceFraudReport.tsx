@@ -24,6 +24,7 @@ import {
 } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { createStableId } from "@/lib/stableKeys";
 
 const FRAUD_CATEGORIES: { value: InvoiceReportReason; label: string }[] = [
   { value: "forged_invoice", label: "Forged Invoice" },
@@ -52,6 +53,7 @@ async function evidenceHash(evidence: string): Promise<string> {
 }
 
 interface UploadedFile {
+  id: string;
   file: File;
   progress: number;
 }
@@ -154,7 +156,7 @@ export function InvoiceFraudReport({
         return;
       }
 
-      setUploadedFiles((prev) => [...prev, { file, progress: 100 }]);
+      setUploadedFiles((prev) => [...prev, { id: createStableId("evidence-file"), file, progress: 100 }]);
     });
 
     if (errors.length > 0) {
@@ -291,7 +293,7 @@ export function InvoiceFraudReport({
                   <div className="space-y-2">
                     {uploadedFiles.map((item, idx) => (
                       <div
-                        key={idx}
+                        key={item.id}
                         className="flex items-center justify-between rounded-md border p-2 text-sm"
                       >
                         <span className="truncate">{item.file.name}</span>

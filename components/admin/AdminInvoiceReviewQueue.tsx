@@ -156,7 +156,7 @@ export function AdminInvoiceReviewQueue() {
           <CardContent>
             {isLoading && (
               <div className="space-y-3" data-testid="review-queue-loading">
-                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+                {[0, 1, 2].map((i) => <Skeleton key={`placeholder-${i}`} className="h-16 w-full" />)}
               </div>
             )}
             {isError && <p className="text-center text-destructive py-8">Failed to load pending invoices.</p>}

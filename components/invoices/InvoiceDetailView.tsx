@@ -60,7 +60,7 @@ function InvoiceDetailSkeleton() {
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 pt-6 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="space-y-2">
+            <div key={`placeholder-${i}`} className="space-y-2">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-6 w-28" />
             </div>

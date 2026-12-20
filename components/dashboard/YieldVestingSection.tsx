@@ -145,7 +145,7 @@ export function YieldVestingSection({ walletAddress }: YieldVestingSectionProps)
         </div>
         <div className="space-y-3">
           {Array.from({ length: 2 }).map((_, i) => (
-            <Card key={i}>
+            <Card key={`placeholder-${i}`}>
               <CardContent className="space-y-3 pt-6">
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-3 w-full" />

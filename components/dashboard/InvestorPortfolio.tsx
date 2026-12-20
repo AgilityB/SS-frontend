@@ -33,7 +33,7 @@ export function InvestorPortfolio() {
         </Card>
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <PortfolioRowSkeleton key={i} />
+            <PortfolioRowSkeleton key={`placeholder-${i}`} />
           ))}
         </div>
       </div>

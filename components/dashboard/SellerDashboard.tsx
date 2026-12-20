@@ -85,7 +85,7 @@ export function SellerDashboard() {
         <ProfileStatsSkeleton />
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <InvoiceRowSkeleton key={i} />
+            <InvoiceRowSkeleton key={`placeholder-${i}`} />
           ))}
         </div>
       </div>

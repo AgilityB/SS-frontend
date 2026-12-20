@@ -28,17 +28,17 @@ function renderInline(nodes: InlineNode[]): ReactNode[] {
   return nodes.map((node, i) => {
     switch (node.type) {
       case "bold":
-        return <strong key={i}>{node.text}</strong>;
+        return <strong key={`placeholder-${i}`}>{node.text}</strong>;
       case "italic":
-        return <em key={i}>{node.text}</em>;
+        return <em key={`placeholder-${i}`}>{node.text}</em>;
       case "code":
         return (
-          <code key={i} className="rounded bg-muted px-1 text-xs">
+          <code key={`placeholder-${i}`} className="rounded bg-muted px-1 text-xs">
             {node.text}
           </code>
         );
       default:
-        return <span key={i}>{node.text}</span>;
+        return <span key={`placeholder-${i}`}>{node.text}</span>;
     }
   });
 }
@@ -51,7 +51,7 @@ export function MarkdownLite({ source }: { source: string }) {
       {blocks.map((block, i) => {
         if (block.type === "list") {
           return (
-            <ul key={i} className="list-disc pl-5">
+            <ul key={`placeholder-${i}`} className="list-disc pl-5">
               {block.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}
@@ -60,12 +60,12 @@ export function MarkdownLite({ source }: { source: string }) {
         }
         if (block.type === "heading") {
           return (
-            <p key={i} className="font-semibold">
+            <p key={`placeholder-${i}`} className="font-semibold">
               {renderInline(block.inline)}
             </p>
           );
         }
-        return <p key={i}>{renderInline(block.inline)}</p>;
+        return <p key={`placeholder-${i}`}>{renderInline(block.inline)}</p>;
       })}
     </div>
   );

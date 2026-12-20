@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/form";
 import { useCreateSupportTicket } from "@/hooks/useSupportTickets";
 import { Textarea } from "@/components/ui/textarea";
+import { createStableId } from "@/lib/stableKeys";
 
 const MAX_FILES = 3;
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -55,7 +56,7 @@ export function ContactSupportPage({
   context,
   onSuccess,
 }: ContactSupportPageProps) {
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<{ id: string; file: File }[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const mutation = useCreateSupportTicket();
@@ -69,7 +70,7 @@ export function ContactSupportPage({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setFileError(null);
       const incoming = Array.from(e.target.files ?? []);
-      const combined = [...files, ...incoming].slice(0, MAX_FILES);
+      const combined = [...files, ...incoming.map((file) => ({ id: createStableId("support-file"), file }))].slice(0, MAX_FILES);
 
       for (const file of incoming) {
         if (file.size > MAX_FILE_SIZE) {
@@ -100,7 +101,7 @@ export function ContactSupportPage({
     try {
       await mutation.mutateAsync({
         ...values,
-        files,
+        files: files.map((entry) => entry.file),
         invoiceId: context?.invoiceId,
         txHash: context?.txHash,
       });
@@ -230,9 +231,9 @@ export function ContactSupportPage({
                 )}
                 {files.length > 0 && (
                   <ul className="space-y-1">
-                    {files.map((file, i) => (
+                    {files.map(({ id, file }, i) => (
                       <li
-                        key={i}
+                        key={id}
                         className="flex items-center justify-between rounded border px-3 py-1.5 text-sm"
                       >
                         <span className="truncate">{file.name}</span>

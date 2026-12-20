@@ -102,7 +102,7 @@ export default function SecondaryMarketPage() {
               data-testid="secondary-market-loading"
             >
               {Array.from({ length: 6 }).map((_, i) => (
-                <SecondaryListingSkeleton key={i} />
+                <SecondaryListingSkeleton key={`placeholder-${i}`} />
               ))}
             </div>
           ) : visibleListings.length === 0 ? (

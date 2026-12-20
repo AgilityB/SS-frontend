@@ -36,9 +36,9 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
         <CardHeader>
           <CardTitle>Investor Onboarding</CardTitle>
           <div className="flex justify-center gap-2 mt-4">
-            {steps.map((_, i) => (
+            {steps.map((stepName, i) => (
               <div
-                key={i}
+                key={stepName}
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                   i < step
                     ? "bg-green-500 text-white"

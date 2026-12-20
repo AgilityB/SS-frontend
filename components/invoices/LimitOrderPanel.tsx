@@ -219,8 +219,8 @@ function LimitOrderForm({ invoiceId, onPlaced }: OrderFormProps) {
           role="alert"
           data-testid="protocol-limits-error"
         >
-          {validation.errors.map((err, idx) => (
-            <p key={idx} className="flex items-center gap-1.5">
+          {validation.errors.map((err) => (
+            <p key={err} className="flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {err}
             </p>
           ))}
@@ -388,7 +388,7 @@ function ActiveOrdersList({ walletAddress }: ActiveOrdersListProps) {
     return (
       <div className="space-y-2" data-testid="active-orders-loading">
         {Array.from({ length: 2 }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+          <Skeleton key={`placeholder-${i}`} className="h-16 w-full" />
         ))}
       </div>
     );

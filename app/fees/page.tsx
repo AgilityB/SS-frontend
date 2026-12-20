@@ -267,7 +267,7 @@ function IndustryComparison({ fees }: { fees: FeeScheduleResponse["fees"] }) {
             </TableHeader>
             <TableBody>
               {INDUSTRY_BENCHMARKS.map((benchmark, index) => (
-                <TableRow key={index} className={index === 0 ? "bg-primary/5 font-medium" : ""}>
+                <TableRow key={benchmark.platform} className={index === 0 ? "bg-primary/5 font-medium" : ""}>
                   <TableCell className="font-medium">
                     {benchmark.platform}
                     {index === 0 && <CheckCircle className="inline size-4 text-green-500 ml-1" />}
@@ -391,7 +391,7 @@ function FeeHistory({ history, isLoading, error }: { history: FeeChangeLogEntry[
         <CardContent>
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-muted animate-pulse rounded" />
+              <div key={`placeholder-${i}`} className="h-16 bg-muted animate-pulse rounded" />
             ))}
           </div>
         </CardContent>
@@ -595,7 +595,7 @@ export default function FeesPage() {
         <h1 className="text-2xl font-bold mb-6">Fee Schedule</h1>
         <div className="space-y-4">
           {[1, 2, 3, 4].map((i) => (
-            <Card key={i}>
+            <Card key={`placeholder-${i}`}>
               <CardContent className="py-8">
                 <div className="h-4 w-1/4 bg-muted animate-pulse rounded mb-4" />
                 <div className="h-32 bg-muted animate-pulse rounded" />

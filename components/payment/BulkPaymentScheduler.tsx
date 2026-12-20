@@ -222,8 +222,8 @@ export function BulkPaymentScheduler({
               <AlertTitle>Unresolved CSV Validation Errors</AlertTitle>
               <AlertDescription className="mt-1 text-xs">
                 <ul className="list-disc pl-5 space-y-0.5">
-                  {preview.errors.map((err, i) => (
-                    <li key={i} data-testid={`error-row-${err.rowNumber}`}>
+                  {preview.errors.map((err) => (
+                    <li key={`${err.rowNumber}-${err.message}`} data-testid={`error-row-${err.rowNumber}`}>
                       {err.message}
                     </li>
                   ))}

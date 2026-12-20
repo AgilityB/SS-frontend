@@ -113,7 +113,7 @@ export function AuditLogViewer() {
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
           ))}
         </div>
       ) : entries.length === 0 ? (

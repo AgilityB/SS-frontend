@@ -37,7 +37,7 @@ export function TicketListPage() {
       {isLoading && (
         <div className="space-y-3" data-testid="tickets-loading">
           {[1, 2, 3].map((i) => (
-            <Card key={i}>
+            <Card key={`placeholder-${i}`}>
               <CardContent className="pt-4">
                 <Skeleton className="h-4 w-48" />
                 <Skeleton className="mt-2 h-3 w-32" />

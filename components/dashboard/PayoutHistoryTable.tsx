@@ -27,7 +27,7 @@ export function PayoutHistoryTable() {
     return (
       <div className="space-y-3" data-testid="payout-history-loading">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+          <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
         ))}
       </div>
     );

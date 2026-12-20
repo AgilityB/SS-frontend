@@ -24,7 +24,7 @@ export function IssuerReputationSkeleton() {
       </CardHeader>
       <CardContent className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
+          <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
         ))}
       </CardContent>
     </Card>

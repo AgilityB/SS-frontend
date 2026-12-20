@@ -226,7 +226,7 @@ export function NotificationCenter() {
             {isLoading ? (
               <div className="py-1" aria-busy="true" data-testid="notifications-loading">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <NotificationItemSkeleton key={i} />
+                  <NotificationItemSkeleton key={`placeholder-${i}`} />
                 ))}
               </div>
             ) : isError ? (

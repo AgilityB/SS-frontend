@@ -146,7 +146,7 @@ export function ActivityFeed() {
     return (
       <div className="space-y-4">
         {Array.from({ length: 5 }).map((_, i) => (
-          <ActivitySkeleton key={i} />
+          <ActivitySkeleton key={`placeholder-${i}`} />
         ))}
       </div>
     );

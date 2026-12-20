@@ -81,7 +81,7 @@ export default function InvoiceLeaderboardPage() {
       {isLoading ? (
         <div className="space-y-3" aria-busy="true" data-testid="leaderboard-loading">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-16 w-full" />
           ))}
         </div>
       ) : isError ? (

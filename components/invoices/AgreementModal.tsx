@@ -109,8 +109,8 @@ export function AgreementReviewContent({
         <p className="font-semibold text-foreground">
           IMPORTANT NOTICE: INVESTING IN RECEIVABLES AND INVOICE-BACKED TOKENS INVOLVES RISK OF LOSS.
         </p>
-        {terms.sections.map((sec, idx) => (
-          <div key={idx} className="space-y-1.5">
+        {terms.sections.map((sec) => (
+          <div key={sec.heading} className="space-y-1.5">
             <h4 className="font-medium text-foreground">{sec.heading}</h4>
             <p>{sec.body}</p>
           </div>
