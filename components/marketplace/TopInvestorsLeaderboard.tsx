@@ -41,11 +41,7 @@ export function TopInvestorsLeaderboard() {
 
   // Sort descending by total committed XLM and take top 5
   const topInvestors = [...investors]
-    .sort((a, b) => {
-      const aVal = a.total_committed ?? (a as any).totalCommitted ?? 0;
-      const bVal = b.total_committed ?? (b as any).totalCommitted ?? 0;
-      return bVal - aVal;
-    })
+    .sort((a, b) => b.total_committed - a.total_committed)
     .slice(0, 5);
 
   return (
@@ -66,9 +62,9 @@ export function TopInvestorsLeaderboard() {
             </thead>
             <tbody className="divide-y">
               {topInvestors.map((investor, index) => {
-                const walletAddr = investor.address ?? (investor as any).wallet ?? (investor as any).wallet_address ?? "";
-                const totalCommitted = investor.total_committed ?? (investor as any).totalCommitted ?? 0;
-                const invoiceCount = investor.invoice_count ?? (investor as any).invoiceCount ?? (investor as any).invoices_count ?? 0;
+                const walletAddr = investor.address;
+                const totalCommitted = investor.total_committed;
+                const invoiceCount = investor.invoice_count;
                 const rank = index + 1;
 
                 return (

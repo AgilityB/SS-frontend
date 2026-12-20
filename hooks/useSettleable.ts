@@ -1,10 +1,12 @@
 "use client";
 
+import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { API_BASE, readApiJson } from "@/lib/api/shared";
 import { PORTFOLIO_QUERY_KEY } from "./usePortfolio";
 import { stellarExplorerTxUrl } from "@/components/ui/tx-hash";
+import { IdempotentAction, idempotencyHeaders } from "@/lib/idempotency";
 
 export type SettleIneligibleReason =
   | "unpaid"
@@ -61,9 +63,14 @@ async function fetchSettleableInvoices(): Promise<SettleableInvoiceItem[]> {
   return Array.isArray(data) ? data : (data.invoices ?? []);
 }
 
-async function triggerInvoiceSettlement(invoiceId: string): Promise<SettleInvoiceResult> {
+async function triggerInvoiceSettlement(
+  invoiceId: string,
+  idempotencyKey: string,
+): Promise<SettleInvoiceResult> {
   const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(invoiceId)}/settle`, {
     method: "POST",
+    // One key per settle intent, reused on retry (#880, docs/IDEMPOTENCY.md).
+    headers: idempotencyHeaders(idempotencyKey),
   });
   const data = await readApiJson<SettleInvoiceResult & { message?: string; error?: string }>(res);
   if (!res.ok) {
@@ -94,9 +101,16 @@ export function useSettleableInvoices() {
 /** Triggers permissionless settlement and refreshes invoice & payout queries (#617). */
 export function useTriggerSettlement(invoiceId: string) {
   const queryClient = useQueryClient();
+  // Duplicate-submission guard (#880): rapid confirm clicks send one
+  // request; a retry after failure reuses the same idempotency key.
+  const actionRef = useRef<IdempotentAction | null>(null);
+  if (!actionRef.current) actionRef.current = new IdempotentAction();
 
   return useMutation({
-    mutationFn: () => triggerInvoiceSettlement(invoiceId),
+    mutationFn: () =>
+      actionRef.current!.run(`settle:${invoiceId}`, (idempotencyKey) =>
+        triggerInvoiceSettlement(invoiceId, idempotencyKey),
+      ),
     onSuccess: (result) => {
       const txUrl = result.tx_hash ? stellarExplorerTxUrl(result.tx_hash) : null;
       toast.success("Invoice settled successfully", {

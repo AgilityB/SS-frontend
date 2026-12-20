@@ -88,7 +88,7 @@ export function ApiUsagePage({ apiKeys = [] }: ApiUsagePageProps) {
   const { data, isLoading, isError } = useApiUsage(selectedKeyId, from, to);
 
   const topEndpoints: TopEndpoint[] = data
-    ? [...(data as any).topEndpoints ?? []].sort(
+    ? [...(data.topEndpoints ?? [])].sort(
         (a: TopEndpoint, b: TopEndpoint) => b.count - a.count
       )
     : [];

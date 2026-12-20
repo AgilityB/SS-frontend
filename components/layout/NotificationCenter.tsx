@@ -189,6 +189,8 @@ export function NotificationCenter() {
         <NotificationBellBadge unreadCount={unreadCount > 0 ? unreadCount : null} />
       </Button>
 
+      {/* Anchored, non-modal popover panel (#844): it is positioned against
+          the bell and does not trap focus, so it is not a Dialog. */}
       {open && (
         <div
           role="dialog"
