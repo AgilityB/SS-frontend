@@ -17,6 +17,7 @@ import {
   stringField,
   stringFrom,
 } from "@/lib/unknown";
+import { idempotencyHeaders } from "@/lib/idempotency";
 import type { InvestmentPosition } from "@/lib/portfolio";
 import type { KycTier } from "@/lib/kycTier";
 import type { IssuerProfile } from "@/lib/issuers";
@@ -497,10 +498,15 @@ export async function investInInvoice(
   amount: number,
   currency?: string,
   trancheType?: 1 | 2,
+  options?: { idempotencyKey?: string },
 ): Promise<InvestInInvoiceResult> {
   const res = await fetch(`${API_BASE}/invoices/${invoiceId}/invest`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    // One key per invest intent, reused on retry (#880, docs/IDEMPOTENCY.md).
+    headers: {
+      "Content-Type": "application/json",
+      ...idempotencyHeaders(options?.idempotencyKey),
+    },
     body: JSON.stringify({
       amount,
       ...(currency ? { currency } : {}),

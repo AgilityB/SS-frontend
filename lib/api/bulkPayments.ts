@@ -10,6 +10,7 @@
  */
 
 import type { BulkPaymentRow } from "@/lib/bulkPayment";
+import { IdempotentAction, idempotencyHeaders } from "@/lib/idempotency";
 import { getWalletSigner } from "@/lib/stellar/trustline";
 import type { WalletKind } from "@/lib/stellar";
 import { API_BASE, asRecord, authHeaders, readApiJson, stringFrom } from "./shared";
@@ -20,6 +21,26 @@ export interface BulkPaymentWallet {
   /** Injectable for tests; defaults to the connected wallet's signer. */
   signTransaction?: (xdr: string) => Promise<string | null>;
   token?: string;
+  /**
+   * Caller-managed idempotency key for this row's intent (#880). When
+   * omitted, one is generated per row intent and reused across retries
+   * of that row (see the registry below).
+   */
+  idempotencyKey?: string;
+}
+
+/**
+ * One in-flight / last-failed intent per bulk-payment row (#880), keyed by
+ * the row payload + paying wallet. Concurrent submissions of the same row
+ * (rapid clicks, double batch runs) coalesce onto a single
+ * prepare→sign→submit sequence; a retry after failure reuses the same
+ * idempotency key; after success the entry is dropped so paying the same
+ * row again is a new intent with a fresh key.
+ */
+const rowIntents = new Map<string, IdempotentAction>();
+
+function rowFingerprint(row: BulkPaymentRow, address: string): string {
+  return JSON.stringify({ ...rowPayload(row, address) });
 }
 
 function rowPayload(row: BulkPaymentRow, address: string) {
@@ -40,7 +61,12 @@ export async function prepareBulkPayment(
 ): Promise<{ xdr: string }> {
   const res = await fetch(`${API_BASE}/seller/bulk-payments/prepare`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders(wallet.token) },
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders(wallet.token),
+      // Same key on prepare and submit: one intent per row (#880).
+      ...idempotencyHeaders(wallet.idempotencyKey),
+    },
     body: JSON.stringify(rowPayload(row, wallet.address)),
   });
   if (!res.ok) throw new Error("Failed to prepare bulk payment transaction");
@@ -62,7 +88,12 @@ export async function submitBulkPayment(
 ): Promise<{ txHash: string }> {
   const res = await fetch(`${API_BASE}/seller/bulk-payments/submit`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders(wallet.token) },
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders(wallet.token),
+      // Same key on prepare and submit: one intent per row (#880).
+      ...idempotencyHeaders(wallet.idempotencyKey),
+    },
     body: JSON.stringify({ ...rowPayload(row, wallet.address), signed_xdr: signedXdr }),
   });
   if (!res.ok) throw new Error("Bulk payment submission failed");
@@ -86,8 +117,35 @@ export async function submitBulkPaymentWithWallet(
     wallet.signTransaction ?? getWalletSigner(wallet.wallet)?.signTransaction;
   if (!signer) throw new Error("Wallet signer unavailable — reconnect your wallet");
 
-  const { xdr } = await prepareBulkPayment(row, wallet);
-  const signedXdr = await signer(xdr);
-  if (!signedXdr) throw new Error("Bulk payment transaction was not signed");
-  return submitBulkPayment(row, signedXdr, wallet);
+  const fingerprint = rowFingerprint(row, wallet.address);
+  let intent = rowIntents.get(fingerprint);
+  if (!intent) {
+    intent = new IdempotentAction();
+    rowIntents.set(fingerprint, intent);
+  }
+
+  try {
+    return await intent.run(fingerprint, async (generatedKey) => {
+      const scopedWallet: BulkPaymentWallet = {
+        ...wallet,
+        idempotencyKey: wallet.idempotencyKey ?? generatedKey,
+      };
+      const { xdr } = await prepareBulkPayment(row, scopedWallet);
+      const signedXdr = await signer(xdr);
+      if (!signedXdr) throw new Error("Bulk payment transaction was not signed");
+      return submitBulkPayment(row, signedXdr, scopedWallet);
+    });
+  } finally {
+    // On failure the intent (and its key) is kept so a retry of this row
+    // reuses the key; the guard itself has already released.
+    if (
+      !intent.isPending &&
+      intent.currentKey === null &&
+      rowIntents.get(fingerprint) === intent
+    ) {
+      // Intent succeeded: forget it so a later payment of the same row is
+      // a new intent with a fresh key.
+      rowIntents.delete(fingerprint);
+    }
+  }
 }

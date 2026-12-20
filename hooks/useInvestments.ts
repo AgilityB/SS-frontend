@@ -11,6 +11,7 @@ import { INVOICES_QUERY_KEY } from "./useInvoices";
 import { PORTFOLIO_QUERY_KEY } from "./usePortfolio";
 import { ONBOARDING_BONUS_QUERY_KEY } from "./useOnboardingBonus";
 import { queryKeys } from "@/lib/queryKeys";
+import { IdempotentAction } from "@/lib/idempotency";
 
 interface InvestMutationVars {
   invoiceId: string;
@@ -32,13 +33,19 @@ export function useInvestMutation() {
   // on a failure toast can resubmit the same variables without a circular
   // reference to the mutation object being constructed below.
   const mutateRef = useRef<(vars: InvestMutationVars) => void>(() => {});
+  // Duplicate-submission guard (#880): rapid clicks coalesce onto one
+  // request, a retry of the same intent reuses its idempotency key, and a
+  // new intent (after success or a payload change) gets a fresh key.
+  const actionRef = useRef<IdempotentAction | null>(null);
+  if (!actionRef.current) actionRef.current = new IdempotentAction();
 
   const mutation = useMutation({
-    mutationFn: ({ invoiceId, amount, currency, trancheType }: InvestMutationVars) => {
-      if (currency) return investInInvoice(invoiceId, amount, currency, trancheType);
-      if (trancheType) return investInInvoice(invoiceId, amount, undefined, trancheType);
-      return investInInvoice(invoiceId, amount);
-    },
+    mutationFn: (vars: InvestMutationVars) =>
+      actionRef.current!.run(JSON.stringify(vars), (idempotencyKey) =>
+        investInInvoice(vars.invoiceId, vars.amount, vars.currency, vars.trancheType, {
+          idempotencyKey,
+        }),
+      ),
 
     onMutate: async ({ invoiceId, amount }) => {
       // Transaction status toast, shown synchronously and immediately on
@@ -230,10 +237,16 @@ interface TopUpMutationVars {
  */
 export function useTopUpMutation() {
   const queryClient = useQueryClient();
+  const actionRef = useRef<IdempotentAction | null>(null);
+  if (!actionRef.current) actionRef.current = new IdempotentAction();
 
   return useMutation({
-    mutationFn: ({ invoiceId, amount }: TopUpMutationVars) =>
-      investInInvoice(invoiceId, amount),
+    mutationFn: (vars: TopUpMutationVars) =>
+      actionRef.current!.run(JSON.stringify(vars), (idempotencyKey) =>
+        investInInvoice(vars.invoiceId, vars.amount, undefined, undefined, {
+          idempotencyKey,
+        }),
+      ),
     onSuccess: (_data, { invoiceId }) => {
       toast.success("Top-up submitted successfully");
       queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });

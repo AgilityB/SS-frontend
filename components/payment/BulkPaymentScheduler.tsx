@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -49,7 +49,6 @@ export function BulkPaymentScheduler({
   onSubmitPayment = async (_item): Promise<{ txHash: string }> => {
     throw new Error("onSubmitPayment must be provided by the host application");
   },
-  onSubmitPayment,
   className,
 }: BulkPaymentSchedulerProps) {
   const [startDate, setStartDate] = useState("2026-07-01");
@@ -59,6 +58,12 @@ export function BulkPaymentScheduler({
   const [preview, setPreview] = useState<BulkPaymentBatchPreview | null>(null);
   const [rows, setRows] = useState<BulkPaymentRow[]>([]);
   const [history, setHistory] = useState<SettlementHistoryEntry[]>(() => loadSettlementHistory());
+  // Synchronous in-flight guards (#880): isExecuting state updates async,
+  // so a rapid second click could otherwise start a duplicate batch/retry
+  // before the button re-renders as disabled.
+  const batchInFlightRef = useRef(false);
+  const retryInFlightRef = useRef<Set<number>>(new Set());
+  const [retryingRows, setRetryingRows] = useState<Set<number>>(new Set());
 
   const handleDownloadTemplate = () => {
     const blob = new Blob([BULK_PAYMENT_CSV_TEMPLATE], { type: "text/csv" });
@@ -95,29 +100,44 @@ export function BulkPaymentScheduler({
 
   const handleRunBatch = async () => {
     if (!preview || preview.errorCount > 0 || !preview.isBalanceSufficient) return;
+    if (batchInFlightRef.current) return;
+    batchInFlightRef.current = true;
     setIsExecuting(true);
     const batchId = `batch-${Date.now()}`;
 
-    const { results } = await executeBulkPaymentBatch(
-      batchId,
-      rows.length > 0 ? rows : preview.items,
-      onSubmitPayment,
-      (updated) => {
-        setRows((prev) => prev.map((r) => (r.rowNumber === updated.rowNumber ? updated : r)));
-      },
-    );
+    try {
+      const { results } = await executeBulkPaymentBatch(
+        batchId,
+        rows.length > 0 ? rows : preview.items,
+        onSubmitPayment,
+        (updated) => {
+          setRows((prev) => prev.map((r) => (r.rowNumber === updated.rowNumber ? updated : r)));
+        },
+      );
 
-    setRows(results);
-    setHistory(loadSettlementHistory());
-    setIsExecuting(false);
+      setRows(results);
+      setHistory(loadSettlementHistory());
+    } finally {
+      // Controls recover after failure as well as success (#880).
+      batchInFlightRef.current = false;
+      setIsExecuting(false);
+    }
   };
 
   const handleRetry = async (row: BulkPaymentRow) => {
-    const updated = await retryBulkPaymentRow("batch-retry", row, onSubmitPayment, (r) => {
-      setRows((prev) => prev.map((item) => (item.rowNumber === r.rowNumber ? r : item)));
-    });
-    setRows((prev) => prev.map((item) => (item.rowNumber === updated.rowNumber ? updated : item)));
-    setHistory(loadSettlementHistory());
+    if (retryInFlightRef.current.has(row.rowNumber)) return;
+    retryInFlightRef.current.add(row.rowNumber);
+    setRetryingRows(new Set(retryInFlightRef.current));
+    try {
+      const updated = await retryBulkPaymentRow("batch-retry", row, onSubmitPayment, (r) => {
+        setRows((prev) => prev.map((item) => (item.rowNumber === r.rowNumber ? r : item)));
+      });
+      setRows((prev) => prev.map((item) => (item.rowNumber === updated.rowNumber ? updated : item)));
+      setHistory(loadSettlementHistory());
+    } finally {
+      retryInFlightRef.current.delete(row.rowNumber);
+      setRetryingRows(new Set(retryInFlightRef.current));
+    }
   };
 
   const handleCancel = (row: BulkPaymentRow) => {
@@ -265,6 +285,7 @@ export function BulkPaymentScheduler({
                 isExecuting
               }
               onClick={handleRunBatch}
+              aria-busy={isExecuting}
               data-testid="submit-batch-btn"
             >
               {isExecuting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -349,9 +370,12 @@ export function BulkPaymentScheduler({
                             size="sm"
                             className="h-6 px-2 text-[11px]"
                             data-testid={`retry-row-${row.rowNumber}`}
+                            disabled={retryingRows.has(row.rowNumber) || isExecuting}
+                            aria-busy={retryingRows.has(row.rowNumber)}
                             onClick={() => handleRetry(row)}
                           >
-                            <RefreshCw className="mr-1 h-3 w-3" /> Retry
+                            <RefreshCw className="mr-1 h-3 w-3" />{" "}
+                            {retryingRows.has(row.rowNumber) ? "Retrying..." : "Retry"}
                           </Button>
                         )}
                         {row.status === "pending" && (
