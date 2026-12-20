@@ -127,9 +127,13 @@ export function DisputeEvidenceTimeline({
           setSubmissionError("File name is required");
           return;
         }
+        if (!fileCid.trim()) {
+          setSubmissionError("File CID is required");
+          return;
+        }
         payload = {
           fileName: fileName.trim(),
-          fileCid: fileCid.trim() || `Qm${Math.random().toString(36).slice(2, 12)}`,
+          fileCid: fileCid.trim(),
           fileMimeType: "application/pdf",
           fileSizeBytes: 102400,
         };
@@ -138,11 +142,14 @@ export function DisputeEvidenceTimeline({
           setSubmissionError("Attestation claim description is required");
           return;
         }
+        if (!attestationSignature.trim()) {
+          setSubmissionError("Attestation signature is required");
+          return;
+        }
         payload = {
           attestationSigner: currentUserAddress,
           attestationClaim: attestationClaim.trim(),
-          attestationSignature:
-            attestationSignature.trim() || `SIG_ED25519_${Math.random().toString(36).slice(2, 10)}`,
+          attestationSignature: attestationSignature.trim(),
         };
       }
 

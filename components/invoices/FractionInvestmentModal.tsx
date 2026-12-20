@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { useInvestMutation } from "@/hooks/useInvestments";
+import { transactionExplorerUrl } from "@/lib/stellarAddress";
 import { useStellarWallet } from "@/hooks/useStellarWallet";
 import { PriceImpactWarning } from "@/components/invoices/PriceImpactWarning";
 import { Loader2, ExternalLink } from "lucide-react";
@@ -41,9 +42,6 @@ interface FractionInvestmentModalProps {
   /** Called when investment succeeds */
   onSuccess?: (txHash: string) => void;
 }
-
-// Stellar Explorer base URL
-const EXPLORER_BASE = "https://stellar.expert/explorer/testnet/tx";
 
 // ─── Success state ─────────────────────────────────────────────────────────
 
@@ -73,7 +71,7 @@ function SuccessView({ txHash, quantity, totalCost, onClose }: SuccessViewProps)
       <div className="flex flex-col gap-2">
         <Button variant="outline" size="sm" asChild>
           <a
-            href={`${EXPLORER_BASE}/${txHash}`}
+            href={transactionExplorerUrl(txHash)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="View on Stellar Explorer"

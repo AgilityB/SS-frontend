@@ -51,7 +51,7 @@ export function stellarAddressError(address: string | null | undefined): string 
 
 const EXPLORER_BASES: Record<Network, string> = {
   testnet: "https://stellar.expert/explorer/testnet",
-  mainnet: "https://stellar.expert/explorer/mainnet",
+  mainnet: "https://stellar.expert/explorer/public",
 };
 
 /** Explorer link for a transaction, on the network the app is pointed at. */
@@ -59,5 +59,48 @@ export function transactionExplorerUrl(
   txHash: string,
   network: Network = "testnet"
 ): string {
-  return `${EXPLORER_BASES[network]}/tx/${txHash}`;
+  const segment = network === "mainnet" ? "public" : "testnet";
+  return `https://stellar.expert/explorer/${segment}/tx/${txHash}`;
 }
+
+
+export type ExplorerResource = "tx" | "account" | "contract";
+
+const EXPLORER_PATH: Record<ExplorerResource, string> = {
+  tx: "tx",
+  account: "account",
+  contract: "contract",
+};
+
+/** Network-aware Stellar Expert explorer URL for any resource type. */
+export function explorerUrl(
+  resource: ExplorerResource,
+  id: string,
+  network: Network = "testnet"
+): string {
+  const base =
+    network === "mainnet"
+      ? "https://stellar.expert/explorer/public"
+      : "https://stellar.expert/explorer/testnet";
+  return `${base}/${EXPLORER_PATH[resource]}/${id}`;
+}
+
+export function accountExplorerUrl(address: string, network: Network = "testnet"): string {
+  return explorerUrl("account", address, network);
+}
+
+export function contractExplorerUrl(address: string, network: Network = "testnet"): string {
+  return explorerUrl("contract", address, network);
+}
+
+// Aliases for compatibility with other call sites / helper names.
+export const stellarExplorerUrl = explorerUrl;
+export const getExplorerUrl = (
+  id: string,
+  network: Network = "testnet",
+  resource: ExplorerResource = "tx"
+): string => explorerUrl(resource, id, network);
+export const stellarExplorerTxUrl = (hash: string, network: Network = "testnet"): string =>
+  transactionExplorerUrl(hash, network);
+export const stellarExplorerAccountUrl = accountExplorerUrl;
+export const stellarExplorerContractUrl = contractExplorerUrl;
