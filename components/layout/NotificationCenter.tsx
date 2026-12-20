@@ -31,6 +31,7 @@ import {
   resolveNotificationRoute,
 } from "@/lib/notifications";
 import type { NotificationItem } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 function formatTimestamp(value: string | undefined): string | null {
   if (!value) return null;
@@ -67,7 +68,7 @@ function NotificationRow({
           <Icon className="h-4 w-4" />
         </span>
 
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => onActivate(notification)}
           data-testid={`notification-item-${notification.id}`}
@@ -102,10 +103,10 @@ function NotificationRow({
               {timestamp}
             </span>
           )}
-        </button>
+        </Button>
 
         {!notification.read && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => onMarkRead(notification)}
             data-testid={`notification-mark-read-${notification.id}`}
@@ -114,7 +115,7 @@ function NotificationRow({
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <CheckCheck className="h-4 w-4" />
-          </button>
+          </Button>
         )}
       </div>
     </li>
@@ -177,7 +178,7 @@ export function NotificationCenter() {
 
   return (
     <div className="relative" ref={panelRef}>
-      <button
+      <Button variant="ghost"
         type="button"
         aria-label="Notifications"
         aria-expanded={open}
@@ -186,7 +187,7 @@ export function NotificationCenter() {
         className="rounded-md p-1 hover:bg-muted/50"
       >
         <NotificationBellBadge unreadCount={unreadCount > 0 ? unreadCount : null} />
-      </button>
+      </Button>
 
       {open && (
         <div
@@ -198,7 +199,7 @@ export function NotificationCenter() {
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <span className="text-sm font-semibold">Notifications</span>
             <div className="flex items-center gap-1">
-              <button
+              <Button variant="ghost"
                 type="button"
                 data-testid="mark-all-read-btn"
                 disabled={unreadCount === 0 || markAllRead.isPending}
@@ -208,8 +209,8 @@ export function NotificationCenter() {
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 Mark all read
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 type="button"
                 aria-label="Close notifications"
                 data-testid="close-notifications-btn"
@@ -217,7 +218,7 @@ export function NotificationCenter() {
                 className="rounded-md p-1 text-muted-foreground hover:bg-muted"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -225,7 +226,7 @@ export function NotificationCenter() {
             {isLoading ? (
               <div className="py-1" aria-busy="true" data-testid="notifications-loading">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <NotificationItemSkeleton key={i} />
+                  <NotificationItemSkeleton key={`placeholder-${i}`} />
                 ))}
               </div>
             ) : isError ? (

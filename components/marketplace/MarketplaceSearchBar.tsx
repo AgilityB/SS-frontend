@@ -64,7 +64,7 @@ export function MarketplaceSearchBar({
           data-testid="marketplace-search-input"
         />
         {value.length > 0 && (
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={onClear}
             aria-label="Clear search"
@@ -72,7 +72,7 @@ export function MarketplaceSearchBar({
             data-testid="marketplace-search-clear"
           >
             <X className="size-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
 

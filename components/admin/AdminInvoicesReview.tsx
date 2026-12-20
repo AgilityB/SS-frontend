@@ -150,7 +150,7 @@ export function AdminInvoicesReview() {
     return (
       <div className="space-y-4" data-testid="admin-invoices-loading">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
+          <Card key={`placeholder-${i}`}>
             <CardContent className="pt-6 flex justify-between items-center">
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-8 w-32" />

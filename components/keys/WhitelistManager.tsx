@@ -158,7 +158,7 @@ export function WhitelistManager({
       {isLoading ? (
         <div className="space-y-2" data-testid="whitelist-loading">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
           ))}
         </div>
       ) : entries.length === 0 ? (

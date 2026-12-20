@@ -60,7 +60,7 @@ export function GovernanceDelegationList({
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-md border p-0.5 text-xs">
-            <button
+            <Button variant="ghost"
               type="button"
               className={`rounded px-2.5 py-1 ${
                 filter === "all" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground"
@@ -68,8 +68,8 @@ export function GovernanceDelegationList({
               onClick={() => setFilter("all")}
             >
               All
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               className={`rounded px-2.5 py-1 ${
                 filter === "active" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground"
@@ -77,8 +77,8 @@ export function GovernanceDelegationList({
               onClick={() => setFilter("active")}
             >
               Active
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               type="button"
               className={`rounded px-2.5 py-1 ${
                 filter === "revoked" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground"
@@ -86,7 +86,7 @@ export function GovernanceDelegationList({
               onClick={() => setFilter("revoked")}
             >
               Revoked
-            </button>
+            </Button>
           </div>
           <Button
             type="button"

@@ -104,7 +104,7 @@ export function AdminInvoiceReview({ isAdmin: propIsAdmin }: AdminInvoiceReviewP
       <div className="space-y-4" data-testid="admin-review-loading">
         <h1 className="text-2xl font-bold">Pending Invoice Reviews</h1>
         {Array.from({ length: 3 }).map((_, i) => (
-          <Card key={i}>
+          <Card key={`placeholder-${i}`}>
             <CardHeader className="pb-2">
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-4 w-32 mt-1" />

@@ -226,7 +226,7 @@ export function SellerInvoiceTabs({
         className="flex flex-wrap gap-2 border-b pb-2"
       >
         {INVOICE_TABS.map((tab) => (
-          <button
+          <Button variant="ghost"
             key={tab}
             type="button"
             role="tab"
@@ -242,7 +242,7 @@ export function SellerInvoiceTabs({
           >
             {TAB_LABELS[tab]}{" "}
             <span className="ml-1.5 text-xs opacity-80">({counts[tab]})</span>
-          </button>
+          </Button>
         ))}
       </div>
 

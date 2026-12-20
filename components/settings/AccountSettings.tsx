@@ -36,6 +36,7 @@ import {
   uploadDocument,
 } from "@/lib/api";
 import { NETWORK_LABELS } from "@/lib/stellar/network";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const ACCOUNT_PROFILE_QUERY_KEY = ["account-profile"] as const;
 export const ACCOUNT_SESSIONS_QUERY_KEY = ["account-sessions"] as const;
@@ -175,7 +176,7 @@ function ProfileTab({ token }: { token: string }) {
         )}
         <div className="space-y-1">
           <Label htmlFor="avatar-upload">Avatar</Label>
-          <input
+          <Input
             id="avatar-upload"
             type="file"
             accept="image/*"
@@ -205,7 +206,7 @@ function ProfileTab({ token }: { token: string }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="preferred-currency">Preferred currency</Label>
-          <select
+          <NativeSelect
             id="preferred-currency"
             className={selectClass}
             value={draft.preferred_currency}
@@ -218,11 +219,11 @@ function ProfileTab({ token }: { token: string }) {
           >
             <option value="XLM">XLM</option>
             <option value="USD">USD</option>
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-2">
           <Label htmlFor="timezone">Timezone</Label>
-          <select
+          <NativeSelect
             id="timezone"
             className={selectClass}
             value={draft.timezone}
@@ -233,7 +234,7 @@ function ProfileTab({ token }: { token: string }) {
                 {zone}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       </div>
 

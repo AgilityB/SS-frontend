@@ -33,7 +33,7 @@ export function StarRatingInput({
       onMouseLeave={() => setHover(0)}
     >
       {[1, 2, 3, 4, 5].map((star) => (
-        <button
+        <Button variant="ghost"
           key={star}
           type="button"
           role="radio"
@@ -53,7 +53,7 @@ export function StarRatingInput({
             )}
             aria-hidden="true"
           />
-        </button>
+        </Button>
       ))}
     </div>
   );

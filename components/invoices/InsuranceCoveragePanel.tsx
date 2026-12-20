@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInvoiceInsurance, useSubmitInsuranceClaim } from "@/hooks/useProtectionFlows";
 import { canSubmitInsuranceClaim, insuranceClaimIsResolved } from "@/lib/insuranceClaims";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function money(amount: number, currency: string): string {
   return `${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
@@ -84,8 +86,8 @@ export function InsuranceCoveragePanel({ invoiceId }: { invoiceId: string }) {
                   <div className="space-y-1"><Label htmlFor={`claim-date-${invoiceId}`}>Incident date</Label><Input id={`claim-date-${invoiceId}`} type="date" max={new Date().toISOString().slice(0, 10)} value={incidentDate} onChange={(event) => setIncidentDate(event.target.value)} required data-testid="insurance-incident-date" /></div>
                   <div className="space-y-1"><Label htmlFor={`claim-evidence-${invoiceId}`}>Signed evidence</Label><Input id={`claim-evidence-${invoiceId}`} type="file" accept=".pdf,image/*" onChange={(event) => setEvidence(event.target.files?.[0] ?? null)} required data-testid="insurance-signed-evidence" /><p className="text-xs text-muted-foreground">The insurer validates the signed document before processing.</p></div>
                 </div>
-                <div className="space-y-1"><Label htmlFor={`claim-description-${invoiceId}`}>Incident details</Label><textarea id={`claim-description-${invoiceId}`} value={description} onChange={(event) => setDescription(event.target.value)} required rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm" data-testid="insurance-incident-description" /></div>
-                <label className="flex items-start gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={confirmedSigned} onChange={(event) => setConfirmedSigned(event.target.checked)} className="mt-0.5" data-testid="insurance-signed-confirmation" /><span>I confirm the uploaded evidence is signed and accurate.</span></label>
+                <div className="space-y-1"><Label htmlFor={`claim-description-${invoiceId}`}>Incident details</Label><Textarea id={`claim-description-${invoiceId}`} value={description} onChange={(event) => setDescription(event.target.value)} required rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm" data-testid="insurance-incident-description" /></div>
+                <label className="flex items-start gap-2 text-xs text-muted-foreground"><Checkbox checked={confirmedSigned} onChange={(event) => setConfirmedSigned(event.target.checked)} className="mt-0.5" data-testid="insurance-signed-confirmation" /><span>I confirm the uploaded evidence is signed and accurate.</span></label>
                 {claimMutation.error && <p role="alert" className="text-sm text-destructive">{claimMutation.error.message}</p>}
                 <div className="flex justify-end"><Button type="submit" disabled={!validForm || claimMutation.isPending} data-testid="submit-insurance-claim">{claimMutation.isPending ? "Submitting…" : "Submit claim"}</Button></div>
               </form>

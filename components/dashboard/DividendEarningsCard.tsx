@@ -124,9 +124,9 @@ export function DividendEarningsCard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {dividends.claimsByCycle.map((claim, idx) => (
+              {dividends.claimsByCycle.map((claim) => (
                 <div
-                  key={idx}
+                  key={claim.cycle}
                   className="flex items-center justify-between text-sm"
                 >
                   <span className="text-muted-foreground">{claim.cycle}</span>

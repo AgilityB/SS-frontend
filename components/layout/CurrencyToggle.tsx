@@ -17,6 +17,7 @@ import { AlertTriangle } from "lucide-react";
 import { useCurrency } from "@/hooks/useCurrency";
 import { CURRENCIES, CURRENCY_LABELS, formatRate, isFiatCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface CurrencyToggleProps {
   className?: string;
@@ -38,7 +39,7 @@ export function CurrencyToggle({ className, showRate = true }: CurrencyTogglePro
         {CURRENCIES.map((option) => {
           const active = currency === option;
           return (
-            <button
+            <Button variant="ghost"
               key={option}
               type="button"
               aria-pressed={active}
@@ -54,7 +55,7 @@ export function CurrencyToggle({ className, showRate = true }: CurrencyTogglePro
               )}
             >
               {CURRENCY_LABELS[option]}
-            </button>
+            </Button>
           );
         })}
       </div>

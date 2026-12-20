@@ -70,5 +70,18 @@
     "success": "Success",
     "warning": "Warning",
     "info": "Info"
+  },
+  "confirm": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "discardDraftTitle": "Discard this draft?",
+    "discardDraftDescription": "The draft will be permanently deleted and cannot be recovered.",
+    "discardDraftConfirm": "Discard draft",
+    "applyTemplateTitle": "Replace entered values?",
+    "applyTemplateDescription": "Applying this template will replace the values you already entered.",
+    "applyTemplateConfirm": "Replace values",
+    "regenerateCodeTitle": "Generate a new referral code?",
+    "regenerateCodeDescription": "Generating a new referral code invalidates the current code. Existing links with the old code will stop working.",
+    "regenerateCodeConfirm": "Generate new code"
   }
 }

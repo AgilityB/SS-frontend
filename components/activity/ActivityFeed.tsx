@@ -34,6 +34,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "lucide-react";
 import { useActivity, useActivityEvents, type ActivityEvent, type ActivityEventType } from "@/hooks/useActivity";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 const TYPE_ICONS: Record<ActivityEventType, React.ElementType> = {
   investment: TrendingUp,
@@ -145,7 +146,7 @@ export function ActivityFeed() {
     return (
       <div className="space-y-4">
         {Array.from({ length: 5 }).map((_, i) => (
-          <ActivitySkeleton key={i} />
+          <ActivitySkeleton key={`placeholder-${i}`} />
         ))}
       </div>
     );
@@ -227,7 +228,7 @@ export function ActivityFeed() {
                         <label htmlFor="start-date" className="text-xs font-medium block mb-1">
                           Start Date
                         </label>
-                        <input
+                        <Input
                           id="start-date"
                           type="date"
                           value={startDate}
@@ -241,7 +242,7 @@ export function ActivityFeed() {
                         <label htmlFor="end-date" className="text-xs font-medium block mb-1">
                           End Date
                         </label>
-                        <input
+                        <Input
                           id="end-date"
                           type="date"
                           value={endDate}

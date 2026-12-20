@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { X } from "lucide-react";
+import { DataTable } from "@/components/ui/data-table";
 
 const ACTION_TYPE_FILTERS = [
   { value: "all", label: "All actions" },
@@ -112,7 +113,7 @@ export function AuditLogViewer() {
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
+            <Skeleton key={`placeholder-${i}`} className="h-12 w-full" />
           ))}
         </div>
       ) : entries.length === 0 ? (
@@ -125,39 +126,20 @@ export function AuditLogViewer() {
           </CardContent>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted text-left">
-              <tr>
-                <th className="px-4 py-2 font-medium">Actor</th>
-                <th className="px-4 py-2 font-medium">Action</th>
-                <th className="px-4 py-2 font-medium">Target</th>
-                <th className="px-4 py-2 font-medium">Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((entry) => {
-                const { relative, absolute } = formatCreatedAt(entry.createdAt);
-                return (
-                  <tr
-                    key={entry.id}
-                    className="cursor-pointer border-t hover:bg-accent"
-                    onClick={() => setSelectedEntry(entry)}
-                    data-testid={`audit-log-row-${entry.id}`}
-                  >
-                    <td className="px-4 py-2 font-mono">
-                      {truncateAddress(entry.actorWallet)}
-                    </td>
-                    <td className="px-4 py-2">{entry.actionType}</td>
-                    <td className="px-4 py-2 font-mono">{entry.targetId}</td>
-                    <td className="px-4 py-2 text-muted-foreground" title={absolute}>
-                      {relative}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="rounded-md border">
+          <DataTable
+            caption="Audit log entries"
+            data={entries}
+            getRowId={(entry) => entry.id}
+            rowTestId={(entry) => `audit-log-row-${entry.id}`}
+            onRowClick={setSelectedEntry}
+            columns={[
+              { id: "actor", label: "Actor", header: "Actor", sortable: true, sortValue: (entry) => entry.actorWallet, cellClassName: "font-mono", cell: (entry) => truncateAddress(entry.actorWallet) },
+              { id: "action", label: "Action", header: "Action", sortable: true, sortValue: (entry) => entry.actionType, cell: (entry) => entry.actionType },
+              { id: "target", label: "Target", header: "Target", cellClassName: "font-mono", cell: (entry) => entry.targetId },
+              { id: "time", label: "Time", header: "Time", sortable: true, sortValue: (entry) => entry.createdAt, cellClassName: "text-muted-foreground", cell: (entry) => { const { relative, absolute } = formatCreatedAt(entry.createdAt); return <span title={absolute}>{relative}</span>; } },
+            ]}
+          />
         </div>
       )}
 

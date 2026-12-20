@@ -37,6 +37,7 @@ import {
   type ScheduledContribution,
   type SettlementObligation,
 } from "@/lib/reservePlanner";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface ReserveTargetPlannerProps {
   issuerId?: string;
@@ -461,8 +462,7 @@ export function ReserveTargetPlanner({
                 )}
 
                 <label className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isWhatIf}
                     onChange={(e) => setIsWhatIf(e.target.checked)}
                     data-testid="input-contrib-what-if"

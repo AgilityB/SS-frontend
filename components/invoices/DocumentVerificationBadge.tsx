@@ -25,6 +25,7 @@ import {
   writeCachedVerification,
   type VerificationStatus,
 } from "@/lib/cidVerification";
+import { Button } from "@/components/ui/button";
 
 export const VERIFICATION_TOOLTIPS = {
   verifying:
@@ -89,7 +90,7 @@ export function DocumentVerificationBadge({
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button variant="ghost"
               type="button"
               className="w-fit rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`${LABELS[state]}. ${VERIFICATION_TOOLTIPS[state]}`}
@@ -98,7 +99,7 @@ export function DocumentVerificationBadge({
                 <Icon className={state === "verifying" ? "animate-spin" : undefined} aria-hidden="true" />
                 {LABELS[state]}
               </Badge>
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">{VERIFICATION_TOOLTIPS[state]}</TooltipContent>
         </Tooltip>

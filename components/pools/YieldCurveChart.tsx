@@ -12,6 +12,7 @@ import {
   getCurveSlopes,
   type PoolRateModel,
 } from "@/lib/pools";
+import { Slider } from "@/components/ui/slider";
 
 const SVG_WIDTH = 600;
 const SVG_HEIGHT = 240;
@@ -337,9 +338,8 @@ export function YieldCurveChart({ poolId, initialModel }: YieldCurveChartProps) 
               </span>
             </div>
           </div>
-          <input
+          <Slider
             id={`utilization-slider-${poolId}`}
-            type="range"
             min={0}
             max={100}
             step={1}

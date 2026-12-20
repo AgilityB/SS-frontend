@@ -6,6 +6,7 @@ import { Home, Briefcase, Bell, User, Menu, X, Eye } from "lucide-react";
 import { useState } from "react";
 import { useUnreadCount } from "@/hooks/useNotifications";
 import { useStellarWallet } from "@/hooks/useStellarWallet";
+import { Button } from "@/components/ui/button";
 
 const TABS = [
   { href: "/marketplace", label: "Marketplace", icon: Home },
@@ -36,14 +37,14 @@ export function MobileNav() {
   return (
     <>
       {/* Hamburger button - visible on mobile only */}
-      <button
+      <Button variant="ghost"
         className="fixed top-3 left-3 z-50 flex h-10 w-10 items-center justify-center rounded-lg border bg-background/95 backdrop-blur md:hidden"
         onClick={() => setDrawerOpen(!drawerOpen)}
         aria-label="Toggle menu"
         data-testid="mobile-menu-toggle"
       >
         {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
+      </Button>
 
       {/* Slide-in drawer for secondary links */}
       {drawerOpen && (

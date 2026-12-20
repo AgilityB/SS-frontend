@@ -63,22 +63,22 @@ export function SecondaryMarketTabsPanel({
 
         {/* Tabs */}
         <div className="mt-3 flex gap-6 border-b">
-          <button
+          <Button variant="ghost"
             type="button"
             className={tabClass("buy_now")}
             onClick={() => setActiveTab("buy_now")}
             data-testid="tab-buy-now"
           >
             Buy Now
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             type="button"
             className={tabClass("limit_order")}
             onClick={() => setActiveTab("limit_order")}
             data-testid="tab-limit-order"
           >
             Limit Order
-          </button>
+          </Button>
         </div>
       </CardHeader>
 

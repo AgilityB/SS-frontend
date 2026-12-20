@@ -42,13 +42,13 @@ function formatDate(iso: string) {
 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
+    <Button variant="ghost"
       type="button"
       onClick={onClick}
       className={`pb-2 text-sm font-semibold border-b-2 transition-colors ${active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -156,7 +156,7 @@ export function AdminInvoiceReviewQueue() {
           <CardContent>
             {isLoading && (
               <div className="space-y-3" data-testid="review-queue-loading">
-                {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+                {[0, 1, 2].map((i) => <Skeleton key={`placeholder-${i}`} className="h-16 w-full" />)}
               </div>
             )}
             {isError && <p className="text-center text-destructive py-8">Failed to load pending invoices.</p>}

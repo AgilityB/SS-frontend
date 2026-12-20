@@ -1,6 +1,7 @@
 "use client";
 
 import { CATEGORY_OPTIONS, type InvoiceCategory } from "@/lib/invoiceTaxonomy";
+import { Button } from "@/components/ui/button";
 
 interface SectorChipsProps {
   selected: InvoiceCategory[];
@@ -32,7 +33,7 @@ export function SectorChips({ selected, onToggle, onReset, counts }: SectorChips
       className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
       data-testid="sector-chips"
     >
-      <button
+      <Button variant="ghost"
         type="button"
         aria-pressed={noneSelected}
         onClick={onReset}
@@ -40,11 +41,11 @@ export function SectorChips({ selected, onToggle, onReset, counts }: SectorChips
         data-testid="sector-chip-reset"
       >
         Reset All
-      </button>
+      </Button>
       {CATEGORY_OPTIONS.map(({ value, label }) => {
         const active = selected.includes(value);
         return (
-          <button
+          <Button variant="ghost"
             key={value}
             type="button"
             aria-pressed={active}
@@ -56,7 +57,7 @@ export function SectorChips({ selected, onToggle, onReset, counts }: SectorChips
             <span className="ml-1.5 text-xs opacity-70" data-testid={`sector-chip-count-${value}`}>
               {counts[value]}
             </span>
-          </button>
+          </Button>
         );
       })}
     </div>

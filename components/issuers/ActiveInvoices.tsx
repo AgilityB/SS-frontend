@@ -26,7 +26,7 @@ function ActiveInvoicesSkeleton() {
   return (
     <div className="space-y-4" data-testid="active-invoices-loading">
       {Array.from({ length: 2 }).map((_, i) => (
-        <Skeleton key={i} className="h-32 w-full" />
+        <Skeleton key={`placeholder-${i}`} className="h-32 w-full" />
       ))}
     </div>
   );

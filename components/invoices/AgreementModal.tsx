@@ -16,6 +16,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { AlertCircle, CheckCircle2, Download } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AgreementReviewContentProps {
   onAccepted?: () => void;
@@ -108,8 +109,8 @@ export function AgreementReviewContent({
         <p className="font-semibold text-foreground">
           IMPORTANT NOTICE: INVESTING IN RECEIVABLES AND INVOICE-BACKED TOKENS INVOLVES RISK OF LOSS.
         </p>
-        {terms.sections.map((sec, idx) => (
-          <div key={idx} className="space-y-1.5">
+        {terms.sections.map((sec) => (
+          <div key={sec.heading} className="space-y-1.5">
             <h4 className="font-medium text-foreground">{sec.heading}</h4>
             <p>{sec.body}</p>
           </div>
@@ -136,8 +137,7 @@ export function AgreementReviewContent({
 
       {terms && <div className="pt-1">
         <label className="flex items-start gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             id="agreement-ack-checkbox"
             checked={agreedCheckbox}
             onChange={(e) => setAgreedCheckbox(e.target.checked)}

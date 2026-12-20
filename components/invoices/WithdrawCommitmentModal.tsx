@@ -18,6 +18,7 @@ import { FeeTrendHint } from "@/components/invoices/FeeTrendHint";
 import { useWallet } from "@/context/WalletContext";
 import { useExitPreview, useWithdrawCommitmentMutation } from "@/hooks/useExitPreview";
 import { HIGH_EXIT_FEE_PERCENT, isHighExitFee } from "@/lib/exitFee";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface WithdrawCommitmentModalProps {
   invoiceId: string;
@@ -117,8 +118,7 @@ export function WithdrawCommitmentModal({ invoiceId, invoiceTitle }: WithdrawCom
                 className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
                 data-testid="exit-high-fee-ack"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   className="mt-0.5"
                   checked={acknowledged}
                   onChange={(e) => setAcknowledged(e.target.checked)}

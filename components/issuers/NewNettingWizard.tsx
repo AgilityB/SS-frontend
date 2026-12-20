@@ -12,6 +12,8 @@ import {
 import type { ProposeNettingInput } from "@/lib/api";
 import { formatXLM } from "@/lib/format";
 import { NetPreview } from "./NetPreview";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export interface NewNettingWizardProps {
   invoices: readonly NettingInvoice[];
@@ -101,7 +103,7 @@ export function NewNettingWizard({
       <CardContent className="space-y-4">
         <label className="block text-sm" htmlFor="netting-debtor">
           Counterparty
-          <select
+          <NativeSelect
             id="netting-debtor"
             data-testid="netting-debtor-select"
             value={debtor}
@@ -116,7 +118,7 @@ export function NewNettingWizard({
                 {value}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
 
         {debtorInvoices.length === 0 ? (
@@ -129,8 +131,7 @@ export function NewNettingWizard({
               const isBlocked = reason !== null;
               const control = (
                 <span>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     id={`netting-invoice-${invoice.id}`}
                     data-testid={`netting-invoice-${invoice.id}`}
                     checked={selectedIds.has(invoice.id)}

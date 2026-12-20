@@ -252,7 +252,7 @@ export function MyListings() {
       </Card>
 
       <div className="flex gap-6 border-b">
-        <button
+        <Button variant="ghost"
           type="button"
           data-testid="tab-active-listings"
           onClick={() => setTab("active")}
@@ -263,8 +263,8 @@ export function MyListings() {
           }`}
         >
           Active ({active.length})
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           data-testid="tab-sold-archive"
           onClick={() => setTab("sold")}
@@ -275,7 +275,7 @@ export function MyListings() {
           }`}
         >
           Sold ({sold.length})
-        </button>
+        </Button>
       </div>
 
       {tab === "active" ? (
