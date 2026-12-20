@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRepaymentHistory, type RepaymentStatus } from "@/hooks/useRepaymentHistory";
 import { useInstallments } from "@/hooks/useInstallments";
+import { transactionExplorerUrl } from "@/lib/stellarAddress";
 
 const STATUS_LABELS: Record<RepaymentStatus, string> = {
   received: "Received",
@@ -143,7 +144,7 @@ export function RepaymentTimeline({ invoiceId }: RepaymentTimelineProps) {
                   </div>
                   {event.txHash && (
                     <a
-                      href={`https://stellar.expert/explorer/public/tx/${event.txHash}`}
+                      href={transactionExplorerUrl(event.txHash, "mainnet")}
                       target="_blank"
                       rel="noreferrer"
                       className="shrink-0 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
