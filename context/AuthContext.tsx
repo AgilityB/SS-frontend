@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { toast } from "sonner";
+import { QueryClientContext } from "@tanstack/react-query";
+import { resetUserSession } from "@/lib/sessionScope";
 import * as Freighter from "@stellar/freighter-api";
 import { requestAuthChallenge, verifyAuthChallenge, signChallengeWithTimeout } from "@/lib/auth";
 import { errorMessage, isRecord } from "@/lib/unknown";
@@ -64,6 +66,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [address, setAddress] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const [isInitializing, setIsInitializing] = useState(true);
+  // Optional so the provider still renders in isolated tests without a client.
+  const queryClient = useContext(QueryClientContext);
 
   useEffect(() => {
     const session = readStoredSession();
@@ -119,6 +123,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Step 4: Verify challenge and get JWT
       const { token } = await verifyAuthChallenge(userAddr, signedXdr);
 
+      // #835: a different account is signing in; drop the previous one's data.
+      if (queryClient && address && address !== userAddr) {
+        resetUserSession(queryClient);
+      }
+
       // Store JWT in auth context memory on valid signature
       setJwt(token);
       setAddress(userAddr);
@@ -136,13 +145,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       setIsConnecting(false);
     }
-  }, []);
+  }, [address, queryClient]);
 
   const logout = useCallback(() => {
+    // #835: clear cached user data before the token goes, so nothing from
+    // this account renders after logout or is reused by the next one.
+    if (queryClient) resetUserSession(queryClient);
     setJwt(null);
     setAddress(null);
     window.localStorage.removeItem(AUTH_STORAGE_KEY);
-  }, []);
+  }, [queryClient]);
 
   return (
     <AuthContext.Provider

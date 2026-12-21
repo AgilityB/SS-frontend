@@ -11,6 +11,8 @@ import {
   type PortfolioSummary,
   type UpcomingMaturity,
 } from "@/lib/api";
+import { useSessionAccount } from "@/hooks/useSessionAccount";
+import { userScopedKey } from "@/lib/sessionScope";
 
 export type { ActivityEvent, ActivityEventType, PortfolioSummary, UpcomingMaturity };
 
@@ -19,8 +21,9 @@ export function useActivity(
   startDate?: string,
   endDate?: string
 ) {
+  const account = useSessionAccount();
   return useInfiniteQuery({
-    queryKey: ["activity", type, startDate, endDate],
+    queryKey: userScopedKey(["activity", type, startDate, endDate] as const, account),
     queryFn: ({ pageParam }) =>
       fetchActivity(pageParam as string | undefined, type, startDate, endDate),
     initialPageParam: undefined as string | undefined,
@@ -30,22 +33,25 @@ export function useActivity(
 }
 
 export function usePortfolioSummary() {
+  const account = useSessionAccount();
   return useQuery({
-    queryKey: ["portfolio", "summary"],
+    queryKey: userScopedKey(["portfolio", "summary"] as const, account),
     queryFn: fetchPortfolioSummary,
   });
 }
 
 export function useRecentActivity(limit = 5) {
+  const account = useSessionAccount();
   return useQuery({
-    queryKey: ["portfolio", "recent-activity", limit],
+    queryKey: userScopedKey(["portfolio", "recent-activity", limit] as const, account),
     queryFn: () => fetchRecentActivity(limit),
   });
 }
 
 export function useUpcomingMaturities(limit = 3) {
+  const account = useSessionAccount();
   return useQuery({
-    queryKey: ["portfolio", "upcoming-maturities", limit],
+    queryKey: userScopedKey(["portfolio", "upcoming-maturities", limit] as const, account),
     queryFn: () => fetchUpcomingMaturities(limit),
   });
 }
