@@ -10,7 +10,7 @@ import { ShieldAlert } from "lucide-react";
 interface JwtPayload {
   role?: string;
   exp?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 function parseJwt(token: string): JwtPayload | null {
@@ -24,7 +24,16 @@ function parseJwt(token: string): JwtPayload | null {
         .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
         .join("")
     );
-    return JSON.parse(jsonPayload);
+    const parsed: unknown = JSON.parse(jsonPayload);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    const claims: Record<string, unknown> = { ...parsed };
+    return {
+      ...claims,
+      role: typeof claims.role === "string" ? claims.role : undefined,
+      exp: typeof claims.exp === "number" ? claims.exp : undefined,
+    };
   } catch {
     return null;
   }

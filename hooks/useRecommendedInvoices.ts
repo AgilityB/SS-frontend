@@ -1,10 +1,11 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import type { Invoice } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
-export const RECOMMENDED_INVOICES_QUERY_KEY = ["recommended-invoices"] as const;
+export const RECOMMENDED_INVOICES_QUERY_KEY = queryKeys.invoices.recommendedAll;
 
 interface RecommendedInvoicesResponse {
   invoices: Invoice[];
@@ -38,7 +39,7 @@ async function fetchTrendingFallback(limit: number): Promise<Invoice[]> {
 
 export function useRecommendedInvoices(limit = 6) {
   return useQuery<Invoice[]>({
-    queryKey: [...RECOMMENDED_INVOICES_QUERY_KEY, limit],
+    queryKey: queryKeys.invoices.recommended(limit),
     queryFn: async () => {
       try {
         const invoices = await fetchRecommendedInvoices(limit);

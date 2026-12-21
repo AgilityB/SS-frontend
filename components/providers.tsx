@@ -16,6 +16,7 @@ import { PreferencesProvider } from "@/context/PreferencesContext";
 import { PlatformOnboardingTour } from "@/components/onboarding/PlatformOnboardingTour";
 import { RateLimitedToast } from "@/components/RateLimitedToast";
 import { ConfirmProvider } from "@/hooks/useConfirm";
+import { SessionScopeSync } from "@/components/session/SessionScopeSync";
 import i18n from "@/src/i18n";
 import { initSentry, setRouteContext, setWalletNetworkContext } from "@/src/monitoring/sentry";
 import { useWallet } from "@/context/WalletContext";
@@ -94,6 +95,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             {/* #610: global wrong-network detection and transaction guard */}
             <NetworkMismatchProvider>
               <AuthProvider>
+                {/* #835: clear user-scoped cache on logout / wallet switch */}
+                <SessionScopeSync />
                 {/* #437: one shared display currency + live XLM/USD rate */}
                 <CurrencyProvider>
                   <AccreditationProvider>
