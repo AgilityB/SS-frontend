@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
@@ -10,7 +11,7 @@ export interface VelocityLimitData {
   overrideLimit?: number;
 }
 
-export const VELOCITY_LIMIT_QUERY_KEY = ["investor-velocity"] as const;
+export const VELOCITY_LIMIT_QUERY_KEY = queryKeys.investor.velocity;
 
 export function useVelocityLimit() {
   return useQuery<VelocityLimitData>({
