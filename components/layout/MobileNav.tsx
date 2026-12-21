@@ -93,7 +93,7 @@ export function MobileNav() {
               <Link
                 key={tab.href}
                 href={tab.href}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] transition-colors ${
+                className={`flex flex-col items-center gap-0.5 px-3 py-1 text-xs transition-colors ${
                   isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
                 data-testid={`mobile-tab-${tab.label.toLowerCase()}`}
@@ -101,7 +101,7 @@ export function MobileNav() {
                 <div className="relative">
                   <Icon className="h-5 w-5" />
                   {showBadge && (
-                    <span className="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-destructive px-0.5 text-[8px] font-bold text-destructive-foreground">
+                    <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-bold text-destructive-foreground">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}
