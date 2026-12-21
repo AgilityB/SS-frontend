@@ -21,6 +21,13 @@ import i18n from "@/src/i18n";
 import { initSentry, setRouteContext, setWalletNetworkContext } from "@/src/monitoring/sentry";
 import { useWallet } from "@/context/WalletContext";
 import { usePathname } from "next/navigation";
+import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
+import {
+  LOCALE_STORAGE_KEY,
+  parseLocaleCookie,
+  resolveLocale,
+  setLocaleCookie,
+} from "@/lib/locale";
 
 function SentryContextBridge() {
   const { address, network } = useWallet();
@@ -52,20 +59,25 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     initSentry();
-    const storedLanguage = localStorage.getItem("language");
-    if (storedLanguage && ["en", "es", "fr"].includes(storedLanguage)) {
-      i18n.changeLanguage(storedLanguage);
-    } else {
-      const navLang = navigator.language.split("-")[0];
-      if (["en", "es", "fr"].includes(navLang)) {
-        i18n.changeLanguage(navLang);
-        localStorage.setItem("language", navLang);
-      }
+    // #875 — cookie (server-rendered lang) wins, then the legacy stored
+    // preference, then the browser language; keep all three in sync.
+    const locale = resolveLocale({
+      cookie: parseLocaleCookie(document.cookie),
+      stored: getRawStorageItem(LOCALE_STORAGE_KEY),
+      navigatorLanguage: navigator.language,
+    });
+    if (i18n.language !== locale) {
+      void i18n.changeLanguage(locale);
     }
+    setRawStorageItem(LOCALE_STORAGE_KEY, locale);
+    setLocaleCookie(locale);
+    document.documentElement.lang = locale;
 
-    document.documentElement.lang = i18n.language;
     const handleLanguageChanged = (lng: string) => {
       document.documentElement.lang = lng;
+      const next = resolveLocale({ cookie: lng });
+      setRawStorageItem(LOCALE_STORAGE_KEY, next);
+      setLocaleCookie(next);
     };
     i18n.on("languageChanged", handleLanguageChanged);
     return () => {

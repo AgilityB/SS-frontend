@@ -57,6 +57,7 @@ import {
   type UploadedEvidenceFile,
 } from "@/lib/api/disputeEvidence";
 import type { DisputeTimelineEvent } from "@/lib/disputeEvidence";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface DisputeEvidenceTimelineProps {
   invoiceId: string;

@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { setRawStorageItem } from "@/lib/storage";
 import { rootKey } from "@/lib/queryKeys";
 import { logError, logWarn } from "@/lib/logger";
 
@@ -42,11 +43,13 @@ export function useCrossTabSync(
       try {
         broadcastChannel.current.postMessage(payload);
       } catch (e) {
+        console.error("BroadcastChannel error:", e);
+        setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));
         logError("BroadcastChannel error", e);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } else {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));
     }
   }, []);
 
