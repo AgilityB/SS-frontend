@@ -3,15 +3,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchPortfolio } from "@/lib/api";
 import { useSandboxMode } from "@/hooks/useSandboxMode";
+import { useSessionAccount } from "@/hooks/useSessionAccount";
+import { userScopedKey } from "@/lib/sessionScope";
 
 export const PORTFOLIO_QUERY_KEY = ["portfolio"] as const;
 
 export function usePortfolio() {
   const { isSandbox } = useSandboxMode();
+  const account = useSessionAccount();
   // Prefix query key with "sandbox" in practice mode so caches stay separate.
+  // #835: the account is appended so one wallet's portfolio is never served
+  // to another; prefix invalidation on PORTFOLIO_QUERY_KEY still matches.
   const queryKey = isSandbox
-    ? (["sandbox", "portfolio"] as const)
-    : PORTFOLIO_QUERY_KEY;
+    ? userScopedKey(["sandbox", "portfolio"] as const, account)
+    : userScopedKey(PORTFOLIO_QUERY_KEY, account);
   return useQuery({
     queryKey,
     queryFn: fetchPortfolio,

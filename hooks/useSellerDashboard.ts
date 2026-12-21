@@ -2,13 +2,17 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { fetchSellerDashboard, fetchSellerKycStatus } from "@/lib/api";
+import { useSessionAccount } from "@/hooks/useSessionAccount";
+import { userScopedKey } from "@/lib/sessionScope";
 
 export const SELLER_DASHBOARD_QUERY_KEY = ["seller-dashboard"] as const;
 export const SELLER_KYC_STATUS_QUERY_KEY = ["seller-kyc-status"] as const;
 
 export function useSellerDashboard() {
+  const account = useSessionAccount();
   return useQuery({
-    queryKey: SELLER_DASHBOARD_QUERY_KEY,
+    // #835: scoped to the account; prefix invalidation still matches.
+    queryKey: userScopedKey(SELLER_DASHBOARD_QUERY_KEY, account),
     queryFn: fetchSellerDashboard,
     staleTime: 60 * 1000, // 60 seconds - serve cached data without skeleton on repeat visits
     gcTime: 5 * 60 * 1000, // 5 minutes - keep data in memory for garbage collection
@@ -16,8 +20,9 @@ export function useSellerDashboard() {
 }
 
 export function useSellerKycStatus() {
+  const account = useSessionAccount();
   return useQuery({
-    queryKey: SELLER_KYC_STATUS_QUERY_KEY,
+    queryKey: userScopedKey(SELLER_KYC_STATUS_QUERY_KEY, account),
     queryFn: () => fetchSellerKycStatus(),
     refetchInterval: 30 * 1000,
   });

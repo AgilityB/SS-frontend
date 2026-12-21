@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { logError, logWarn } from "@/lib/logger";
 
 export type CrossTabEvent =
   | { type: "wallet-connect"; account: string; network: string }
@@ -40,7 +41,7 @@ export function useCrossTabSync(
       try {
         broadcastChannel.current.postMessage(payload);
       } catch (e) {
-        console.error("BroadcastChannel error:", e);
+        logError("BroadcastChannel error", e);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } else {
@@ -63,7 +64,7 @@ export function useCrossTabSync(
           handleCrossTabEvent(event);
         };
       } catch (e) {
-        console.warn("BroadcastChannel not available, using localStorage", e);
+        logWarn("BroadcastChannel not available, using localStorage", e);
       }
     }
 
@@ -77,7 +78,7 @@ export function useCrossTabSync(
         if (event.tabId === tabId.current) return;
         handleCrossTabEvent(event);
       } catch (e) {
-        console.error("Failed to parse storage event:", e);
+        logError("Failed to parse storage event", e);
       }
     };
 

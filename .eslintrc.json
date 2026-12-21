@@ -22,6 +22,22 @@
         "no-restricted-syntax": "off",
         "@typescript-eslint/no-explicit-any": "off"
       }
+    },
+    {
+      "files": [
+        "lib/logger.ts",
+        "scripts/**/*",
+        "**/__tests__/**/*.{ts,tsx}",
+        "**/*.test.{ts,tsx}",
+        "**/*.spec.{ts,tsx}",
+        "tests/**/*.{ts,tsx}",
+        "test/**/*.{ts,tsx}",
+        "*.config.{ts,mjs,js}",
+        "vitest.setup.ts"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
     }
   ],
   "rules": {
@@ -61,7 +77,8 @@
         "selector": "JSXAttribute[name.name='key'] > JSXExpressionContainer > Identifier[name=/^(index|idx|i)$/]"
       }
     ],
-    "@typescript-eslint/no-explicit-any": "error"
+    "@typescript-eslint/no-explicit-any": "error",
+    "no-console": "error"
   },
   "plugins": [
     "@typescript-eslint"
