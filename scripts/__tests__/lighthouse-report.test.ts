@@ -44,7 +44,7 @@ describe("scripts/lighthouse-report", () => {
   });
 
   it("extracts budgeted metrics and resource sizes", () => {
-    const values = extractMetrics(lhr("http://localhost:3000/"), budgets);
+    const values = extractMetrics(lhr("http://localhost:3000/"), budgets) as Record<string, number>;
     expect(values["categories:performance"]).toBe(0.95);
     expect(values["largest-contentful-paint"]).toBe(1500);
     expect(values["resource:script"]).toBe(300_000);
@@ -58,12 +58,12 @@ describe("scripts/lighthouse-report", () => {
         lhr("http://localhost:3000/marketplace", { lcp: 2000 }),
       ],
       budgets,
-    );
+    ) as Record<string, Record<string, number>>;
     expect(pages["/marketplace"]["largest-contentful-paint"]).toBe(2000);
   });
 
   it("checks min and max budgets", () => {
-    const rules = budgetRules(budgets);
+    const rules = budgetRules(budgets) as Record<string, unknown>;
     expect(withinBudget(0.79, rules["categories:performance"])).toBe(false);
     expect(withinBudget(0.8, rules["categories:performance"])).toBe(true);
     expect(withinBudget(2501, rules["largest-contentful-paint"])).toBe(false);

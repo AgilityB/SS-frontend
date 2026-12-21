@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import {
   useAgreement,
   CURRENT_TERMS_VERSION,
@@ -10,10 +10,6 @@ import {
   recordInvestmentTermsAcceptance,
 } from "@/hooks/useAgreement";
 
-describe("useAgreement Hook (Issue #760)", () => {
-import { renderHook, act, waitFor } from "@testing-library/react";
-
-
 const fetchMock = vi.fn();
 
 vi.stubGlobal("fetch", fetchMock);
@@ -23,6 +19,7 @@ function jsonResponse(payload: unknown, ok = true, status = 200) {
     ok,
     status,
     json: async () => payload,
+    text: async () => JSON.stringify(payload),
   } as Response;
 }
 
@@ -192,12 +189,24 @@ describe("useAgreement Hook (Issue #820)", () => {
     expect(getTermsContent(CURRENT_TERMS_VERSION)?.version).toBe(CURRENT_TERMS_VERSION);
   });
 
-  it("keeps accepted versions and links an investment transaction to its acceptance", () => {
+  it("keeps accepted versions and links an investment transaction to its acceptance", async () => {
+    localStorage.clear();
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      return jsonResponse({
+        version: body.version,
+        acceptedAt: "2026-12-19T00:00:00.000Z",
+        termsTitle: "Terms",
+        confirmationId: `AGR-${body.version}`,
+      });
+    });
     const { result } = renderHook(() => useAgreement());
-    let accepted: ReturnType<typeof result.current.acceptAgreement>;
-    act(() => {
-      accepted = result.current.acceptAgreement();
-      result.current.acceptAgreement("2.0.0");
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+    let accepted: Awaited<ReturnType<typeof result.current.acceptAgreement>>;
+    await act(async () => {
+      accepted = await result.current.acceptAgreement();
+      await result.current.acceptAgreement("2.0.0");
     });
 
     const record = recordInvestmentTermsAcceptance({
@@ -207,11 +216,12 @@ describe("useAgreement Hook (Issue #820)", () => {
     });
     expect(record?.confirmationId).toBe(accepted!.confirmationId);
 
-    act(() => result.current.reload());
-    expect(result.current.acceptedAgreements.map((item) => item.version)).toEqual([
+    fetchMock.mockResolvedValueOnce(jsonResponse(result.current.acceptedAgreements));
+    await act(async () => { await result.current.reload(); });
+    expect(result.current.acceptedAgreements.map((item) => item.version).sort()).toEqual([
       "2.0.0",
       CURRENT_TERMS_VERSION,
-    ]);
+    ].sort());
     expect(result.current.investmentTermsHistory[0]).toMatchObject({
       invoiceId: "inv-terms-1",
       version: CURRENT_TERMS_VERSION,

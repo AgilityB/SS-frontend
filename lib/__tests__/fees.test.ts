@@ -14,10 +14,10 @@ describe("lib/fees", () => {
 
   it("computes worked examples across all fee types", () => {
     const result = computeWorkedFeeExamples([
-      { fee_type: "investment_fee", rate_percentage: 2, description: "", updated_at: "" },
-      { fee_type: "secondary_market_fee", rate_percentage: 1, description: "", updated_at: "" },
-      { fee_type: "settlement_fee", rate_percentage: 3, description: "", updated_at: "" },
-      { fee_type: "early_exit_penalty", rate_percentage: 5, description: "", updated_at: "" },
+      { fee_type: "investment_fee", label: "", rate_percentage: 2, when_applies: "", applies_to: "both", description: "", updated_at: "" },
+      { fee_type: "secondary_market_fee", label: "", rate_percentage: 1, when_applies: "", applies_to: "both", description: "", updated_at: "" },
+      { fee_type: "settlement_fee", label: "", rate_percentage: 3, when_applies: "", applies_to: "both", description: "", updated_at: "" },
+      { fee_type: "early_exit_penalty", label: "", rate_percentage: 5, when_applies: "", applies_to: "both", description: "", updated_at: "" },
     ]);
 
     expect(result.investmentFeeAmount).toBe((SAMPLE_INVESTMENT * 2) / 100);
