@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "check:i18n": "node scripts/check-i18n.js",
     "audit:deps": "npm audit --audit-level=high",
     "lockfile:check": "npm ci --dry-run",
     "shadcn:add": "npx shadcn@latest add button input textarea label card select checkbox radio-group table dialog sheet alert badge avatar skeleton separator tabs dropdown-menu popover form tooltip sonner -y"

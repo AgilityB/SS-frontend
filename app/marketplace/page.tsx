@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchInvoices, resolveInvoiceCategory, type Invoice, type InvoiceCategory } from "@/lib/api";
@@ -21,7 +22,6 @@ import {
   TaxonomyFilterPanel,
 } from "@/components/marketplace";
 import {
-  SORT_LABELS,
   SORT_OPTIONS,
   type MarketplaceSort,
 } from "@/components/marketplace/MarketplaceSearchBar";
@@ -48,8 +48,15 @@ import {
   PAGE_SIZE_OPTIONS,
 } from "@/hooks/useMarketplaceInvoices";
 
+const SORT_LABEL_KEYS: Record<MarketplaceSort, string> = {
+  newest: "marketplace.newest",
+  highest_yield: "marketplace.highestYield",
+  closing_soon: "marketplace.closingSoon",
+};
+
 function MarketplacePageContent() {
-  usePageTitle("Browse Invoices");
+  const { t } = useTranslation();
+  usePageTitle(t("marketplace.browseInvoices"));
 
   const {
     allInvoices,
@@ -89,7 +96,7 @@ function MarketplacePageContent() {
   if (isLoading) {
     return (
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold mb-6">Invoice Marketplace</h1>
+        <h1 className="text-2xl font-bold mb-6">{t("marketplace.invoiceMarketplace")}</h1>
         <div className="flex flex-col md:flex-row gap-6">
           <div className="w-full md:w-64 shrink-0">
             <Skeleton className="h-64 w-full" />
@@ -110,12 +117,12 @@ function MarketplacePageContent() {
         <TimelockPendingBanner />
         <PromoBanner />
         <div className="space-y-3">
-          <h1 className="text-2xl font-bold">Invoice Marketplace</h1>
+          <h1 className="text-2xl font-bold">{t("marketplace.invoiceMarketplace")}</h1>
           <MarketplaceViewTabs active="invoices" />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-bold">Invoice Marketplace</h1>
+            <h1 className="text-2xl font-bold">{t("marketplace.invoiceMarketplace")}</h1>
             <div className="flex items-center gap-3">
-              <Link href="/marketplace/offers" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Offer negotiation</Link>
+              <Link href="/marketplace/offers" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">{t("marketplace.offerNegotiation")}</Link>
               <CurrencyToggle showRate={false} />
             </div>
           </div>
@@ -139,7 +146,7 @@ function MarketplacePageContent() {
               onClear={handleClearAll}
             />
             <div className="rounded-lg border p-4 bg-card">
-              <h2 className="mb-4 text-sm font-semibold">Refine</h2>
+              <h2 className="mb-4 text-sm font-semibold">{t("marketplace.refine")}</h2>
               <TaxonomyFilterPanel
                 filters={taxonomyFilters}
                 onFilterChange={handleTaxonomyChange}
@@ -165,20 +172,20 @@ function MarketplacePageContent() {
             {isFetching && !isLoading && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground my-4">
                 <Loader2 className="size-3 animate-spin" />
-                Refreshing…
+                {t("marketplace.refreshing")}
               </div>
             )}
 
             <div className="flex flex-wrap items-center gap-6 mb-4 mt-4 text-sm text-muted-foreground">
               <SortHeader
-                label="Face Value"
+                label={t("marketplace.faceValue")}
                 field="amount"
                 activeField={sortField}
                 activeDirection={sortDirection}
                 onSort={handleSort}
               />
               <SortHeader
-                label="Deadline"
+                label={t("marketplace.deadline")}
                 field="due_date"
                 activeField={sortField}
                 activeDirection={sortDirection}
@@ -190,7 +197,7 @@ function MarketplacePageContent() {
                   htmlFor="marketplace-sort"
                   className="text-xs text-muted-foreground"
                 >
-                  Sort
+                  {t("marketplace.sort")}
                 </label>
                 <Select
                   value={namedSort ?? "newest"}
@@ -203,12 +210,12 @@ function MarketplacePageContent() {
                     className="h-8 w-[9.5rem]"
                     data-testid="marketplace-sort-select"
                   >
-                    <SelectValue>{SORT_LABELS[namedSort ?? "newest"]}</SelectValue>
+                    <SelectValue>{t(SORT_LABEL_KEYS[namedSort ?? "newest"])}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {SORT_OPTIONS.map((option) => (
                       <SelectItem key={option} value={option}>
-                        {SORT_LABELS[option]}
+                        {t(SORT_LABEL_KEYS[option])}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -218,7 +225,7 @@ function MarketplacePageContent() {
                   htmlFor="marketplace-page-size"
                   className="text-xs text-muted-foreground"
                 >
-                  Per page
+                  {t("marketplace.perPage")}
                 </label>
                 <Select
                   value={String(pageSize)}
@@ -251,8 +258,8 @@ function MarketplacePageContent() {
                 >
                   <p>
                     {hasAnyFilterApplied
-                      ? "No invoices match your filters."
-                      : "No invoices have been published yet."}
+                      ? t("marketplace.noMatch")
+                      : t("marketplace.empty")}
                   </p>
                   {hasAnyFilterApplied && (
                     <Button
@@ -261,7 +268,7 @@ function MarketplacePageContent() {
                       onClick={handleClearAll}
                       data-testid="empty-state-clear-filters"
                     >
-                      Clear all filters
+                      {t("marketplace.clearFilters")}
                     </Button>
                   )}
                 </div>
@@ -288,10 +295,10 @@ function MarketplacePageContent() {
                     {isFetchingNextPage ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading…
+                        {t("marketplace.loading")}
                       </>
                     ) : (
-                      `Load ${pageSize} more`
+                      t("marketplace.loadMore", { count: pageSize })
                     )}
                   </Button>
                 </div>
@@ -302,7 +309,7 @@ function MarketplacePageContent() {
                   className="text-center text-sm text-muted-foreground py-4"
                   data-testid="end-of-results"
                 >
-                  No more invoices
+                  {t("marketplace.noMore")}
                 </p>
               )}
             </div>

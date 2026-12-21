@@ -11,31 +11,16 @@ const resources = {
   fr: { common: frCommon },
 };
 
-// Detect initial language (only on client-side)
-const getInitialLanguage = (): string => {
-  // Check if we're in browser
-  if (typeof window === "undefined") {
-    return "en";
-  }
-
-  // Check localStorage first
-  const stored = localStorage.getItem("language");
-  if (stored && ["en", "es", "fr"].includes(stored)) {
-    return stored;
-  }
-
-  // Check navigator.language
-  const navLang = navigator.language.split("-")[0];
-  if (["en", "es", "fr"].includes(navLang)) {
-    return navLang;
-  }
-
-  return "en";
-};
+/**
+ * Always start in English so server and first client render match (#841).
+ * The stored language is applied after mount in `Providers`.
+ */
+const getInitialLanguage = (): string => "en";
 
 i18n.use(initReactI18next).init({
   resources,
   lng: getInitialLanguage(),
+  supportedLngs: ["en", "es", "fr"],
   defaultNS: "common",
   interpolation: {
     escapeValue: false, // React already handles escaping
@@ -45,3 +30,13 @@ i18n.use(initReactI18next).init({
 });
 
 export default i18n;
+
+// Type the translation function keys from the English catalog (#843).
+declare module "react-i18next" {
+  interface CustomTypeOptions {
+    defaultNS: "common";
+    resources: {
+      common: typeof enCommon;
+    };
+  }
+}

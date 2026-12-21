@@ -1,5 +1,6 @@
 import { API_BASE, ApiError, authHeaders } from "@/lib/api/shared";
 import type { DiscountRateValue, RiskWeightValue } from "@/lib/adminPricingRules";
+export type { DiscountRateValue, RiskWeightValue };
 
 export interface RiskWeightFactor extends RiskWeightValue {
   label: string;

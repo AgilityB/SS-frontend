@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { formatXLM } from "@/src/i18n/formatting";
 import { Loader2, ArrowRightLeft, X } from "lucide-react";
 import { StrKey } from "stellar-sdk";
 import { Button } from "@/components/ui/button";
@@ -15,13 +16,6 @@ import { ModalDialog } from "@/components/ui/modal-dialog";
 
 interface PositionTransferModalProps {
   position: InvestmentPosition;
-}
-
-function formatXlm(amount: number): string {
-  return amount.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 /**
@@ -145,7 +139,7 @@ export function PositionTransferModal({ position }: PositionTransferModalProps) 
                   className="font-semibold"
                   data-testid="transfer-position-amount"
                 >
-                  {formatXlm(position.committed_amount)} XLM
+                  {formatXLM(position.committed_amount)}
                 </p>
               </div>
 
@@ -182,7 +176,7 @@ export function PositionTransferModal({ position }: PositionTransferModalProps) 
                 <div className="rounded-md border bg-muted/50 p-3 text-sm">
                   <p className="text-muted-foreground">Expected proceeds</p>
                   <p className="font-semibold" data-testid="transfer-position-proceeds">
-                    {formatXlm(parsedSalePrice)} XLM
+                    {formatXLM(parsedSalePrice)}
                   </p>
                 </div>
               )}

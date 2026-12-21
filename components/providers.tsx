@@ -17,6 +17,7 @@ import { PlatformOnboardingTour } from "@/components/onboarding/PlatformOnboardi
 import { RateLimitedToast } from "@/components/RateLimitedToast";
 import { ConfirmProvider } from "@/hooks/useConfirm";
 import i18n from "@/src/i18n";
+import { markLocalePreferencesReady } from "@/src/i18n/formatting";
 import { initSentry, setRouteContext, setWalletNetworkContext } from "@/src/monitoring/sentry";
 import { useWallet } from "@/context/WalletContext";
 import { usePathname } from "next/navigation";
@@ -51,6 +52,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     initSentry();
+    markLocalePreferencesReady();
     const storedLanguage = localStorage.getItem("language");
     if (storedLanguage && ["en", "es", "fr"].includes(storedLanguage)) {
       i18n.changeLanguage(storedLanguage);

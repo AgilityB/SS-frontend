@@ -11,18 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Calculator, BarChart3, ExternalLink, Info, CheckCircle, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatCurrency } from "@/src/i18n/formatting";
 
 const SAMPLE_INVESTMENT = 10000;
 const FEE_TYPE_ORDER: FeeType[] = ["investment_fee", "secondary_market_fee", "settlement_fee", "early_exit_penalty"];
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "XLM",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
 
 function calculateFee(amount: number, rate: number): number {
   return (amount * rate) / 100;

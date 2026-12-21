@@ -8,6 +8,8 @@ import {
 } from "@/lib/api/agreements";
 
 export const CURRENT_TERMS_VERSION = "2.1.0";
+export const STORAGE_KEY_AGREEMENTS = "ss:1:agreements";
+export const STORAGE_KEY_INVESTMENT_TERMS = "ss:1:investment-terms";
 
 export type { AcceptedAgreementRecord };
 
@@ -121,6 +123,16 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
     try {
       const records = await fetchAcceptedAgreements();
       setAcceptedAgreements(records);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(STORAGE_KEY_AGREEMENTS, JSON.stringify(records));
+          const historyRaw = localStorage.getItem(STORAGE_KEY_INVESTMENT_TERMS);
+          const history = historyRaw ? JSON.parse(historyRaw) : [];
+          setInvestmentTermsHistory(Array.isArray(history) ? history : []);
+        } catch {
+          // Ignore malformed or unavailable local storage.
+        }
+      }
     } catch {
       setAcceptedAgreements([]);
       setInvestmentTermsHistory([]);
@@ -148,7 +160,15 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
         });
         setAcceptedAgreements((prev) => {
           const filtered = prev.filter((item) => item.version !== record.version);
-          return [record, ...filtered];
+          const next = [record, ...filtered];
+          if (typeof window !== "undefined") {
+            try {
+              localStorage.setItem(STORAGE_KEY_AGREEMENTS, JSON.stringify(next));
+            } catch {
+              // Ignore unavailable local storage.
+            }
+          }
+          return next;
         });
         return record;
       } catch (err) {
