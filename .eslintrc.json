@@ -11,6 +11,33 @@
     },
     {
       "files": [
+        "hooks/**/*.ts",
+        "hooks/**/*.tsx"
+      ],
+      "rules": {
+        "no-restricted-syntax": [
+          "error",
+          {
+            "message": "Use the shared UI controls (Button, Input, NativeSelect/Select, Textarea, Checkbox, Radio, Slider from @/components/ui) instead of raw form elements.",
+            "selector": "JSXOpeningElement[name.name=/^(input|select|button|textarea)$/]"
+          },
+          {
+            "message": "Use a stable record ID as the React key instead of the array index. Static placeholder lists may use a descriptive string key.",
+            "selector": "JSXAttribute[name.name='key'] > JSXExpressionContainer > Identifier[name=/^(index|idx|i)$/]"
+          },
+          {
+            "message": "Build query keys with the factory in @/lib/queryKeys instead of an inline array (#852).",
+            "selector": "Property[key.name=/^(queryKey|mutationKey)$/] > ArrayExpression"
+          },
+          {
+            "message": "Build query keys with the factory in @/lib/queryKeys instead of an inline array (#852).",
+            "selector": "CallExpression[callee.property.name=/^(setQueryData|getQueryData|setQueriesData)$/] > ArrayExpression.arguments:first-child"
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "**/__tests__/**/*.{ts,tsx}",
         "**/*.test.{ts,tsx}",
         "**/*.spec.{ts,tsx}",

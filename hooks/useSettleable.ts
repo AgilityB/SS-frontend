@@ -4,9 +4,9 @@ import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { API_BASE, readApiJson } from "@/lib/api/shared";
-import { PORTFOLIO_QUERY_KEY } from "./usePortfolio";
 import { stellarExplorerTxUrl } from "@/components/ui/tx-hash";
 import { IdempotentAction, idempotencyHeaders } from "@/lib/idempotency";
+import { invalidateTargets, invalidationTargets, queryKeys } from "@/lib/queryKeys";
 
 export type SettleIneligibleReason =
   | "unpaid"
@@ -39,10 +39,10 @@ export interface SettleInvoiceResult {
 }
 
 export function settleableQueryKey(invoiceId: string) {
-  return ["settleable", invoiceId] as const;
+  return queryKeys.invoice.settleable(invoiceId);
 }
 
-export const SETTLEABLE_LIST_QUERY_KEY = ["settleable-invoices"] as const;
+export const SETTLEABLE_LIST_QUERY_KEY = queryKeys.invoices.settleable;
 
 async function fetchSettleableStatus(invoiceId: string): Promise<SettleableStatus> {
   const res = await fetch(`${API_BASE}/invoices/${encodeURIComponent(invoiceId)}/settleable`);
@@ -127,12 +127,8 @@ export function useTriggerSettlement(invoiceId: string) {
           : undefined,
       });
 
-      queryClient.invalidateQueries({ queryKey: settleableQueryKey(invoiceId) });
-      queryClient.invalidateQueries({ queryKey: SETTLEABLE_LIST_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
-      queryClient.invalidateQueries({ queryKey: ["settlements"] });
-      queryClient.invalidateQueries({ queryKey: PORTFOLIO_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ["issuer-earnings"] });
+      // #852: shared target also refreshes operator settlement queues.
+      invalidateTargets(queryClient, invalidationTargets.settlement(invoiceId));
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to settle invoice");
