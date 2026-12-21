@@ -14,11 +14,12 @@ import {
   pendingPushes,
   toTimestamp,
 } from "@/lib/accountSync";
+import { queryKeys } from "@/lib/queryKeys";
 
 export const MAX_VIEWS = 20;
 const LS_KEY = "tipz_saved_views";
 const DELETED_KEY = "tipz_saved_views_deleted";
-const VIEWS_QUERY_KEY = ["saved-views"] as const;
+const VIEWS_QUERY_KEY = queryKeys.account.savedViews;
 
 export type { SavedView };
 

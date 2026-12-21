@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { rootKey } from "@/lib/queryKeys";
 import { logError, logWarn } from "@/lib/logger";
 
 export type CrossTabEvent =
@@ -87,13 +88,13 @@ export function useCrossTabSync(
 
       if (event.type === "account-change") {
         options?.invalidateQueries?.forEach((key) => {
-          queryClient.invalidateQueries({ queryKey: [key] });
+          queryClient.invalidateQueries({ queryKey: rootKey(key) });
         });
         options?.closeModals?.();
         toast.info("Account changed in another tab");
       } else if (event.type === "wallet-disconnect") {
         options?.invalidateQueries?.forEach((key) => {
-          queryClient.invalidateQueries({ queryKey: [key] });
+          queryClient.invalidateQueries({ queryKey: rootKey(key) });
         });
         options?.closeModals?.();
         toast.info("Wallet disconnected in another tab");

@@ -17,8 +17,9 @@ import {
   rejectInvoice,
   type PendingInvoice,
 } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 
-export const ADMIN_PENDING_INVOICES_QUERY_KEY = ["admin", "pending-invoices"] as const;
+export const ADMIN_PENDING_INVOICES_QUERY_KEY = queryKeys.admin.pendingInvoices;
 
 interface AdminInvoiceReviewProps {
   isAdmin?: boolean;

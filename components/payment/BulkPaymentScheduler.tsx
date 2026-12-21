@@ -358,7 +358,7 @@ export function BulkPaymentScheduler({
                           )}
                         </span>
                         {row.error && (
-                          <span className="block text-[10px] text-destructive mt-0.5 max-w-[200px] truncate" title={row.error}>
+                          <span className="block text-xs text-destructive mt-0.5 max-w-[200px] truncate" title={row.error}>
                             {row.error}
                           </span>
                         )}
@@ -368,7 +368,7 @@ export function BulkPaymentScheduler({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-6 px-2 text-[11px]"
+                            className="h-6 px-2 text-xs"
                             data-testid={`retry-row-${row.rowNumber}`}
                             disabled={retryingRows.has(row.rowNumber) || isExecuting}
                             aria-busy={retryingRows.has(row.rowNumber)}
@@ -382,7 +382,7 @@ export function BulkPaymentScheduler({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+                            className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
                             data-testid={`cancel-row-${row.rowNumber}`}
                             onClick={() => handleCancel(row)}
                           >

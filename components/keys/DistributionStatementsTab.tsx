@@ -149,13 +149,13 @@ export function DistributionStatementsTab({
                 <TableRow key={stmt.statementId} data-testid={`statement-row-${stmt.statementId}`}>
                   <TableCell className="font-medium">
                     <div>{stmt.period.quarterLabel}</div>
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-xs text-muted-foreground">
                       {stmt.statementId}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="font-semibold">{stmt.snapshotSharePercent.toFixed(2)}%</div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {stmt.heldKeys} of {stmt.snapshotTotalSupply} keys
                     </div>
                   </TableCell>

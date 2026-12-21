@@ -10,6 +10,7 @@ import { userScopedKey } from "@/lib/sessionScope";
 export function useInvestorPayouts() {
   const account = useSessionAccount();
   return useInfiniteQuery({
+    queryKey: queryKeys.investor.payouts(account),
     queryKey: userScopedKey(queryKeys.investorPayouts, account),
     queryFn: ({ pageParam }) => fetchInvestorPayouts(pageParam as string | undefined),
     initialPageParam: undefined as string | undefined,

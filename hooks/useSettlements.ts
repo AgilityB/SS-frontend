@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { PORTFOLIO_QUERY_KEY } from "./usePortfolio";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { IdempotentAction, idempotencyHeaders } from "@/lib/idempotency";
+import { queryKeys } from "@/lib/queryKeys";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -99,7 +100,7 @@ async function batchClaimSettlements(
 
 export function useSettlements() {
   return useQuery({
-    queryKey: ["settlements"],
+    queryKey: queryKeys.settlements.all,
     queryFn: fetchSettlements,
     staleTime: 30_000,
   });
@@ -115,7 +116,7 @@ export function useDelegatedSettlements(enabled: boolean) {
   const token = auth?.jwt ?? null;
 
   return useQuery({
-    queryKey: ["operator-settlements", address],
+    queryKey: queryKeys.settlements.operator(address),
     enabled: enabled && Boolean(address && token),
     queryFn: async (): Promise<SettlementResponse> => {
       const res = await fetch(
@@ -155,8 +156,8 @@ export function useDelegatedClaimSettlement() {
       }),
     onSuccess: () => {
       toast.success("Delegated settlement claimed");
-      queryClient.invalidateQueries({ queryKey: ["operator-settlements", auth?.address ?? null] });
-      queryClient.invalidateQueries({ queryKey: ["settlements"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.settlements.operator(auth?.address) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.settlements.all });
     },
     onError: (error: Error) => toast.error(error.message || "Failed to claim delegated settlement"),
   });
@@ -188,8 +189,8 @@ export function useBatchDelegatedClaimSettlement() {
       }),
     onSuccess: () => {
       toast.success("Delegated settlements claimed");
-      queryClient.invalidateQueries({ queryKey: ["operator-settlements", auth?.address ?? null] });
-      queryClient.invalidateQueries({ queryKey: ["settlements"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.settlements.operator(auth?.address) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.settlements.all });
     },
     onError: (error: Error) => toast.error(error.message || "Failed to batch claim delegated settlements"),
   });
@@ -206,7 +207,7 @@ export function useClaimSettlement() {
       ),
     onSuccess: (_data, invoiceId) => {
       toast.success("Settlement claimed successfully");
-      queryClient.invalidateQueries({ queryKey: ["settlements"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.settlements.all });
       queryClient.invalidateQueries({ queryKey: PORTFOLIO_QUERY_KEY });
     },
     onError: () => {
@@ -226,7 +227,7 @@ export function useBatchClaimSettlement() {
       ),
     onSuccess: () => {
       toast.success("All settlements claimed successfully");
-      queryClient.invalidateQueries({ queryKey: ["settlements"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.settlements.all });
       queryClient.invalidateQueries({ queryKey: PORTFOLIO_QUERY_KEY });
     },
     onError: () => {

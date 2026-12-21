@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 export interface ApiUsageDay {
   date: string;
@@ -22,7 +23,7 @@ export interface ApiUsageResponse {
 }
 
 export const apiUsageQueryKey = (keyId: string, from: string, to: string) =>
-  ["api-usage", keyId, from, to] as const;
+  queryKeys.creatorKeys.apiUsage(keyId, from, to);
 
 async function fetchApiUsage(
   keyId: string,
