@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { NetworkBanner } from "@/components/network/NetworkBanner";
 import { EscapeBanner } from "@/components/escape/EscapeBanner";
 import { buildPreferencesScript } from "@/lib/preferences-script";
+import { WebVitalsReporter } from "@/components/monitoring/WebVitalsReporter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,6 +31,8 @@ export default function RootLayout({
       <body>
         <TooltipProvider>
           <Providers>
+            {/* #879: Core Web Vitals from production browsers to monitoring */}
+            <WebVitalsReporter />
             {/* #652: the skip links must be the first Tab stop on every route. */}
             <SkipLinks />
             <RouteFocus />
