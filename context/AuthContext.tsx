@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect, Rea
 import { toast } from "sonner";
 import * as Freighter from "@stellar/freighter-api";
 import { requestAuthChallenge, verifyAuthChallenge, signChallengeWithTimeout } from "@/lib/auth";
-import { getRawStorageItem, setRawStorageItem, removeRawStorageItem } from "@/lib/storage";
+import { errorMessage, isRecord } from "@/lib/unknown";
 
 export interface AuthContextType {
   jwt: string | null;
@@ -25,24 +25,32 @@ interface StoredAuthSession {
 
 function readStoredSession(): StoredAuthSession | null {
   try {
-    const raw = getRawStorageItem(AUTH_STORAGE_KEY);
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return null;
-    const session = JSON.parse(raw) as StoredAuthSession;
-    if (typeof session.jwt !== "string" || typeof session.address !== "string") {
-      removeRawStorageItem(AUTH_STORAGE_KEY);
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+      return null;
+    }
+    const session: StoredAuthSession = {
+      jwt: typeof parsed.jwt === "string" ? parsed.jwt : "",
+      address: typeof parsed.address === "string" ? parsed.address : "",
+    };
+    if (!session.jwt || !session.address) {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
       return null;
     }
     const payload = session.jwt.split(".")[1];
     if (payload) {
-      const decoded = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-      if (typeof decoded.exp === "number" && decoded.exp * 1000 <= Date.now()) {
-        removeRawStorageItem(AUTH_STORAGE_KEY);
+      const decoded: unknown = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+      if (isRecord(decoded) && typeof decoded.exp === "number" && decoded.exp * 1000 <= Date.now()) {
+        window.localStorage.removeItem(AUTH_STORAGE_KEY);
         return null;
       }
     }
     return session;
   } catch {
-    removeRawStorageItem(AUTH_STORAGE_KEY);
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
     return null;
   }
 }
@@ -82,8 +90,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (!isConnected) {
         try {
           userAddr = await Freighter.requestAccess();
-        } catch (err: any) {
-          const msg = err?.message?.toLowerCase() || "";
+        } catch (err: unknown) {
+          const msg = errorMessage(err, "").toLowerCase();
           if (
             msg.includes("cancel") ||
             msg.includes("decline") ||
@@ -114,18 +122,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Store JWT in auth context memory on valid signature
       setJwt(token);
       setAddress(userAddr);
-      setRawStorageItem(
+      window.localStorage.setItem(
         AUTH_STORAGE_KEY,
         JSON.stringify({ jwt: token, address: userAddr } satisfies StoredAuthSession),
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Ensure no JWT is stored on any failure case
       setJwt(null);
       setAddress(null);
-      removeRawStorageItem(AUTH_STORAGE_KEY);
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
       
-      const errorMessage = err?.message || "Authentication failed";
-      toast.error(errorMessage);
+      toast.error(errorMessage(err, "Authentication failed"));
     } finally {
       setIsConnecting(false);
     }
@@ -134,7 +141,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback(() => {
     setJwt(null);
     setAddress(null);
-    removeRawStorageItem(AUTH_STORAGE_KEY);
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
   }, []);
 
   return (

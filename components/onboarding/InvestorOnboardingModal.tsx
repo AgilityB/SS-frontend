@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { DialogTitle } from "@/components/ui/dialog";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Button } from "@/components/ui/button";
 import { TaxProfileStep } from "@/components/onboarding/TaxProfileStep";
-import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const KEY = "ss-investor-onboarded";
@@ -14,7 +15,7 @@ const TV = "1.0";
 
 function onboarded() {
   if (typeof window === "undefined") return false;
-  return getRawStorageItem(KEY) === "true" && getRawStorageItem(TKEY) === TV;
+  return localStorage.getItem(KEY) === "true" && localStorage.getItem(TKEY) === TV;
 }
 
 export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => void }) {
@@ -23,8 +24,8 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
 
   const done = useMutation({
     mutationFn: async () => {
-      setRawStorageItem(KEY, "true");
-      setRawStorageItem(TKEY, TV);
+      localStorage.setItem(KEY, "true");
+      localStorage.setItem(TKEY, TV);
     },
     onSuccess: () => onComplete?.(),
   });
@@ -32,10 +33,14 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
   const steps = ["overview", "risk", "accreditation", "tax", "confirm"];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    // Onboarding must be completed (or the flow abandoned by navigating
+    // away), so the dialog is not dismissible.
+    <ModalDialog open onOpenChange={() => {}} preventClose>
       <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <CardHeader>
-          <CardTitle>Investor Onboarding</CardTitle>
+          <DialogTitle className="text-base leading-none tracking-tight">
+            Investor Onboarding
+          </DialogTitle>
           <div className="flex justify-center gap-2 mt-4">
             {steps.map((stepName, i) => (
               <div
@@ -151,7 +156,7 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
               ) : (
                 <Button
                   onClick={() => done.mutate()}
-                  disabled={!ack.risks || !ack.acc}
+                  disabled={!ack.risks || !ack.acc || done.isPending}
                 >
                   Start Investing
                 </Button>
@@ -160,7 +165,7 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
           )}
         </CardContent>
       </Card>
-    </div>
+    </ModalDialog>
   );
 }
 
