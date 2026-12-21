@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle, Calculator, BarChart3, ExternalLink, Info, CheckCircle, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { logError } from "@/lib/logger";
 
 const SAMPLE_INVESTMENT = 10000;
 const FEE_TYPE_ORDER: FeeType[] = ["investment_fee", "secondary_market_fee", "settlement_fee", "early_exit_penalty"];
@@ -566,7 +567,7 @@ export default function FeesPage() {
         setFeeSchedule(data);
       } catch (err) {
         setError("Failed to load fee schedule. Using default rates.");
-        console.error(err);
+        logError("Failed to load fee schedule", err);
       } finally {
         setIsLoading(false);
       }
@@ -581,7 +582,7 @@ export default function FeesPage() {
         setFeeHistory(data);
       } catch (err) {
         setHistoryError("Failed to load fee history.");
-        console.error(err);
+        logError("Failed to load fee history", err);
       } finally {
         setIsHistoryLoading(false);
       }
