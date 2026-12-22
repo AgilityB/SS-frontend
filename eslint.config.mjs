@@ -1,76 +1,104 @@
+import { dirname } from "path";
+import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const compat = new FlatCompat({ baseDirectory: path.dirname(fileURLToPath(import.meta.url)) });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-export default [
-  { ignores: [".next/**", "coverage/**", "dist/**", "playwright-report/**", "test-results/**", "next-env.d.ts"] },
-  ...compat.config({
-  "extends": ["next/core-web-vitals", "next/typescript"],
-  "overrides": [
-    {
-      "files": [
-        "components/ui/**/*.tsx"
+const compat = new FlatCompat({
+  baseDirectory: __dirname,
+});
+
+const storageMessage =
+  "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem, or the raw-string helpers for legacy keys) instead of direct localStorage access.";
+
+const eslintConfig = [
+  {
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "coverage/**",
+      "dist/**",
+      "playwright-report/**",
+      "test-results/**",
+      "next-env.d.ts",
+      "**/__tests__/**",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "tests/**",
+    ],
+  },
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    rules: {
+      // #873: direct localStorage access is a lint error.
+      "no-restricted-globals": [
+        "error",
+        { name: "localStorage", message: storageMessage },
       ],
-      "rules": {
-        "no-restricted-syntax": "off"
-      }
+      "no-restricted-properties": [
+        "error",
+        { object: "window", property: "localStorage", message: storageMessage },
+        // #846: native dialogs replaced by the accessible useConfirm dialog.
+        {
+          object: "window",
+          property: "confirm",
+          message: "Use the useConfirm hook (@/hooks/useConfirm) instead of window.confirm.",
+        },
+        {
+          object: "window",
+          property: "alert",
+          message:
+            "Use the useConfirm hook (@/hooks/useConfirm) or a toast instead of window.alert.",
+        },
+      ],
+      // #845/#848: shared form controls and stable list keys.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(input|select|button|textarea)$/]",
+          message:
+            "Use the shared UI controls (Button, Input, NativeSelect/Select, Textarea, Checkbox, Radio, Slider from @/components/ui) instead of raw form elements.",
+        },
+        {
+          selector:
+            "JSXAttribute[name.name='key'] > JSXExpressionContainer > Identifier[name=/^(index|idx|i)$/]",
+          message:
+            "Use a stable record ID as the React key instead of the array index. Static placeholder lists may use a descriptive string key.",
+        },
+      ],
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-unused-vars": "warn",
+      "jsx-a11y/alt-text": "error",
+      "jsx-a11y/anchor-is-valid": "error",
+      "jsx-a11y/aria-props": "error",
+      "jsx-a11y/role-has-required-aria-props": "error",
     },
-    {
-      "files": [
-        "**/__tests__/**/*.{ts,tsx}",
-        "**/*.test.{ts,tsx}"
-      ],
-      "rules": {
-        "no-restricted-properties": "off",
-        "no-restricted-syntax": "off"
-      }
-    }
-  ],
-  "rules": {
-    "no-restricted-globals": [
-      "warn",
-      {
-        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem) instead of direct localStorage access.",
-        "name": "localStorage"
-      }
-    ],
-    "no-restricted-properties": [
-      "warn",
-      {
-        "message": "Use the typed helpers in @/lib/storage (getStorageItem / setStorageItem / removeStorageItem) instead of direct localStorage access.",
-        "object": "window",
-        "property": "localStorage"
-      },
-      {
-        "message": "Use the useConfirm hook (@/hooks/useConfirm) instead of window.confirm.",
-        "object": "window",
-        "property": "confirm"
-      },
-      {
-        "message": "Use the useConfirm hook (@/hooks/useConfirm) or a toast instead of window.alert.",
-        "object": "window",
-        "property": "alert"
-      }
-    ],
-    "no-restricted-syntax": [
-      "error",
-      {
-        "message": "Use the shared UI controls (Button, Input, NativeSelect/Select, Textarea, Checkbox, Radio, Slider from @/components/ui) instead of raw form elements.",
-        "selector": "JSXOpeningElement[name.name=/^(input|select|button|textarea)$/]"
-      },
-      {
-        "message": "Use a stable record ID as the React key instead of the array index. Static placeholder lists may use a descriptive string key.",
-        "selector": "JSXAttribute[name.name='key'] > JSXExpressionContainer > Identifier[name=/^(index|idx|i)$/]"
-      }
-    ],
-    "@typescript-eslint/no-explicit-any": "warn",
-    "@typescript-eslint/no-unused-vars": "warn",
-    "jsx-a11y/alt-text": "error",
-    "jsx-a11y/anchor-is-valid": "error",
-    "jsx-a11y/aria-props": "error",
-    "jsx-a11y/role-has-required-aria-props": "error"
-  }
-}),
+  },
+  {
+    // The shared controls themselves wrap the raw elements (#845).
+    files: ["components/ui/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": "off",
+    },
+  },
+  {
+    // The helper module itself.
+    files: ["lib/storage.ts"],
+    rules: {
+      "no-restricted-globals": "off",
+      "no-restricted-properties": "off",
+    },
+  },
+  {
+    // Tests that seed/assert stored values and render raw elements.
+    files: ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
+    rules: {
+      "no-restricted-globals": "off",
+      "no-restricted-properties": "off",
+      "no-restricted-syntax": "off",
+    },
+  },
 ];
+
+export default eslintConfig;
