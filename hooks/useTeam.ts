@@ -6,10 +6,11 @@ import { env } from "@/lib/env";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { TeamRole } from "@/lib/permissions";
+import { queryKeys } from "@/lib/queryKeys";
 
 const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
-export const TEAM_QUERY_KEY = ["team-members"] as const;
+export const TEAM_QUERY_KEY = queryKeys.account.team;
 
 export interface TeamMember {
   id: string;

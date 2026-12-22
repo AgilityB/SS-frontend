@@ -1,6 +1,7 @@
 "use client";
 import { env } from "@/lib/env";
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
@@ -14,7 +15,7 @@ export interface DebtorAckData {
 }
 
 export const debtorAckQueryKey = (invoiceId: string) =>
-  ["debtor-ack", invoiceId] as const;
+  queryKeys.invoice.debtorAck(invoiceId);
 
 export function useDebtorAck(invoiceId: string) {
   return useQuery<DebtorAckData>({

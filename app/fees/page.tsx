@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FeeScheduleContent } from "@/components/fees/FeeScheduleContent";
+import type { Metadata } from "next";
 
-export const metadata = { title: "Fee Schedule — StellarState" };
+export const metadata: Metadata = { title: "Fee Schedule — StellarState" };
 
 export default function FeesPage() {
   return (

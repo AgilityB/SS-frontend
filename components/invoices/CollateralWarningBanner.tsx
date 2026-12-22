@@ -10,10 +10,11 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { queryKeys } from "@/lib/queryKeys";
 
 const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
-export const COLLATERAL_SUMMARY_QUERY_KEY = ["issuer-collateral-summary"] as const;
+export const COLLATERAL_SUMMARY_QUERY_KEY = queryKeys.issuer.collateralSummary;
 
 interface CollateralSummary {
   critical_count: number;
