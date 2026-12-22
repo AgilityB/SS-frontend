@@ -171,7 +171,7 @@ export const queryKeys = {
     rolloverConfig: (account: Account) => ["rollover", "config", acct(account)] as const,
     rolloverEvents: (account: Account) => ["rollover", "events", acct(account)] as const,
     activity: (type: unknown, startDate: unknown, endDate: unknown, account: Account) =>
-      ["activity", type, startDate, endDate, acct(account)] as const,
+      ["activity", type ?? null, startDate ?? null, endDate ?? null, acct(account)] as const,
     portfolioSummary: (account: Account) => ["portfolio", "summary", acct(account)] as const,
     recentActivity: (limit: number, account: Account) => ["portfolio", "recent-activity", limit, acct(account)] as const,
     upcomingMaturities: (limit: number, account: Account) =>

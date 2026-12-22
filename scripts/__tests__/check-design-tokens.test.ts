@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { checkSource, MIN_FONT_PX } from "../check-design-tokens.mjs";
 
