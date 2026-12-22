@@ -9,7 +9,7 @@ describe("public route server boundaries", () => {
     (route) => {
       const page = source(`app/${route}/page.tsx`);
       expect(page).not.toMatch(/^\s*['"]use client['"]/);
-      expect(page).toMatch(/export const metadata\s*=/);
+      expect(page).toMatch(/export const metadata(?:\s*:\s*Metadata)?\s*=/);
     },
   );
 

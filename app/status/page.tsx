@@ -4,7 +4,7 @@ import { PlatformStatus } from "@/components/status/PlatformStatus";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Platform Status — StellarSettle",
+  title: "Platform Status — StellarState",
 };
 
 /**
