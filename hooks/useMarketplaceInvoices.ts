@@ -32,6 +32,7 @@ import {
 } from "@/lib/invoiceTaxonomy";
 import { hasVerifiedAttestation } from "@/lib/attestations";
 import type { SortDirection, SortField } from "@/components/marketplace/MarketplaceInvoiceRow";
+import { queryKeys } from "@/lib/queryKeys";
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
@@ -211,7 +212,7 @@ export function useMarketplaceInvoices() {
     isLoading,
     isFetching,
   } = useInfiniteQuery({
-    queryKey: ["invoices", queryParamsObj],
+    queryKey: queryKeys.invoices.list(queryParamsObj),
     queryFn: ({ pageParam, signal }) => fetchInvoices(pageParam as string | undefined, queryParamsObj, signal),
     initialPageParam: initialCursorRef.current as string | undefined,
     getNextPageParam: (lastPage) =>
