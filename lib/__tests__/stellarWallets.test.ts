@@ -20,7 +20,7 @@ import {
 
 const freighterMock = vi.hoisted(() => ({
   isConnected: vi.fn(),
-  getPublicKey: vi.fn(),
+  getAddress: vi.fn(),
   requestAccess: vi.fn(),
   getNetwork: vi.fn(),
   signTransaction: vi.fn(),
@@ -97,14 +97,14 @@ describe("wallet detection", () => {
   });
 
   it("falls back to isConnected when the global is absent", async () => {
-    freighterMock.isConnected.mockResolvedValue(true);
+    freighterMock.isConnected.mockResolvedValue({ isConnected: true });
     await expect(isFreighterAvailable()).resolves.toBe(true);
   });
 
   it("gives up rather than hanging when Freighter is not installed", async () => {
     vi.useFakeTimers();
     // Mirrors the real library, which never settles when nothing responds.
-    freighterMock.isConnected.mockReturnValue(new Promise<boolean>(() => {}));
+    freighterMock.isConnected.mockReturnValue(new Promise(() => {}));
 
     const probe = isFreighterAvailable();
     await vi.advanceTimersByTimeAsync(2000);
@@ -114,9 +114,12 @@ describe("wallet detection", () => {
 
 describe("connectFreighter", () => {
   it("returns the existing session when already authorised", async () => {
-    freighterMock.isConnected.mockResolvedValue(true);
-    freighterMock.getPublicKey.mockResolvedValue(ADDRESS);
-    freighterMock.getNetwork.mockResolvedValue("PUBLIC");
+    freighterMock.isConnected.mockResolvedValue({ isConnected: true });
+    freighterMock.getAddress.mockResolvedValue({ address: ADDRESS });
+    freighterMock.getNetwork.mockResolvedValue({
+      network: "PUBLIC",
+      networkPassphrase: "Public Global Stellar Network ; September 2015",
+    });
 
     await expect(connectFreighter()).resolves.toEqual({
       address: ADDRESS,
@@ -126,9 +129,12 @@ describe("connectFreighter", () => {
   });
 
   it("requests access when not yet authorised", async () => {
-    freighterMock.isConnected.mockResolvedValue(false);
-    freighterMock.requestAccess.mockResolvedValue(ADDRESS);
-    freighterMock.getNetwork.mockResolvedValue("TESTNET");
+    freighterMock.isConnected.mockResolvedValue({ isConnected: false });
+    freighterMock.requestAccess.mockResolvedValue({ address: ADDRESS });
+    freighterMock.getNetwork.mockResolvedValue({
+      network: "TESTNET",
+      networkPassphrase: "Test SDF Network ; September 2015",
+    });
 
     const result = await connectFreighter();
     expect(result?.address).toBe(ADDRESS);
@@ -137,8 +143,11 @@ describe("connectFreighter", () => {
   });
 
   it("returns null when access is refused", async () => {
-    freighterMock.isConnected.mockResolvedValue(false);
-    freighterMock.requestAccess.mockResolvedValue("");
+    freighterMock.isConnected.mockResolvedValue({ isConnected: false });
+    freighterMock.requestAccess.mockResolvedValue({
+      address: "",
+      error: { code: -4, message: "User declined access" },
+    });
     await expect(connectFreighter()).resolves.toBeNull();
   });
 
@@ -187,9 +196,12 @@ describe("connectAlbedo", () => {
 
 describe("connectWithWallet", () => {
   it("routes to the right connector", async () => {
-    freighterMock.isConnected.mockResolvedValue(true);
-    freighterMock.getPublicKey.mockResolvedValue(ADDRESS);
-    freighterMock.getNetwork.mockResolvedValue("TESTNET");
+    freighterMock.isConnected.mockResolvedValue({ isConnected: true });
+    freighterMock.getAddress.mockResolvedValue({ address: ADDRESS });
+    freighterMock.getNetwork.mockResolvedValue({
+      network: "TESTNET",
+      networkPassphrase: "Test SDF Network ; September 2015",
+    });
     expect((await connectWithWallet("freighter"))?.wallet).toBe("freighter");
 
     (window as any).albedo = {

@@ -16,7 +16,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@stellar/freighter-api", () => ({
   isConnected: vi.fn(),
   requestAccess: vi.fn(),
-  getPublicKey: vi.fn(),
+  getAddress: vi.fn(),
   signTransaction: vi.fn(),
 }));
 

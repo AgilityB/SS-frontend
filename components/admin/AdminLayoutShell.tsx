@@ -32,6 +32,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin/vaults", label: "Vaults" },
   { href: "/admin/metrics", label: "Metrics" },
   { href: "/admin/revenue", label: "Revenue" },
+  { href: "/admin/flags", label: "Feature Flags" },
 ];
 
 interface AdminLayoutShellProps {

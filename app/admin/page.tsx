@@ -34,6 +34,7 @@ export default function AdminPage() {
         <Link href="/admin/discount-rates" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Discount rates →</Link>
         <Link href="/admin/payouts" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Payout reconciliation →</Link>
         <Link href="/admin/suspicious" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Suspicious invoices →</Link>
+        <Link href="/admin/flags" className="text-sm text-muted-foreground hover:text-foreground hover:underline">Feature flags →</Link>
       </div>
       <div className="mb-6 flex gap-4 border-b">
         <Button variant="ghost"

@@ -128,7 +128,7 @@ lib/
 ### Authentication & Wallet
 
 - `(auth)/connect-wallet`, `(auth)/login`, `(auth)/register` handle onboarding.
-- `lib/stellar/index.ts` wraps `@stellar/freighter-api`: `connectWallet()`, `getNetwork()`, `getAddress()`, plus a `truncateAddress()` display helper.
+- `lib/stellar/index.ts` wraps `@stellar/freighter-api` (v6+, compatible with Freighter extension v5.22+ / v6): `connectWallet()`, `getNetwork()`, `getAddress()`, plus a `truncateAddress()` display helper.
 - `context/AuthContext.tsx` + `hooks/useAuth.ts` / `useStellarWallet.ts` hold the session/wallet state consumed across the app (e.g. `components/wallet/WalletChip.tsx` in the navbar).
 
 ### KYC

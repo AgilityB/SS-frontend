@@ -86,14 +86,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
       let isConnected = false;
       
       try {
-        isConnected = await Freighter.isConnected();
+        const connectedRes = await Freighter.isConnected();
+        isConnected = Boolean(connectedRes?.isConnected && !connectedRes.error);
       } catch {
         isConnected = false;
       }
 
       if (!isConnected) {
         try {
-          userAddr = await Freighter.requestAccess();
+          const accessRes = await Freighter.requestAccess();
+          if (accessRes.error) {
+            throw new Error(
+              typeof accessRes.error === "string"
+                ? accessRes.error
+                : accessRes.error.message || "Connection cancelled",
+            );
+          }
+          userAddr = accessRes.address || null;
         } catch (err: unknown) {
           const msg = errorMessage(err, "").toLowerCase();
           if (
@@ -107,7 +116,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
           throw err;
         }
       } else {
-        userAddr = await Freighter.getPublicKey();
+        const addrRes = await Freighter.getAddress();
+        if (addrRes.error) {
+          throw new Error(
+            typeof addrRes.error === "string"
+              ? addrRes.error
+              : addrRes.error.message || "Failed to get wallet address",
+          );
+        }
+        userAddr = addrRes.address || null;
       }
 
       if (!userAddr) {
