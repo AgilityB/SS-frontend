@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useAuth } from "@/context/AuthContext";
 import { AdminUsersTable } from "@/components/admin/AdminUsersTable";
 import { Card, CardContent } from "@/components/ui/card";
 import { ShieldAlert } from "lucide-react";
@@ -39,45 +37,6 @@ function parseJwt(token: string): JwtPayload | null {
 }
 
 export default function AdminUsersPage() {
-  const { jwt, isConnecting } = useAuth();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (isConnecting) return;
-
-    if (!jwt) {
-      setIsAdmin(false);
-      return;
-    }
-
-    const payload = parseJwt(jwt);
-    if (payload && payload.role === "admin") {
-      setIsAdmin(true);
-    } else {
-      setIsAdmin(false);
-    }
-  }, [jwt, isConnecting]);
-
-  if (isConnecting || isAdmin === null) {
-    return null;
-  }
-
-  if (!isAdmin) {
-    return (
-      <main className="container mx-auto px-4 py-16 flex justify-center">
-        <Card className="max-w-md w-full" data-testid="unauthorized-card">
-          <CardContent className="pt-6 flex flex-col items-center text-center space-y-3">
-            <ShieldAlert className="size-12 text-destructive" />
-            <h1 className="text-xl font-bold">Access Denied</h1>
-            <p className="text-sm text-muted-foreground">
-              You must be logged in as an admin user to access this page.
-            </p>
-          </CardContent>
-        </Card>
-      </main>
-    );
-  }
-
   return (
     <main className="container mx-auto px-4 py-8">
       <h1 className="text-2xl font-bold mb-6">Admin User Management</h1>

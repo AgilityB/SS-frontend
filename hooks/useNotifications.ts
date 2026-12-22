@@ -9,9 +9,10 @@ import {
   markAllNotificationsAsRead,
   type NotificationItem,
 } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 
-export const NOTIFICATIONS_QUERY_KEY = ["notifications"] as const;
-export const UNREAD_COUNT_QUERY_KEY = ["notifications", "unread-count"] as const;
+export const NOTIFICATIONS_QUERY_KEY = queryKeys.account.notifications;
+export const UNREAD_COUNT_QUERY_KEY = queryKeys.account.unreadNotifications;
 
 export function useNotifications(
   options: {

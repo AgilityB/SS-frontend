@@ -23,6 +23,7 @@ import { EligibilityNotice, useIsIneligible } from "@/components/invoices/Eligib
 import { Loader2 } from "lucide-react";
 import { useLocale } from "@/hooks/useLocale";
 import { formatXLM } from "@/lib/format";
+import { logError } from "@/lib/logger";
 
 interface InvestDialogProps {
   invoiceId: string;
@@ -53,7 +54,7 @@ export function InvestDialog({
       setAmount(null);
     } catch (error) {
       // Error handling is done by the mutation's onError callback
-      console.error("Investment failed:", error);
+      logError("Investment failed", error);
     }
   };
 

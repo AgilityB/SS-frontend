@@ -31,6 +31,8 @@ jobs:
 
       - name: Check translation keys
         run: npm run check:i18n
+      - name: Check design tokens (no hex colours, 12px minimum text)
+        run: npm run lint:design
 
       - name: Type check
         run: npx tsc --noEmit
