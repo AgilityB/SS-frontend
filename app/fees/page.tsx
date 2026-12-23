@@ -580,7 +580,7 @@ export default function FeesPage() {
 
   if (isLoading) {
     return (
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto min-h-[1100px] px-4 py-8">
         <h1 className="text-2xl font-bold mb-6">Fee Schedule</h1>
         <div className="space-y-4">
           {[1, 2, 3, 4].map((i) => (
@@ -598,7 +598,7 @@ export default function FeesPage() {
 
   if (error && !feeSchedule) {
     return (
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto min-h-[1100px] px-4 py-8">
         <div className="text-center py-12">
           <AlertCircle className="size-12 text-destructive mx-auto mb-4" />
           <h2 className="text-xl font-bold mb-2">Unable to Load Fee Schedule</h2>

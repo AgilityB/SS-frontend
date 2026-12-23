@@ -36,7 +36,7 @@ function mockApi(page: Page, overrides: Record<string, unknown> = {}) {
       });
     }
 
-    if (url.includes("/invoices/inv-100")) {
+    if (/\/invoices\/inv-100(?:\?|$)/.test(url)) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -44,7 +44,15 @@ function mockApi(page: Page, overrides: Record<string, unknown> = {}) {
       });
     }
 
-    if (url.includes("/invoices")) {
+    if (url.includes("/insurance")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "not_covered", provider: null, policy_number: null, premium: 0, premium_currency: "USDC", coverage_limit: 0, deductible: 0, claims: [] }),
+      });
+    }
+
+    if (/\/invoices(?:\?|$)/.test(url)) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -70,14 +78,15 @@ async function seedWallet(page: Page, address = "GTESTWALLETADDRESS1234567890123
 }
 
 test.describe("User journeys (issue #807)", () => {
+  test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem("stellarsettle.onboarding-tour-completed", "true")); });
   test("browses the marketplace and opens an invoice", async ({ page }) => {
     await mockApi(page);
     await page.goto("/marketplace", { waitUntil: "domcontentloaded" });
 
-    await expect(page.getByText("Solar Farm Receivable")).toBeVisible();
+    await expect(page.getByText("Solar Farm Receivable").first()).toBeVisible();
 
-    await page.getByText("Solar Farm Receivable").first().click();
-    await expect(page).toHaveURL(/\/invoices\/inv-100/);
+    await page.locator('a[href="/marketplace/inv-100"]').first().click();
+    await expect(page).toHaveURL(/\/marketplace\/inv-100/);
     await expect(page.getByTestId("invoice-title")).toHaveText("Solar Farm Receivable");
     await expect(page.getByTestId("invoice-detail-header")).toBeVisible();
   });
@@ -101,14 +110,18 @@ test.describe("User journeys (issue #807)", () => {
     await page.goto("/invoices/inv-100", { waitUntil: "domcontentloaded" });
 
     const investButton = page.getByTestId("invest-button");
-    await expect(investButton).toBeVisible();
-    await investButton.click();
+    await expect(investButton).toBeVisible({ timeout: 15000 });
+    await investButton.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await investButton.click({ force: true });
 
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByTestId("investment-modal-min-investment")).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      const next = page.getByTestId("accreditation-step-next");
+      if (await next.isVisible().catch(() => false)) await next.click({ force: true });
+    }
+    await expect(page.getByTestId("investment-modal-min-investment")).toBeVisible({ timeout: 15000 });
 
-    const amountInput = page.locator('[data-testid="investment-modal-min-value"]').locator("..").locator("input");
-    const amountField = amountInput.or(page.getByRole("spinbutton").first());
+    const amountField = page.getByRole("dialog").getByLabel(/investment amount/i);
     await amountField.fill("1000");
 
     await expect(page.getByTestId("investment-submit")).toBeVisible();

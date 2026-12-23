@@ -73,10 +73,10 @@ export function InvoiceDetailView({ invoiceId }: InvoiceDetailViewProps) {
   const isGreylisted = Boolean(invoice.greylist && (!invoice.greylist.clears_at || new Date(invoice.greylist.clears_at).getTime() > Date.now()));
   const isOpenForInvestment = invoice.status === "open" && !expired && remaining > 0 && !isGreylisted;
   const isQualifyingInvestor = Boolean(
-    address && invoice.investors.some((inv) => inv.address === address)
+    address && invoice.investors?.some((inv) => inv.address === address)
   );
   const investorClaim = address
-    ? invoice.investors
+    ? (invoice.investors ?? [])
         .filter((inv) => inv.address === address)
         .reduce((sum, inv) => sum + inv.amount, 0)
     : 0;

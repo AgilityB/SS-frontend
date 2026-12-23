@@ -111,7 +111,7 @@ export function SettleNowButton({
 
       {isSettleable && (
         <Badge variant="secondary" data-testid="settle-bounty-badge">
-          Keeper bounty: {data.bounty_amount.toLocaleString()} XLM
+          Keeper bounty: {(data.bounty_amount ?? 0).toLocaleString()} XLM
         </Badge>
       )}
 
@@ -136,13 +136,13 @@ export function SettleNowButton({
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Keeper bounty</span>
               <span className="font-semibold text-green-600" data-testid="settle-confirm-bounty">
-                {data.bounty_amount.toLocaleString()} XLM
+                {(data.bounty_amount ?? 0).toLocaleString()} XLM
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Estimated network fee</span>
               <span className="font-mono" data-testid="settle-confirm-fee">
-                {data.estimated_network_fee.toLocaleString()} XLM
+                {(data.estimated_network_fee ?? 0).toLocaleString()} XLM
               </span>
             </div>
           </div>

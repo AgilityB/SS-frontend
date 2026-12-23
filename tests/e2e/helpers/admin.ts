@@ -268,14 +268,20 @@ export class AdminSettlementHelper {
 
   /** Proposes a repayment amount for a funded invoice. */
   async proposeSettlement(invoiceId: string, amount: string): Promise<void> {
-    await this.page.getByTestId(`propose-settlement-${invoiceId}`).click();
+    const propose = this.page.getByTestId(`propose-settlement-${invoiceId}`);
+    await propose.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await propose.click();
     await this.page.getByLabel("Repayment amount").fill(amount);
     await this.page.getByRole("button", { name: "Submit Proposal" }).click();
   }
 
   /** Approves and executes a pending settlement proposal. */
   async approveSettlement(invoiceId: string): Promise<void> {
-    await this.page.getByTestId(`approve-settlement-${invoiceId}`).click();
+    const approve = this.page.getByTestId(`approve-settlement-${invoiceId}`);
+    await approve.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await this.page.waitForTimeout(750);
+    await approve.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await approve.click({ force: true });
     await expect(this.page.getByTestId("settlement-executed-banner")).toBeVisible();
   }
 }

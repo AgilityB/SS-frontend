@@ -143,6 +143,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       removeRawStorageItem(AUTH_STORAGE_KEY);
       
       toast.error(errorMessage(err, "Authentication failed"));
+      throw err;
     } finally {
       setIsConnecting(false);
     }

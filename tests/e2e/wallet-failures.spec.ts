@@ -6,6 +6,7 @@ import {
 } from "./helpers/freighter-mock";
 
 test.describe("Wallet connection failure modes (issue #869)", () => {
+  test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem("stellarsettle.onboarding-tour-completed", "true")); });
   test("missing Freighter extension shows install prompt", async ({ page }) => {
     await installMswPlaywright(page);
     await installFreighterMock(page, { installed: false });
@@ -57,7 +58,7 @@ test.describe("Wallet connection failure modes (issue #869)", () => {
 
     await page.goto("/connect-wallet", { waitUntil: "domcontentloaded" });
 
-    const connectBtn = page.getByRole("button", { name: /connect wallet/i });
+    const connectBtn = page.getByTestId("connect-wallet-page-button");
     await connectBtn.click();
 
     await expect(page.getByText(/connection cancelled/i)).toBeVisible();
@@ -114,7 +115,7 @@ test.describe("Wallet connection failure modes (issue #869)", () => {
 
     // Simulate wallet disconnecting mid-flow before signing an auth challenge.
     await updateFreighterMock(page, { connected: false });
-    await page.getByRole("button", { name: /gtest/i }).click();
+    await page.getByRole("button", { name: /GTES\.\.\.3456/ }).click();
     await page.getByRole("menuitem", { name: /disconnect/i }).click();
 
     await expect(page.getByTestId("connect-wallet-button")).toBeVisible();
