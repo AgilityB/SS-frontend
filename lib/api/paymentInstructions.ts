@@ -1,6 +1,7 @@
 /** Public payment instructions for a confirmation token (#608). */
 
 import { SOMA_API_BASE, readSomaJson, somaRecord, somaString } from "./somaShared";
+import { StrKey } from "@stellar/stellar-sdk";
 import { isValidStellarAddress } from "@/lib/stellarAddress";
 import { classifyTokenFailure, type TokenFailure } from "@/lib/paymentUri";
 

@@ -10,6 +10,8 @@
  * added ~200 KB to first load for one check (#879 budgets).
  */
 
+import { StrKey } from "@stellar/stellar-sdk";
+
 import type { Network } from "@/lib/stellar";
 
 

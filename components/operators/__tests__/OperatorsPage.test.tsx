@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Keypair } from "stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
 import { OperatorsPage } from "../OperatorsPage";
 import type { PayoutOperator } from "@/lib/api";
 
-const INVESTOR = Keypair.random().publicKey();
+// Use deterministic public-address fixtures, not signing or browser crypto.
+let nextFixtureAddress = 1;
+const fixtureAddress = () => StrKey.encodeEd25519PublicKey(Buffer.alloc(32, nextFixtureAddress++));
+const INVESTOR = fixtureAddress();
 
 const api = vi.hoisted(() => ({
   fetchOperators: vi.fn(),
@@ -26,7 +29,7 @@ const future = (days: number) => new Date(Date.now() + days * 86400000).toISOStr
 const futureDate = (days: number) => future(days).slice(0, 10);
 
 function op(expiresAt: string): PayoutOperator {
-  return { address: Keypair.random().publicKey(), expires_at: expiresAt };
+  return { address: fixtureAddress(), expires_at: expiresAt };
 }
 
 function renderPage() {
@@ -68,7 +71,7 @@ describe("OperatorsPage (#591)", () => {
 
   it("approves a valid operator", async () => {
     api.fetchOperators.mockResolvedValue([]);
-    const address = Keypair.random().publicKey();
+    const address = fixtureAddress();
     api.approveOperator.mockResolvedValue({ address, expires_at: future(10) });
     renderPage();
     fireEvent.click(await screen.findByTestId("approve-operator-open"));

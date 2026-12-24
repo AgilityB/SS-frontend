@@ -1,3 +1,5 @@
+import { ApiError as RequestApiError } from "./shared";
+import { requestJson } from "./request";
 import { env } from "@/lib/env";
 import { parseInvestError } from "@/lib/investCurrency";
 import {
@@ -381,13 +383,10 @@ const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
  * Raised by API helpers when the server reports the resource is absent, so
  * callers can render a 404 state instead of a generic failure.
  */
-export class ApiNotFoundError extends Error {
-  readonly status: number;
-
+export class ApiNotFoundError extends RequestApiError {
   constructor(message = "Not found") {
-    super(message);
+    super(404, message);
     this.name = "ApiNotFoundError";
-    this.status = 404;
   }
 }
 
@@ -422,6 +421,7 @@ export function FeatureComponent142(
 export async function fetchInvoices(
   cursor?: string,
   paramsObj?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<InvoicesResponse> {
   const params = new URLSearchParams();
   if (cursor) params.set("cursor", cursor);
@@ -430,16 +430,18 @@ export async function fetchInvoices(
       if (v) params.set(k, v);
     });
   }
-  const res = await fetch(`${API_BASE}/invoices?${params}`);
-  if (!res.ok) throw new Error("Failed to fetch invoices");
-  return res.json();
+  return requestJson<InvoicesResponse>(`/invoices?${params}`, {
+    errorMessage: "Failed to fetch invoices", signal,
+  });
 }
 
-export async function fetchInvoiceDetail(id: string): Promise<InvoiceDetail> {
-  const res = await fetch(`${API_BASE}/invoices/${id}`);
-  if (res.status === 404) throw new ApiNotFoundError("Invoice not found");
-  if (!res.ok) throw new Error("Failed to fetch invoice detail");
-  return res.json();
+export async function fetchInvoiceDetail(id: string, signal?: AbortSignal): Promise<InvoiceDetail> {
+  return requestJson<InvoiceDetail>(`/invoices/${encodeURIComponent(id)}`, {
+    signal,
+    mapError: (response) => response.status === 404
+      ? new ApiNotFoundError("Invoice not found")
+      : new RequestApiError(response.status, "Failed to fetch invoice detail"),
+  });
 }
 
 /** Fetches a public issuer profile, including its full invoice history. */
@@ -501,26 +503,20 @@ export async function investInInvoice(
   trancheType?: 1 | 2,
   options?: { idempotencyKey?: string },
 ): Promise<InvestInInvoiceResult> {
-  const res = await fetch(`${API_BASE}/invoices/${invoiceId}/invest`, {
+  return requestJson<InvestInInvoiceResult>(`/invoices/${encodeURIComponent(invoiceId)}/invest`, {
     method: "POST",
     // One key per invest intent, reused on retry (#880, docs/IDEMPOTENCY.md).
-    headers: {
-      "Content-Type": "application/json",
-      ...idempotencyHeaders(options?.idempotencyKey),
-    },
-    body: JSON.stringify({
+    headers: idempotencyHeaders(options?.idempotencyKey),
+    json: {
       amount,
       ...(currency ? { currency } : {}),
       ...(trancheType ? { tranche_type: trancheType } : {}),
-    }),
+    },
+    errorMessage: "Investment failed",
+    mapError: currency
+      ? async (response) => parseInvestError(await response.json().catch(() => null))
+      : undefined,
   });
-  if (!res.ok) {
-    if (currency) {
-      throw parseInvestError(await res.json().catch(() => null));
-    }
-    throw new Error("Investment failed");
-  }
-  return res.json();
 }
 
 export async function fetchActivity(
@@ -1392,9 +1388,9 @@ export async function fetchInvestorPayouts(
   const params = new URLSearchParams();
   if (cursor) params.set("cursor", cursor);
 
-  const res = await fetch(`${API_BASE}/investor/payouts?${params}`);
-  if (!res.ok) throw new Error("Failed to fetch payout history");
-  return res.json();
+  return requestJson<PayoutsResponse>(`/investor/payouts?${params}`, {
+    errorMessage: "Failed to fetch payout history",
+  });
 }
 
 export interface PerformanceBond {

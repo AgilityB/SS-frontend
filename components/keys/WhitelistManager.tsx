@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Loader2, Trash2, X } from "lucide-react";
+import { StrKey } from "@stellar/stellar-sdk";
 import { isValidStellarAddress } from "@/lib/stellarAddress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";

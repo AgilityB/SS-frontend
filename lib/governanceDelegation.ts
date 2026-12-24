@@ -1,3 +1,4 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { isValidStellarAddress } from "@/lib/stellarAddress";
 
 export type DelegationScope = "all" | "parameter_only" | "emergency_only";
