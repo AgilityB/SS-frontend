@@ -23,6 +23,7 @@ const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl";
 
 describe("lib/logger", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://example@sentry.invalid/1");
     captureException.mockReset();
     captureMessage.mockReset();
     vi.spyOn(console, "debug").mockImplementation(() => {});
@@ -98,16 +99,17 @@ describe("lib/logger", () => {
   });
 
   describe("monitoring", () => {
-    it("sends errors to Sentry with context", () => {
+    it("sends errors to Sentry with context", async () => {
       logError("Investment failed", new Error("rejected"));
-      expect(captureException).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1));
       const [err, ctx] = captureException.mock.calls[0];
       expect((err as Error).message).toBe("rejected");
       expect(ctx).toMatchObject({ extra: { message: "Investment failed" }, tags: { source: "logger" } });
     });
 
-    it("sends non-Error failures as messages", () => {
+    it("sends non-Error failures as messages", async () => {
       logError("Something odd", { code: 42 });
+      await vi.waitFor(() => expect(captureMessage).toHaveBeenCalled());
       expect(captureMessage).toHaveBeenCalledWith(
         "Something odd",
         expect.objectContaining({ level: "error" }),

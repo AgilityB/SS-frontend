@@ -1,4 +1,4 @@
-import { StrKey } from "stellar-sdk";
+import { isValidStellarAddress } from "@/lib/stellarAddress";
 
 export type DelegationScope = "all" | "parameter_only" | "emergency_only";
 export type DelegationStatus = "active" | "expired" | "revoked";
@@ -63,11 +63,11 @@ export function validateDelegation(input: DelegationValidationInput): Validation
   const trimmedDelegator = delegatorAddress.trim();
   const trimmedDelegate = delegateAddress.trim();
 
-  if (!trimmedDelegator || !StrKey.isValidEd25519PublicKey(trimmedDelegator)) {
+  if (!trimmedDelegator || !isValidStellarAddress(trimmedDelegator)) {
     return { valid: false, error: "Invalid delegator Stellar address" };
   }
 
-  if (!trimmedDelegate || !StrKey.isValidEd25519PublicKey(trimmedDelegate)) {
+  if (!trimmedDelegate || !isValidStellarAddress(trimmedDelegate)) {
     return { valid: false, error: "Invalid delegate Stellar address" };
   }
 

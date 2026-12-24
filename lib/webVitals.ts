@@ -11,7 +11,6 @@
  * the Lighthouse budgets in lighthouserc.json.
  */
 
-import * as Sentry from "@sentry/react";
 
 export type VitalName = "LCP" | "CLS" | "INP" | "FCP" | "TTFB" | "FID";
 export type VitalRating = "good" | "needs-improvement" | "poor";
@@ -77,7 +76,7 @@ export function reportWebVital(metric: VitalMetric, route: string, options: Repo
   const payload = buildVitalPayload(metric, route);
   if (!payload) return null;
 
-  try {
+  if (process.env.NEXT_PUBLIC_SENTRY_DSN) void import("@sentry/react").then((Sentry) => {
     Sentry.addBreadcrumb({
       category: "web-vital",
       message: `${payload.name} ${payload.value} (${payload.rating})`,
@@ -91,9 +90,9 @@ export function reportWebVital(metric: VitalMetric, route: string, options: Repo
         extra: { ...payload },
       });
     }
-  } catch {
+  }).catch(() => {
     // Monitoring must never affect the page.
-  }
+  });
 
   const endpoint = options.endpoint ?? process.env.NEXT_PUBLIC_WEB_VITALS_ENDPOINT;
   if (endpoint) {

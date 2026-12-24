@@ -32,14 +32,16 @@ function respond(status: number, body: unknown) {
 function stubAssessment(overrides: Record<string, unknown> = {}) {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue(
-      respond(200, {
-        tier: "moderate",
-        score: 4,
-        assessed_at: "2026-01-01T00:00:00Z",
-        expires_at: "2030-01-01T00:00:00Z",
-        ...overrides,
-      }),
+    vi.fn(async (url: string) =>
+      String(url).includes("/me/suitability")
+        ? respond(200, {
+            tier: "moderate",
+            score: 4,
+            assessed_at: "2026-01-01T00:00:00Z",
+            expires_at: "2030-01-01T00:00:00Z",
+            ...overrides,
+          })
+        : respond(404, {}),
     ),
   );
 }

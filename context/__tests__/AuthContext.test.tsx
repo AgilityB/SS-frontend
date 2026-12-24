@@ -72,7 +72,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     expect(result.current.isConnecting).toBe(false);
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(result.current.jwt).toBe(mockJwt);
@@ -110,7 +110,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Invalid signature");
@@ -132,7 +132,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
 
     let loginPromise: Promise<void>;
     act(() => {
-      loginPromise = result.current.loginWithWallet();
+      loginPromise = result.current.loginWithWallet().catch(() => {});
     });
 
     // Advance 60 seconds
@@ -156,7 +156,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Connection cancelled");
@@ -173,7 +173,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Connection cancelled");
@@ -200,7 +200,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Challenge endpoint error");

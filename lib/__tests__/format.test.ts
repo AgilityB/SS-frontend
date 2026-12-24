@@ -22,7 +22,7 @@ describe("lib/format", () => {
 
     it("accepts strings and bigint", () => {
       expect(formatXLM("2500.1")).toBe("2,500.10 XLM");
-      expect(formatXLM(10n)).toBe("10.00 XLM");
+      expect(formatXLM(BigInt(10))).toBe("10.00 XLM");
     });
 
     it("falls back for invalid input", () => {

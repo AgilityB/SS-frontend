@@ -93,7 +93,7 @@ describe("protocol fee calculator (#667)", () => {
     expect(result.baseFee).toBe(0);
     expect(result.discount).toBe(0);
     expect(result.finalFee).toBe(result.networkFee);
-    expect(result.roleReason).toContain("issuer");
+    expect(result.roleReason).toContain("Issuer");
   });
 
   it("enforces minimum and maximum protocol amounts", () => {

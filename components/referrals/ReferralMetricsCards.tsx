@@ -60,7 +60,7 @@ export function ReferralMetricsCards({ metrics }: ReferralMetricsCardsProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Active position held > 30 days
+            Active position held &gt; 30 days
           </CardContent>
         </Card>
 

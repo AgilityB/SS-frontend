@@ -24,7 +24,7 @@ export async function installMswPlaywright(
     });
 
     for (const handler of activeHandlers) {
-      const result = await handler.run({ request });
+      const result = await handler.run({ request, requestId: crypto.randomUUID() });
       if (result?.response) {
         const responseHeaders: Record<string, string> = {};
         result.response.headers.forEach((value, key) => {

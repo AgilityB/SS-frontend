@@ -11,6 +11,7 @@ import { buildVitalPayload, rateVital, reportWebVital, VITAL_THRESHOLDS } from "
 
 describe("lib/webVitals", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://example@sentry.invalid/1");
     addBreadcrumb.mockReset();
     captureMessage.mockReset();
   });
@@ -41,16 +42,18 @@ describe("lib/webVitals", () => {
     expect(buildVitalPayload({ id: "1", name: "LCP", value: 100, rating: "poor" }, "/")?.rating).toBe("poor");
   });
 
-  it("records every metric as a breadcrumb", () => {
+  it("records every metric as a breadcrumb", async () => {
     reportWebVital({ id: "1", name: "FCP", value: 900 }, "/marketplace", { endpoint: "" });
+    await vi.waitFor(() => expect(addBreadcrumb).toHaveBeenCalled());
     expect(addBreadcrumb).toHaveBeenCalledWith(
       expect.objectContaining({ category: "web-vital", level: "info" }),
     );
     expect(captureMessage).not.toHaveBeenCalled();
   });
 
-  it("captures poor metrics with route and metric tags", () => {
+  it("captures poor metrics with route and metric tags", async () => {
     reportWebVital({ id: "1", name: "LCP", value: 6000 }, "/marketplace", { endpoint: "" });
+    await vi.waitFor(() => expect(captureMessage).toHaveBeenCalled());
     expect(captureMessage).toHaveBeenCalledWith(
       "Poor LCP on /marketplace",
       expect.objectContaining({

@@ -107,16 +107,6 @@ export function PlatformActivityFeed({ limit = 20 }: { limit?: number }) {
   // #858: a failed request shows a retry instead of silently disappearing.
   if (query.isLoading || (query.isError && data === undefined) || events.length === 0) {
     return (
-      <Card data-testid="platform-activity-loading" aria-busy="true">
-        <CardHeader>
-          <CardTitle>Platform Activity</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={`placeholder-${i}`} className="h-14 w-full" />
-          ))}
-        </CardContent>
-      </Card>
       <QueryState
         query={query}
         loading={skeleton}

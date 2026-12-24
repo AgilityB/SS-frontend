@@ -43,8 +43,9 @@ describe("ClaimableSettlementCard", () => {
     );
 
     expect(screen.getByText("1000.00 XLM")).toBeInTheDocument();
-    expect(screen.getByText("1100.00 XLM")).toBeInTheDocument();
-    expect(screen.getByText("+100.00 XLM")).toBeInTheDocument();
+    // Return amount and estimated payout both show 1100.00 XLM.
+    expect(screen.getAllByText("1100.00 XLM")).toHaveLength(2);
+    expect(screen.getByTestId("claimable-inv-1")).toHaveTextContent("+100.00 XLM");
   });
 
   it("calls onClaim with the invoice id when clicked", () => {

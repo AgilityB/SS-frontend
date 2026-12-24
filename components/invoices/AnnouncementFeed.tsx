@@ -103,7 +103,7 @@ export function AnnouncementFeed({ invoiceId }: { invoiceId: string }) {
   const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useInvoiceAnnouncements(invoiceId);
 
-  const announcements = data?.pages.flatMap((page) => page.announcements) ?? [];
+  const announcements = data?.pages.flatMap((page) => page.announcements ?? []) ?? [];
 
   return (
     <Card data-testid="announcement-feed">
