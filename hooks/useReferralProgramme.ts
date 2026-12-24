@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAttributedReferrals,
   fetchReferralCode,
@@ -12,81 +13,94 @@ import {
   processRewardReversal,
 } from "@/lib/referralAttribution";
 
-export function useReferralProgramme(wallet: string | null) {
-  const [referralCode, setReferralCode] = useState<string>("");
-  const [referrals, setReferrals] = useState<AttributedReferral[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isRegenerating, setIsRegenerating] = useState(false);
+interface ReferralData {
+  referralCode: string;
+  referrals: AttributedReferral[];
+}
 
-  const load = useCallback(async () => {
-    if (!wallet) {
-      setReferralCode("");
-      setReferrals([]);
-      setIsLoading(false);
-      return;
-    }
-    setIsLoading(true);
-    setError(null);
-    try {
+export function useReferralProgramme(wallet: string | null) {
+  const queryClient = useQueryClient();
+
+  const query = useQuery<ReferralData>({
+    queryKey: ["referral-programme", wallet],
+    enabled: true,
+    queryFn: async () => {
+      if (!wallet) {
+        return { referralCode: "", referrals: [] };
+      }
       const [codeRecord, attributed] = await Promise.all([
         fetchReferralCode(wallet),
         fetchAttributedReferrals(wallet),
       ]);
-      setReferralCode(codeRecord.code);
-      setReferrals(attributed);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load referral data");
-      setReferralCode("");
-      setReferrals([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [wallet]);
+      return { referralCode: codeRecord.code, referrals: attributed };
+    },
+  });
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const regenerateCode = useCallback(async (): Promise<string> => {
-    if (!wallet) throw new Error("Wallet not connected");
-    setIsRegenerating(true);
-    setError(null);
-    try {
+  const regenerateMutation = useMutation({
+    mutationFn: async () => {
+      if (!wallet) throw new Error("Wallet not connected");
       const record = await regenerateReferralCode(wallet);
-      setReferralCode(record.code);
       return record.code;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to regenerate code";
-      setError(message);
-      throw err instanceof Error ? err : new Error(message);
-    } finally {
-      setIsRegenerating(false);
-    }
-  }, [wallet]);
+    },
+    onSuccess: (code) => {
+      queryClient.setQueryData<ReferralData>(["referral-programme", wallet], (prev) => ({
+        referralCode: code,
+        referrals: prev?.referrals ?? [],
+      }));
+    },
+  });
 
-  const addReferral = useCallback((referral: AttributedReferral) => {
-    setReferrals((prev) => [referral, ...prev]);
-  }, []);
-
-  const reverseReward = useCallback((id: string, reason: string) => {
-    setReferrals((prev) =>
-      prev.map((r) => (r.id === id ? processRewardReversal(r, reason) : r))
-    );
-  }, []);
+  const referralCode = query.data?.referralCode ?? "";
+  const referrals = query.data?.referrals ?? [];
 
   const metrics = useMemo(
     () => calculateReferralDashboardMetrics(referrals),
     [referrals]
   );
 
+  const load = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ["referral-programme", wallet] });
+  }, [queryClient, wallet]);
+
+  const regenerateCode = useCallback(async (): Promise<string> => {
+    try {
+      const code = await regenerateMutation.mutateAsync();
+      return code;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to regenerate code";
+      throw err instanceof Error ? err : new Error(message);
+    }
+  }, [regenerateMutation]);
+
+  const addReferral = useCallback((referral: AttributedReferral) => {
+    queryClient.setQueryData<ReferralData>(["referral-programme", wallet], (prev) => ({
+      referralCode: prev?.referralCode ?? "",
+      referrals: [referral, ...(prev?.referrals ?? [])],
+    }));
+  }, [queryClient, wallet]);
+
+  const reverseReward = useCallback((id: string, reason: string) => {
+    queryClient.setQueryData<ReferralData>(["referral-programme", wallet], (prev) => ({
+      referralCode: prev?.referralCode ?? "",
+      referrals: (prev?.referrals ?? []).map((r) =>
+        r.id === id ? processRewardReversal(r, reason) : r
+      ),
+    }));
+  }, [queryClient, wallet]);
+
   return {
     referralCode,
     referrals,
     metrics,
-    isLoading,
-    error,
-    isRegenerating,
+    isLoading: query.isLoading || query.isFetching,
+    error:
+      (query.error instanceof Error ? query.error.message : query.error ? String(query.error) : null) ||
+      (regenerateMutation.error instanceof Error
+        ? regenerateMutation.error.message
+        : regenerateMutation.error
+        ? String(regenerateMutation.error)
+        : null),
+    isRegenerating: regenerateMutation.isPending,
     regenerateCode,
     addReferral,
     reverseReward,

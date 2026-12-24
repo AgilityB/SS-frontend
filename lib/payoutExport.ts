@@ -3,6 +3,7 @@
 import type { PayoutRecord } from "@/lib/api";
 import { formatStellarAmount, withholdingForPayout } from "@/lib/withholding";
 import type { WithholdingSettings } from "@/lib/api/withholding";
+import { downloadFile } from "@/lib/downloadFile";
 
 function csvCell(value: string | number): string {
   const text = String(value);
@@ -44,13 +45,5 @@ export function buildPayoutsCsv(
 }
 
 export function downloadPayoutsCsv(payouts: readonly PayoutRecord[], settings?: WithholdingSettings | null): void {
-  const blob = new Blob([buildPayoutsCsv(payouts, settings)], {
-    type: "text/csv;charset=utf-8;",
-  });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `payout-history-${new Date().toISOString().slice(0, 10)}.csv`;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  downloadFile(`payout-history-${new Date().toISOString().slice(0, 10)}.csv`, buildPayoutsCsv(payouts, settings), "text/csv;charset=utf-8");
 }
