@@ -24,7 +24,7 @@ type Fix = { id: string; title: string; detail: string };
 const FIXES: Fix[] = [
   { id: "locked", title: "Unlock your wallet", detail: "Open the extension and enter your password, then try again." },
   { id: "popups", title: "Allow pop-ups", detail: "Allow pop-ups for this site so the wallet can ask for approval." },
-  { id: "network", title: "Check the network", detail: "Switch the wallet to the same network as StellarSettle (Testnet or Mainnet)." },
+  { id: "network", title: "Check the network", detail: "Switch the wallet to the same network as StellarState (Testnet or Mainnet)." },
   { id: "adblock", title: "Pause ad or script blockers", detail: "Blockers can hide the extension from the page; allow this site." },
 ];
 

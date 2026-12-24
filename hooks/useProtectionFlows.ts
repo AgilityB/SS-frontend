@@ -27,7 +27,7 @@ export function useInvoiceInsurance(invoiceId: string) {
     queryKey: invoiceInsuranceQueryKey(invoiceId),
     queryFn: () => fetchInvoiceInsurance(invoiceId, jwt ?? undefined),
     enabled: Boolean(invoiceId),
-    refetchInterval: (query) => query.state.data?.claims.some((claim) => claim.status === "submitted" || claim.status === "reviewing") ? 30_000 : false,
+    refetchInterval: (query) => query.state.data?.claims?.some((claim) => claim.status === "submitted" || claim.status === "reviewing") ? 30_000 : false,
     retry: false,
   });
 }

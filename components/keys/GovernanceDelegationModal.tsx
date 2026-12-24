@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Loader2, ShieldCheck, X } from "lucide-react";
 import { StrKey } from "@stellar/stellar-sdk";
+import { isValidStellarAddress } from "@/lib/stellarAddress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -146,7 +147,7 @@ export function GovernanceDelegationModal({
               }}
               data-testid="input-delegate-address"
             />
-            {delegateAddress && !StrKey.isValidEd25519PublicKey(delegateAddress.trim()) && (
+            {delegateAddress && !isValidStellarAddress(delegateAddress.trim()) && (
               <p className="text-xs text-destructive">Invalid Stellar Ed25519 public address</p>
             )}
             {whitelistEnabled && (

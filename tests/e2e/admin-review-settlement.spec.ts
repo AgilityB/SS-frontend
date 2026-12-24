@@ -48,6 +48,7 @@ const FUNDED_SETTLEMENTS = [
 ];
 
 test.describe("Admin review and settlement flows (issue #868)", () => {
+  test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem("stellarsettle.onboarding-tour-completed", "true")); });
   test("admin approves a pending invoice with confirmation", async ({ page }) => {
     const apiState = await mockAdminApi(page, { adminInvoices: PENDING_INVOICES });
     await seedAdminAuthSession(page, { role: "admin" });

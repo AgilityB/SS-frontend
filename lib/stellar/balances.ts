@@ -6,6 +6,7 @@
  * trustline exists (which a zero balance alone cannot distinguish).
  */
 
+import { env } from "@/lib/env";
 import type { Network } from "@/lib/stellar";
 import { getDefaultNetwork } from "@/lib/stellar/network";
 import { getUsdcAsset } from "./usdc";
@@ -34,7 +35,7 @@ export interface WalletBalances {
 }
 
 function resolveHorizonUrl(network: Network): string {
-  const fromEnv = process.env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
+  const fromEnv = env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
   if (fromEnv && network === getDefaultNetwork()) return fromEnv.replace(/\/$/, "");
   return HORIZON_URLS[network];
 }

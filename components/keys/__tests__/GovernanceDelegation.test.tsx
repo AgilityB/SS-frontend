@@ -139,7 +139,7 @@ describe("GovernanceDelegation Components (Issue #822)", () => {
         scope: "all",
         votingWeight: 5,
         createdAt: "2026-11-20T10:00:00Z",
-        expiresAt: "2026-12-20T10:00:00Z",
+        expiresAt: "2027-12-20T10:00:00Z",
         status: "active",
       },
     ];

@@ -1,7 +1,7 @@
 "use client";
 
 import type { PaymentInstructions as PaymentData } from "@/lib/api/paymentInstructions";
-import QRCode from "react-qr-code";
+import { LazyQrCode } from "@/components/common/LazyQrCode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CopyButton } from "./CopyButton";
@@ -91,7 +91,7 @@ function PaymentDetails({ instructions }: { instructions: PaymentData }) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex justify-center rounded-md bg-white p-4" data-testid="payment-qr">
-            <QRCode value={buildPaymentUri(instructions.destination, due, instructions.memo)} size={160} />
+            <LazyQrCode value={buildPaymentUri(instructions.destination, due, instructions.memo)} size={160} />
           </div>
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">Destination</p>

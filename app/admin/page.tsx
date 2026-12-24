@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import { AdminPanelBoundary, AdminPanelFallback } from "@/components/admin/AdminPanelBoundary";
 import Link from "next/link";
-import { AdminInvoiceReview } from "@/components/admin/AdminInvoiceReview";
-import { AdminSettlements } from "@/components/admin/AdminSettlements";
-import { AuditLogViewer } from "@/components/admin/AuditLogViewer";
-import { TimelockProposalsPanel } from "@/components/admin/TimelockProposalsPanel";
-import { TradingControlsPanel } from "@/components/admin/TradingControlsPanel";
 import { Button } from "@/components/ui/button";
 
+const AdminInvoiceReview = lazy(() => import("@/components/admin/AdminInvoiceReview").then((m) => ({ default: m.AdminInvoiceReview })));
+const AdminSettlements = lazy(() => import("@/components/admin/AdminSettlements").then((m) => ({ default: m.AdminSettlements })));
+const AuditLogViewer = lazy(() => import("@/components/admin/AuditLogViewer").then((m) => ({ default: m.AuditLogViewer })));
+const TimelockProposalsPanel = lazy(() => import("@/components/admin/TimelockProposalsPanel").then((m) => ({ default: m.TimelockProposalsPanel })));
+const TradingControlsPanel = lazy(() => import("@/components/admin/TradingControlsPanel").then((m) => ({ default: m.TradingControlsPanel })));
+
 export default function AdminPage() {
+  return <AdminPanelBoundary><AdminDashboard /></AdminPanelBoundary>;
+}
+
+function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<
     "invoices" | "settlements" | "audit-log" | "timelock" | "trading-controls"
   >("invoices");
@@ -98,11 +104,13 @@ export default function AdminPage() {
         </Button>
       </div>
 
-      {activeTab === "invoices" && <AdminInvoiceReview />}
-      {activeTab === "settlements" && <AdminSettlements />}
-      {activeTab === "audit-log" && <AuditLogViewer />}
-      {activeTab === "timelock" && <TimelockProposalsPanel />}
-      {activeTab === "trading-controls" && <TradingControlsPanel />}
+      <Suspense fallback={<AdminPanelFallback />}>
+        {activeTab === "invoices" && <AdminInvoiceReview />}
+        {activeTab === "settlements" && <AdminSettlements />}
+        {activeTab === "audit-log" && <AuditLogViewer />}
+        {activeTab === "timelock" && <TimelockProposalsPanel />}
+        {activeTab === "trading-controls" && <TradingControlsPanel />}
+      </Suspense>
     </div>
   );
 }

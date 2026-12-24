@@ -4,7 +4,7 @@ import React from "react";
 import { logError } from "@/lib/logger";
 import { Button } from "@/components/ui/button";
 import { GoToMarketplaceButton } from "@/components/layout/GoToMarketplaceButton";
-import { Sentry } from "@/src/monitoring/sentry";
+import { captureExceptionLazy } from "@/src/monitoring/sentry";
 import { UserFeedbackDialog } from "@/components/monitoring/UserFeedbackDialog";
 
 interface ErrorBoundaryProps {
@@ -42,12 +42,11 @@ export class AppErrorBoundary extends React.Component<
   componentDidCatch(error: Error, errorInfo?: React.ErrorInfo): void {
     logError("Unhandled render error caught by AppErrorBoundary", error);
     try {
-      const eventId = Sentry.captureException(error, {
+      void captureExceptionLazy(error, {
         extra: { componentStack: errorInfo?.componentStack },
+      }).then((eventId) => {
+        if (eventId) this.setState({ eventId: String(eventId) });
       });
-      if (eventId) {
-        this.setState({ eventId: String(eventId) });
-      }
     } catch {
       // Ignore if Sentry is disabled or not initialized
     }

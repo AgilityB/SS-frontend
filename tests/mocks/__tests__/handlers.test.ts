@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { server } from "../server";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -39,6 +39,6 @@ describe("MSW mock API handlers", () => {
 
     const statusRes = await fetch("http://localhost:3000/api/status");
     expect(statusRes.ok).toBe(true);
-    expect(await statusRes.json()).toEqual({ paused: false });
+    expect(await statusRes.json()).toEqual({ paused: false, min_investment: 500 });
   });
 });

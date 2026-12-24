@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logError } from "@/lib/logger";
-import { Sentry, setRouteContext } from "@/src/monitoring/sentry";
+import { captureExceptionLazy, setRouteContext } from "@/src/monitoring/sentry";
 
 interface RouteErrorFallbackProps {
   error: Error & { digest?: string };
@@ -35,7 +35,7 @@ export function RouteErrorFallback({
     logError(`Unhandled error in ${routeGroup} route`, error);
     try {
       setRouteContext(routeGroup);
-      Sentry.captureException(error, {
+      void captureExceptionLazy(error, {
         tags: { route_group: routeGroup },
         extra: error.digest ? { digest: error.digest } : undefined,
       });

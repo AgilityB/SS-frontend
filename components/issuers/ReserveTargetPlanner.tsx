@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useWallet } from "@/context/WalletContext";
-import { useReservePlanner } from "@/hooks/useReservePlanner";
+import { useReservePlan as useReservePlanner } from "@/hooks/useReservePlanner";
 import {
   addScheduledContribution,
   calculateReservePlannerSummary,

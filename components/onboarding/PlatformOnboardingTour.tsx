@@ -19,7 +19,7 @@ export const ONBOARDING_TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
     target: null,
-    title: "Welcome to StellarSettle",
+    title: "Welcome to StellarState",
     description:
       "Your wallet is connected. This short tour shows where to find invoices, how to invest and where to trade fractions.",
   },

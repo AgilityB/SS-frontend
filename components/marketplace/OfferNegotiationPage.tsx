@@ -24,15 +24,6 @@ const STATUS_OPTIONS: Array<{ value: "all" | NegotiatedOfferStatus; label: strin
   { value: "expired", label: "Expired" },
 ];
 
-const STATUS_OPTIONS: Array<{ value: "all" | NegotiatedOfferStatus; label: string }> = [
-  { value: "all", label: "All offers" },
-  { value: "pending", label: "Pending" },
-  { value: "accepted", label: "Accepted" },
-  { value: "rejected", label: "Rejected" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "expired", label: "Expired" },
-];
-
 function xlm(amount: number): string {
   return `${amount.toLocaleString(undefined, { maximumFractionDigits: 7 })} XLM`;
 }

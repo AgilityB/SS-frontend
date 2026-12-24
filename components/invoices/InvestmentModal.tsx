@@ -224,9 +224,9 @@ export function InvestmentModal({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button data-testid="invest-button" data-tour="invest-button">
+        <GuardedButton data-testid="invest-button" data-tour="invest-button">
           Invest
-        </Button>
+        </GuardedButton>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto p-0 sm:max-w-md">
         <DialogTitle className="sr-only">Investment dialog</DialogTitle>

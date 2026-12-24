@@ -4,7 +4,7 @@ import { getRawStorageItem, setRawStorageItem, removeRawStorageItem } from "@/li
 export type Network = "mainnet" | "testnet";
 
 /* ─── Multi-wallet support (issue #379) ─────────────────────────────────────
- * StellarSettle supports two browser wallets. Freighter ships its own npm
+ * StellarState supports two browser wallets. Freighter ships its own npm
  * API client; Albedo only injects a `window.albedo` global from its browser
  * extension, so it is declared here and feature-detected at runtime.
  */

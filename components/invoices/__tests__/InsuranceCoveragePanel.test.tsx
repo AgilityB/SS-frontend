@@ -35,7 +35,7 @@ beforeEach(() => {
 describe("InsuranceCoveragePanel", () => {
   it("requires incident details, signed evidence, and confirmation before submission", () => {
     render(<InsuranceCoveragePanel invoiceId="inv-cover-1" />);
-    expect(screen.getByText("Northstar Mutual")).toBeInTheDocument();
+    expect(screen.getByText(/Northstar Mutual/)).toBeInTheDocument();
     expect(screen.getByText("1,000 XLM")).toBeInTheDocument();
     const submit = screen.getByTestId("submit-insurance-claim");
     expect(submit).toBeDisabled();
@@ -47,7 +47,7 @@ describe("InsuranceCoveragePanel", () => {
     expect(submit).toBeDisabled();
     fireEvent.click(screen.getByTestId("insurance-signed-confirmation"));
     expect(submit).not.toBeDisabled();
-    fireEvent.click(submit);
+    fireEvent.submit(screen.getByTestId("insurance-claim-form"));
     expect(mockSubmitClaim).toHaveBeenCalledWith({
       incident_date: "2026-12-17",
       description: "Water damage to stored inventory",

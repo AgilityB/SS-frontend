@@ -42,7 +42,7 @@ export function PrintableInvoice({
     >
       <div className="mb-6 flex items-start justify-between border-b pb-4">
         <div>
-          <p className="text-xl font-bold">StellarSettle</p>
+          <p className="text-xl font-bold">StellarState</p>
           <p className="text-sm text-gray-600">Invoice Detail</p>
           <p className="text-sm text-gray-600">Printed: {printedAt}</p>
         </div>

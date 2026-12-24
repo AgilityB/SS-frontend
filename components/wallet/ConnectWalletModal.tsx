@@ -75,7 +75,7 @@ export function ConnectWalletModal({ open, onOpenChange }: ConnectWalletModalPro
         <DialogHeader>
           <DialogTitle>Connect a wallet</DialogTitle>
           <DialogDescription>
-            Choose a Stellar wallet to connect to StellarSettle.
+            Choose a Stellar wallet to connect to StellarState.
           </DialogDescription>
         </DialogHeader>
 

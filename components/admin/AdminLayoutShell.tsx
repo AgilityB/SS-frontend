@@ -116,7 +116,7 @@ export function AdminLayoutShell({
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Button onClick={() => void loginWithWallet()} data-testid="admin-connect-wallet">
+              <Button onClick={() => void loginWithWallet().catch(() => {})} data-testid="admin-connect-wallet">
                 <Wallet className="mr-2 h-4 w-4" aria-hidden="true" />
                 Connect Wallet
               </Button>

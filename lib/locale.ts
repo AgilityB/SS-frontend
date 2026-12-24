@@ -66,15 +66,15 @@ export function setLocaleCookie(locale: Locale): void {
 
 export const LOCALE_METADATA: Record<Locale, { title: string; description: string }> = {
   en: {
-    title: "StellarSettle",
+    title: "StellarState",
     description: "Modern web interface for decentralized invoice financing",
   },
   es: {
-    title: "StellarSettle",
+    title: "StellarState",
     description: "Interfaz web moderna para la financiación descentralizada de facturas",
   },
   fr: {
-    title: "StellarSettle",
+    title: "StellarState",
     description: "Interface web moderne pour le financement décentralisé de factures",
   },
 };

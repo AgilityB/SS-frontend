@@ -1,5 +1,6 @@
 import { ApiError as RequestApiError } from "./shared";
 import { requestJson } from "./request";
+import { env } from "@/lib/env";
 import { parseInvestError } from "@/lib/investCurrency";
 import {
   arrayField,
@@ -223,8 +224,8 @@ export interface InvoiceDetail extends Invoice {
   };
   risk_rating?: {
     tier: "A" | "B" | "C" | "D";
-    score: number;
-    breakdown: {
+    score?: number;
+    breakdown?: {
       seller_history: number;
       invoice_age: number;
       amount: number;
@@ -376,7 +377,7 @@ export type KycStatus =
   | "flagged"
   | "not_submitted";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 /**
  * Raised by API helpers when the server reports the resource is absent, so
@@ -2632,6 +2633,7 @@ export interface FeeScheduleItem {
   applies_to: "investor" | "issuer" | "both";
   /** Optional explanatory copy shown on the fee schedule page. */
   description?: string;
+  updated_at?: string;
 }
 
 export interface FeeScheduleResponse {
@@ -4657,6 +4659,7 @@ export interface LeaderboardInvestor {
 
 export interface LimitOrder {
   id: string;
+  audit_id?: string;
   invoice_id: string;
   investor_address: string;
   fraction_amount: number;

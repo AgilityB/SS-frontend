@@ -6,11 +6,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchInvoices, resolveInvoiceCategory, type Invoice, type InvoiceCategory } from "@/lib/api";
 import { useNoteIndex } from "@/hooks/useNoteIndex";
 import { filterByTags } from "@/lib/invoiceNotes";
-import {
-  isExpired,
-  type FundingStatus,
-  type MarketplaceFilterState,
-} from "@/components/marketplace";
+import { isExpired } from "@/components/marketplace/countdown-timer";
+import type { FundingStatus, MarketplaceFilterState } from "@/components/marketplace/FilterPanel";
 import {
   searchInvoices,
   sortInvoices,

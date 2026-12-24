@@ -1,5 +1,6 @@
 "use client";
 
+import { env } from "@/lib/env";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { ExternalLink, Copy, Check } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -17,7 +18,7 @@ export type Network = "mainnet" | "testnet";
  * `.env.example`, which is what the app runs against.
  */
 export const DEFAULT_NETWORK: Network =
-  process.env.NEXT_PUBLIC_STELLAR_NETWORK === "mainnet" ? "mainnet" : "testnet";
+  env.NEXT_PUBLIC_STELLAR_NETWORK === "mainnet" ? "mainnet" : "testnet";
 
 /**
  * Stellar Expert explorer transaction pages.

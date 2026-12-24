@@ -38,7 +38,7 @@ describe("PreferencesProvider", () => {
     expect(document.documentElement.getAttribute("data-density")).toBe("compact");
     expect(document.documentElement.getAttribute("data-palette")).toBe("high-contrast");
     expect(document.documentElement.style.fontSize).toBe("130%");
-    expect(JSON.parse(localStorage.getItem("ss-preferences")!)).toEqual({
+    expect(JSON.parse(localStorage.getItem("ss:1:preferences")!)).toEqual({
       density: "compact",
       textSize: "130",
       palette: "high-contrast",
@@ -69,7 +69,7 @@ describe("PreferencesProvider", () => {
     act(() => {
       window.dispatchEvent(
         new StorageEvent("storage", {
-          key: "ss-preferences",
+          key: "ss:1:preferences",
           newValue: JSON.stringify({ density: "compact", textSize: "90", palette: "color-blind" }),
         }),
       );

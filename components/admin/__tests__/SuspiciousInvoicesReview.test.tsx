@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { SuspiciousInvoicesReview } from "../SuspiciousInvoicesReview";
 
 const { mockUseSuspiciousInvoices, mockReview } = vi.hoisted(() => ({
@@ -43,7 +43,7 @@ describe("SuspiciousInvoicesReview", () => {
   it("shows server pending count, signals, and a side-by-side invoice comparison", () => {
     render(<SuspiciousInvoicesReview />);
     expect(screen.getByTestId("pending-review-count")).toHaveTextContent("7");
-    expect(screen.getByText("Same document hash")).toBeInTheDocument();
+    expect(within(screen.getByTestId("suspicious-invoice-inv-sus-1")).getByText("Same document hash")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("compare-invoice-inv-sus-1"));
     expect(screen.getByTestId("flagged-invoice-details")).toHaveTextContent("Duplicate receivable");
     expect(screen.getByTestId("matching-invoice-details")).toHaveTextContent("Original receivable");

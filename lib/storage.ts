@@ -146,6 +146,34 @@ export function removeRawStorageItem(key: string): void {
 }
 
 /**
+ * Removes every stored key starting with one of `prefixes` (e.g. per-account
+ * draft keys cleared on logout, #835). Enumerates real storage plus the
+ * in-memory fallback. Never throws.
+ */
+export function removeStorageItemsByPrefix(
+  prefixes: readonly string[],
+): void {
+  const doomed = new Set<string>();
+  for (const key of memoryFallback.keys()) {
+    if (prefixes.some((prefix) => key.startsWith(prefix))) doomed.add(key);
+  }
+  try {
+    if (typeof window !== "undefined") {
+      const storage = window.localStorage;
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i);
+        if (key && prefixes.some((prefix) => key.startsWith(prefix))) {
+          doomed.add(key);
+        }
+      }
+    }
+  } catch {
+    // Storage may be unavailable (private mode); memory copy still cleared.
+  }
+  for (const key of doomed) removeRaw(key);
+}
+
+/**
  * Parses a JSON value stored under any key. Returns `fallback` when the
  * key is missing or the stored value is corrupt, so a bad value cannot
  * crash a screen.

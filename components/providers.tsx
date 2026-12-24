@@ -16,7 +16,14 @@ import { PreferencesProvider } from "@/context/PreferencesContext";
 import { PlatformOnboardingTour } from "@/components/onboarding/PlatformOnboardingTour";
 import { RateLimitedToast } from "@/components/RateLimitedToast";
 import { ConfirmProvider } from "@/hooks/useConfirm";
-import { MockApiBootstrap } from "@/components/MockApiBootstrap";
+import dynamic from "next/dynamic";
+
+// msw/browser is not exported for the server bundle (msw v3), so the mock
+// bootstrap must never be part of SSR.
+const MockApiBootstrap = dynamic(
+  () => import("@/components/MockApiBootstrap").then((m) => m.MockApiBootstrap),
+  { ssr: false },
+);
 import { SessionScopeSync } from "@/components/session/SessionScopeSync";
 import i18n from "@/src/i18n";
 import { initSentry, setRouteContext, setWalletNetworkContext } from "@/src/monitoring/sentry";
