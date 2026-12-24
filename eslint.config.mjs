@@ -19,6 +19,7 @@ const eslintConfig = [
       ".next/**",
       "node_modules/**",
       "coverage/**",
+      "dist/**",
       "playwright-report/**",
       "test-results/**",
       "next-env.d.ts",
@@ -31,7 +32,7 @@ const eslintConfig = [
       "**/*.spec.tsx",
     ],
   },
-  ...compat.extends("next/core-web-vitals"),
+  ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     plugins: {
       "@typescript-eslint": tseslintPlugin,
@@ -52,9 +53,6 @@ const eslintConfig = [
         "error",
         { object: "window", property: "localStorage", message: storageMessage },
         // #846: native dialogs replaced by the accessible useConfirm dialog.
-        // (Warn in the legacy .eslintrc.json; error here so it can share this
-        // rule with the #873 localStorage ban — flat config replaces, rather
-        // than merges, a rule set in a later block.)
         {
           object: "window",
           property: "confirm",
@@ -82,6 +80,12 @@ const eslintConfig = [
             "Use a stable record ID as the React key instead of the array index. Static placeholder lists may use a descriptive string key.",
         },
       ],
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-unused-vars": "warn",
+      "jsx-a11y/alt-text": "error",
+      "jsx-a11y/anchor-is-valid": "error",
+      "jsx-a11y/aria-props": "error",
+      "jsx-a11y/role-has-required-aria-props": "error",
     },
   },
   {

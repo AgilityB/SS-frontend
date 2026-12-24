@@ -1,4 +1,4 @@
-import { ApiUsagePage } from "@/components/keys/ApiUsagePage";
+import { ApiUsagePage } from "@/components/common/lazy-charts";
 
 export default function ApiUsageRoute() {
   return (
