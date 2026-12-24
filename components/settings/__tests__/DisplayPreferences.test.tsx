@@ -46,6 +46,6 @@ describe("DisplayPreferences", () => {
     await user.click(screen.getByRole("button", { name: /Color-blind safe/ }));
 
     expect(document.documentElement).toHaveAttribute("data-palette", "color-blind");
-    expect(JSON.parse(localStorage.getItem("ss-preferences")!).palette).toBe("color-blind");
+    expect(JSON.parse(localStorage.getItem("ss:1:preferences")!).palette).toBe("color-blind");
   });
 });

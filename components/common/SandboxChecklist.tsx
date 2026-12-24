@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckSquare, Square } from "lucide-react";
+import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 
 const CHECKLIST_KEY = "tipz_sandbox_checklist";
@@ -23,7 +24,7 @@ function readState(): ChecklistState {
     return { fundInvoice: false, trackPosition: false, claimPayout: false };
   }
   try {
-    const raw = localStorage.getItem(CHECKLIST_KEY);
+    const raw = getRawStorageItem(CHECKLIST_KEY);
     if (!raw) return { fundInvoice: false, trackPosition: false, claimPayout: false };
     return JSON.parse(raw) as ChecklistState;
   } catch {
@@ -35,7 +36,7 @@ export function SandboxChecklist() {
   const [checks, setChecks] = useState<ChecklistState>(readState);
 
   useEffect(() => {
-    localStorage.setItem(CHECKLIST_KEY, JSON.stringify(checks));
+    setRawStorageItem(CHECKLIST_KEY, JSON.stringify(checks));
   }, [checks]);
 
   const toggle = useCallback((key: keyof ChecklistState) => {

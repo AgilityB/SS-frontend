@@ -15,10 +15,11 @@ import {
   voteOnCovenantProposal,
   type PartialSettlementInput,
 } from "@/lib/api/protectionFlows";
+import { queryKeys } from "@/lib/queryKeys";
 
-export const invoiceInsuranceQueryKey = (invoiceId: string) => ["invoice-insurance", invoiceId] as const;
-export const PARTIAL_SETTLEMENTS_QUERY_KEY = ["issuer", "partial-settlements"] as const;
-export const COVENANT_BREACHES_QUERY_KEY = ["issuer", "covenant-breaches"] as const;
+export const invoiceInsuranceQueryKey = (invoiceId: string) => queryKeys.invoice.insurance(invoiceId);
+export const PARTIAL_SETTLEMENTS_QUERY_KEY = queryKeys.issuer.partialSettlements;
+export const COVENANT_BREACHES_QUERY_KEY = queryKeys.issuer.covenantBreaches;
 
 export function useInvoiceInsurance(invoiceId: string) {
   const { jwt } = useAuth();
@@ -26,7 +27,7 @@ export function useInvoiceInsurance(invoiceId: string) {
     queryKey: invoiceInsuranceQueryKey(invoiceId),
     queryFn: () => fetchInvoiceInsurance(invoiceId, jwt ?? undefined),
     enabled: Boolean(invoiceId),
-    refetchInterval: (query) => query.state.data?.claims.some((claim) => claim.status === "submitted" || claim.status === "reviewing") ? 30_000 : false,
+    refetchInterval: (query) => query.state.data?.claims?.some((claim) => claim.status === "submitted" || claim.status === "reviewing") ? 30_000 : false,
     retry: false,
   });
 }

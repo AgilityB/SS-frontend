@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 interface FeeBreakdown {
   type: string;
@@ -8,7 +9,7 @@ interface FeeBreakdown {
   percentage: number;
 }
 
-interface RevenueStats {
+export interface RevenueStats {
   totalRevenue: number;
   takeRate: number;
   avgInvoiceFee: number;
@@ -16,14 +17,17 @@ interface RevenueStats {
   volumeCount: number;
   feesByType: FeeBreakdown[];
   topIssuers: Array<{
+    address?: string;
     name: string;
     fees: number;
   }>;
   topInvestors: Array<{
+    address?: string;
     name: string;
     fees: number;
   }>;
-  previousPeriodRevenue: number;
+  dailyTrends?: Array<{ date: string; revenue: number }>;
+  previousPeriodRevenue?: number;
   changePercentage: number;
 }
 
@@ -45,7 +49,7 @@ async function fetchRevenueStats(range: DateRange): Promise<RevenueStats> {
 
 export function useRevenueStats(range: DateRange) {
   return useQuery({
-    queryKey: ["revenue-stats", range.startDate.getTime(), range.endDate.getTime()],
+    queryKey: queryKeys.issuer.revenueStats(range.startDate.getTime(), range.endDate.getTime()),
     queryFn: () => fetchRevenueStats(range),
     refetchInterval: 60000,
     placeholderData: (previous) => previous,

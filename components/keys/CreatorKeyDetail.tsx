@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GovernanceTab } from "@/components/keys/GovernanceTab";
 import { BuyKeyPanel } from "@/components/keys/BuyKeyPanel";
 import { CreatorVestingSection } from "@/components/keys/CreatorVestingSection";
-import { CreatorRevenueSection } from "@/components/keys/CreatorRevenueSection";
+import { CreatorRevenueSection } from "@/components/common/lazy-charts";
 import { DividendReinvestmentSettings } from "@/components/keys/DividendReinvestmentSettings";
 import { DistributeDividendsPanel } from "@/components/keys/DistributeDividendsPanel";
 import { SupplyCapSettings } from "@/components/keys/SupplyCapSettings";

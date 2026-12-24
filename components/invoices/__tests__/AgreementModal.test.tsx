@@ -1,11 +1,27 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AgreementReviewContent, AgreementModal } from "@/components/invoices/AgreementModal";
 import { CURRENT_TERMS_VERSION } from "@/hooks/useAgreement";
+
+// Acceptance is recorded server-side (#820); mock the API so no fetch runs.
+const { mockFetchAcceptances, mockSubmitAcceptance } = vi.hoisted(() => ({
+  mockFetchAcceptances: vi.fn(),
+  mockSubmitAcceptance: vi.fn(),
+}));
+vi.mock("@/lib/api/agreements", () => ({
+  fetchAcceptedAgreements: mockFetchAcceptances,
+  submitAgreementAcceptance: mockSubmitAcceptance,
+}));
 
 describe("AgreementModal & AgreementReviewContent (Issue #760)", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.clearAllMocks();
+    mockFetchAcceptances.mockResolvedValue([]);
+    mockSubmitAcceptance.mockImplementation(async (input: { version: string; acceptedAt: string; termsTitle: string }) => ({
+      ...input,
+      confirmationId: "conf-1",
+    }));
   });
 
   it("renders terms content, title, and initial disabled state", () => {
@@ -19,7 +35,7 @@ describe("AgreementModal & AgreementReviewContent (Issue #760)", () => {
     expect(acceptBtn).toBeDisabled();
   });
 
-  it("keeps Accept disabled until scrolled to bottom and checkbox is checked", () => {
+  it("keeps Accept disabled until scrolled to bottom and checkbox is checked", async () => {
     const onAccepted = vi.fn();
     render(<AgreementReviewContent version="2.1.0" onAccepted={onAccepted} />);
 
@@ -42,7 +58,10 @@ describe("AgreementModal & AgreementReviewContent (Issue #760)", () => {
 
     // Click accept
     fireEvent.click(acceptBtn);
-    expect(onAccepted).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onAccepted).toHaveBeenCalledTimes(1));
+    expect(mockSubmitAcceptance).toHaveBeenCalledWith(
+      expect.objectContaining({ version: "2.1.0" }),
+    );
 
     // Verify localStorage has accepted record
     const stored = JSON.parse(localStorage.getItem("ss_accepted_agreements") || "[]");

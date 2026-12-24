@@ -21,6 +21,12 @@ export class ApiError extends Error {
 
 /** Read a JSON response once, tolerating an empty body and non-JSON errors. */
 export async function readApiJson<T>(response: Response): Promise<T> {
+  // Some callers/tests provide a minimal Response-like object with only json().
+  if (typeof response.text !== "function") {
+    return (typeof response.json === "function"
+      ? await response.json()
+      : {}) as T;
+  }
   const body = await response.text();
   if (!body) return {} as T;
   try {
@@ -48,16 +54,4 @@ export async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-export function asRecord(payload: unknown): Record<string, unknown> {
-  if (typeof payload !== "object" || payload === null) return {};
-  return payload as Record<string, unknown>;
-}
-
-export function stringFrom(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
-}
-
-export function numberFrom(value: unknown, fallback = 0): number {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
+export { asRecord, numberFrom, stringFrom } from "@/lib/unknown";

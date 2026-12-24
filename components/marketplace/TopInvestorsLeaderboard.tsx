@@ -5,47 +5,79 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Money } from "@/components/currency";
 import { truncateAddress } from "@/lib/stellar";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
+import type { LeaderboardInvestor } from "@/lib/api";
+import { QueryState, QueryStateEmpty, QueryStateError } from "@/components/common/QueryState";
+import type { ReactNode } from "react";
+
+function LeaderboardSkeleton() {
+  return (
+    <Card data-testid="leaderboard-loading" aria-busy="true">
+      <CardHeader>
+        <CardTitle>Top Investors</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={`placeholder-${index}`} className="flex items-center justify-between py-2 border-b last:border-0">
+              <div className="flex min-w-0 items-center gap-4">
+                <Skeleton className="h-5 w-6 shrink-0" />
+                <Skeleton className="h-5 w-20 max-w-full sm:w-32" />
+              </div>
+              <div className="flex shrink-0 items-center gap-3 sm:gap-6">
+                <Skeleton className="h-5 w-14 sm:w-24" />
+                <Skeleton className="h-5 w-12 sm:w-16" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function LeaderboardShell({ children }: { children: ReactNode }) {
+  return (
+    <Card data-testid="leaderboard-state">
+      <CardHeader>
+        <CardTitle>Top Investors</CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
 
 export function TopInvestorsLeaderboard() {
-  const { data: investors, isLoading, isError } = useLeaderboard();
+  const query = useLeaderboard();
 
-  if (isLoading) {
-    return (
-      <Card data-testid="leaderboard-loading">
-        <CardHeader>
-          <CardTitle>Top Investors</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <div key={`placeholder-${index}`} className="flex items-center justify-between py-2 border-b last:border-0">
-                <div className="flex items-center gap-4">
-                  <Skeleton className="h-5 w-6" />
-                  <Skeleton className="h-5 w-32" />
-                </div>
-                <div className="flex items-center gap-6">
-                  <Skeleton className="h-5 w-24" />
-                  <Skeleton className="h-5 w-16" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  // #858: loading, empty and error states come from the shared QueryState so a
+  // failed request shows a retry instead of a blank gap in the marketplace.
+  return (
+    <QueryState
+      query={query}
+      loading={<LeaderboardSkeleton />}
+      empty={
+        <LeaderboardShell>
+          <QueryStateEmpty
+            title="No investors yet"
+            description="Fund an open invoice in the marketplace to appear on the leaderboard."
+          />
+        </LeaderboardShell>
+      }
+      error={(props) => (
+        <LeaderboardShell>
+          <QueryStateError {...props} title="Couldn't load the leaderboard" />
+        </LeaderboardShell>
+      )}
+    >
+      {(investors) => <LeaderboardTable investors={investors} />}
+    </QueryState>
+  );
+}
 
-  if (isError || !investors || investors.length < 1) {
-    return null;
-  }
-
+function LeaderboardTable({ investors }: { investors: LeaderboardInvestor[] }) {
   // Sort descending by total committed XLM and take top 5
   const topInvestors = [...investors]
-    .sort((a, b) => {
-      const aVal = a.total_committed ?? (a as any).totalCommitted ?? 0;
-      const bVal = b.total_committed ?? (b as any).totalCommitted ?? 0;
-      return bVal - aVal;
-    })
+    .sort((a, b) => b.total_committed - a.total_committed)
     .slice(0, 5);
 
   return (
@@ -66,9 +98,9 @@ export function TopInvestorsLeaderboard() {
             </thead>
             <tbody className="divide-y">
               {topInvestors.map((investor, index) => {
-                const walletAddr = investor.address ?? (investor as any).wallet ?? (investor as any).wallet_address ?? "";
-                const totalCommitted = investor.total_committed ?? (investor as any).totalCommitted ?? 0;
-                const invoiceCount = investor.invoice_count ?? (investor as any).invoiceCount ?? (investor as any).invoices_count ?? 0;
+                const walletAddr = investor.address;
+                const totalCommitted = investor.total_committed;
+                const invoiceCount = investor.invoice_count;
                 const rank = index + 1;
 
                 return (

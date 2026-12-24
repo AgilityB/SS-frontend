@@ -89,7 +89,7 @@ describe("TopUpDialog", () => {
 
         const qr = await screen.findByTestId("top-up-qr");
         expect(qr).toBeInTheDocument();
-        const svg = qr.querySelector("svg");
+        const svg = await screen.findByTestId("top-up-qr-code");
         expect(svg).not.toBeNull();
         expect(svg).toHaveAttribute("viewBox", expect.stringContaining("0 0"));
     });

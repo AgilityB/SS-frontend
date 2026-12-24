@@ -1,4 +1,23 @@
 import { parseInvestError } from "@/lib/investCurrency";
+import {
+  arrayField,
+  arrayFrom,
+  asRecord,
+  booleanField,
+  enumField,
+  firstDefined,
+  isRecord,
+  nullableNumberField,
+  nullableStringField,
+  numberField,
+  optionalBooleanField,
+  optionalNumberField,
+  optionalStringField,
+  recordField,
+  stringField,
+  stringFrom,
+} from "@/lib/unknown";
+import { idempotencyHeaders } from "@/lib/idempotency";
 import type { InvestmentPosition } from "@/lib/portfolio";
 import type { KycTier } from "@/lib/kycTier";
 import type { IssuerProfile } from "@/lib/issuers";
@@ -178,6 +197,13 @@ export function resolveInvoiceCategory(
 
 export interface InvoiceDetail extends Invoice {
   description: string;
+  /** Alias spellings some backend versions return for the fields above. */
+  face_value?: number;
+  faceValue?: number;
+  funding_deadline?: string;
+  fundingDeadline?: string;
+  document_cid?: string;
+  documentCid?: string;
   terms?: string;
   /** Governing legal terms version for the invoice, when supplied by the API. */
   terms_version?: string;
@@ -195,8 +221,8 @@ export interface InvoiceDetail extends Invoice {
   };
   risk_rating?: {
     tier: "A" | "B" | "C" | "D";
-    score: number;
-    breakdown: {
+    score?: number;
+    breakdown?: {
       seller_history: number;
       invoice_age: number;
       amount: number;
@@ -472,10 +498,15 @@ export async function investInInvoice(
   amount: number,
   currency?: string,
   trancheType?: 1 | 2,
+  options?: { idempotencyKey?: string },
 ): Promise<InvestInInvoiceResult> {
   const res = await fetch(`${API_BASE}/invoices/${invoiceId}/invest`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    // One key per invest intent, reused on retry (#880, docs/IDEMPOTENCY.md).
+    headers: {
+      "Content-Type": "application/json",
+      ...idempotencyHeaders(options?.idempotencyKey),
+    },
     body: JSON.stringify({
       amount,
       ...(currency ? { currency } : {}),
@@ -635,20 +666,32 @@ const KYC_DOCUMENT_STATES: KycDocumentState[] = [
   "expired",
 ];
 
-function normalizeKycDocument(raw: any): KycDocumentStatus | null {
-  const type = raw?.type ?? raw?.document_type ?? raw?.documentType;
-  if (!(KYC_DOCUMENT_TYPES as readonly string[]).includes(type)) return null;
-  const rawStatus = String(raw.status ?? "").toLowerCase();
+function normalizeKycDocument(input: unknown): KycDocumentStatus | null {
+  const raw = asRecord(input);
+  const type = firstDefined(raw, ["type", "document_type", "documentType"]);
+  const knownType = KYC_DOCUMENT_TYPES.find((option) => option === type);
+  if (!knownType) return null;
+  const rawStatus = stringField(raw, ["status"]).toLowerCase();
   return {
-    type,
-    status: KYC_DOCUMENT_STATES.includes(rawStatus as KycDocumentState)
-      ? (rawStatus as KycDocumentState)
-      : "pending",
-    submitted_at: raw.submitted_at ?? raw.submittedAt ?? null,
-    verified_at: raw.verified_at ?? raw.verifiedAt ?? raw.reviewed_at ?? null,
-    expires_at: raw.expires_at ?? raw.expiresAt ?? raw.expiry_date ?? null,
-    rejection_reason:
-      raw.rejection_reason ?? raw.rejectionReason ?? raw.reason ?? null,
+    type: knownType,
+    status:
+      KYC_DOCUMENT_STATES.find((option) => option === rawStatus) ?? "pending",
+    submitted_at: nullableStringField(raw, ["submitted_at", "submittedAt"]),
+    verified_at: nullableStringField(raw, [
+      "verified_at",
+      "verifiedAt",
+      "reviewed_at",
+    ]),
+    expires_at: nullableStringField(raw, [
+      "expires_at",
+      "expiresAt",
+      "expiry_date",
+    ]),
+    rejection_reason: nullableStringField(raw, [
+      "rejection_reason",
+      "rejectionReason",
+      "reason",
+    ]),
   };
 }
 
@@ -829,17 +872,37 @@ export interface SellerKycStatus {
   previousSubmission?: SellerKycSubmission | null;
 }
 
-function normalizeSellerKycStatus(raw: any): SellerKycStatus {
-  const submission = raw.previous_submission ?? raw.previousSubmission ?? null;
+const SELLER_KYC_STATUS_VALUES: SellerKycStatusValue[] = [
+  "pending",
+  "rejected",
+  "approved",
+  "requires_resubmission",
+  "not_submitted",
+];
+
+function normalizeSellerKycStatus(input: unknown): SellerKycStatus {
+  const raw = asRecord(input);
+  const submission = recordField(raw, [
+    "previous_submission",
+    "previousSubmission",
+  ]);
   return {
-    status: raw.status ?? raw.kyc_status ?? raw.kycStatus ?? "not_submitted",
-    rejection_reason:
-      raw.rejection_reason ?? raw.rejectionReason ?? raw.reason ?? null,
+    status: enumField(
+      raw,
+      ["status", "kyc_status", "kycStatus"],
+      SELLER_KYC_STATUS_VALUES,
+      "not_submitted",
+    ),
+    rejection_reason: nullableStringField(raw, [
+      "rejection_reason",
+      "rejectionReason",
+      "reason",
+    ]),
     previousSubmission: submission
       ? {
-          fullName: submission.full_name ?? submission.fullName ?? "",
-          country: submission.country ?? "",
-          idType: submission.id_type ?? submission.idType ?? "",
+          fullName: stringField(submission, ["full_name", "fullName"]),
+          country: stringField(submission, ["country"]),
+          idType: stringField(submission, ["id_type", "idType"]),
         }
       : null,
   };
@@ -937,6 +1000,8 @@ export interface NotificationItem {
   /** Where clicking the notification should navigate, e.g. /marketplace/123. */
   link?: string;
   read: boolean;
+  /** snake_case alias emitted by some backend versions. */
+  is_read?: boolean;
   created_at?: string;
   /** camelCase alias emitted by some components. */
   createdAt?: string;
@@ -1198,7 +1263,12 @@ export interface PendingInvoice {
   title: string;
   seller: string;
   face_value: number;
+  /** Alias spellings some backend versions return. */
+  faceValue?: number;
+  amount?: number;
   submission_date: string;
+  submissionDate?: string;
+  created_at?: string;
   status: string;
   document_url?: string;
   /** Sector assigned by an admin; required before approval (#468). */
@@ -1401,62 +1471,107 @@ async function readErrorMessage(
   }
 }
 
-function normalizeCreatorKeyDetail(raw: any): CreatorKeyDetail {
+function normalizeCreatorKeyDetail(input: unknown): CreatorKeyDetail {
+  const raw = asRecord(input);
+  const bond = recordField(raw, ["performance_bond"]);
   return {
-    id: raw.id,
-    title: raw.title ?? raw.name,
-    creator_name: raw.creator_name ?? raw.creatorName ?? raw.creator ?? "",
-    description: raw.description,
-    price: raw.price ?? 0,
-    holders_count: raw.holders_count ?? raw.holdersCount ?? 0,
-    whitelist_enabled: raw.whitelist_enabled ?? raw.whitelistEnabled ?? false,
-    holder_balance: raw.holder_balance ?? raw.holderBalance,
-    is_holder: raw.is_holder ?? raw.isHolder,
-    is_creator: raw.is_creator ?? raw.isCreator,
-    performance_bond: raw.performance_bond
+    id: stringField(raw, ["id"]),
+    title: stringField(raw, ["title", "name"]),
+    creator_name: stringField(raw, ["creator_name", "creatorName", "creator"]),
+    description: optionalStringField(raw, ["description"]),
+    price: numberField(raw, ["price"]),
+    holders_count: numberField(raw, ["holders_count", "holdersCount"]),
+    whitelist_enabled: booleanField(raw, [
+      "whitelist_enabled",
+      "whitelistEnabled",
+    ]),
+    holder_balance: optionalNumberField(raw, [
+      "holder_balance",
+      "holderBalance",
+    ]),
+    is_holder: optionalBooleanField(raw, ["is_holder", "isHolder"]),
+    is_creator: optionalBooleanField(raw, ["is_creator", "isCreator"]),
+    performance_bond: bond
       ? {
-          amount: raw.performance_bond.amount ?? 0,
-          state: raw.performance_bond.state ?? "staked",
-          maturity_milestone: raw.performance_bond.maturity_milestone ?? null,
-          release_timestamp: raw.performance_bond.release_timestamp ?? null,
-          forfeiture_reason: raw.performance_bond.forfeiture_reason ?? null,
+          amount: numberField(bond, ["amount"]),
+          state: enumField(
+            bond,
+            ["state"],
+            ["staked", "released", "forfeited"] as const,
+            "staked",
+          ),
+          maturity_milestone: nullableStringField(bond, [
+            "maturity_milestone",
+          ]),
+          release_timestamp: nullableStringField(bond, ["release_timestamp"]),
+          forfeiture_reason: nullableStringField(bond, ["forfeiture_reason"]),
         }
       : null,
   };
 }
 
-function normalizeProposal(raw: any): GovernanceProposal {
+function normalizeProposal(input: unknown): GovernanceProposal {
+  const raw = asRecord(input);
   return {
-    id: raw.id,
-    title: raw.title,
-    status: raw.status,
-    expires_at: raw.expires_at ?? raw.expiresAt,
-    snapshot_ledger: raw.snapshot_ledger ?? raw.snapshotLedger,
-    user_voting_weight: raw.user_voting_weight ?? raw.userVotingWeight,
-    user_has_voted: raw.user_has_voted ?? raw.userHasVoted,
-    winning_option_index: raw.winning_option_index ?? raw.winningOptionIndex,
-    winning_option: raw.winning_option ?? raw.winningOption,
-    options: (raw.options ?? []).map((option: any) => ({
-      label: option.label ?? option.title ?? option.name,
-      vote_weight: option.vote_weight ?? option.voteWeight ?? option.votes ?? 0,
-    })),
+    id: stringField(raw, ["id"]),
+    title: stringField(raw, ["title"]),
+    status: enumField(raw, ["status"], ["active", "closed"] as const, "active"),
+    expires_at: stringField(raw, ["expires_at", "expiresAt"]),
+    snapshot_ledger: optionalNumberField(raw, [
+      "snapshot_ledger",
+      "snapshotLedger",
+    ]),
+    user_voting_weight: optionalNumberField(raw, [
+      "user_voting_weight",
+      "userVotingWeight",
+    ]),
+    user_has_voted: optionalBooleanField(raw, [
+      "user_has_voted",
+      "userHasVoted",
+    ]),
+    winning_option_index: optionalNumberField(raw, [
+      "winning_option_index",
+      "winningOptionIndex",
+    ]),
+    winning_option: optionalStringField(raw, [
+      "winning_option",
+      "winningOption",
+    ]),
+    options: arrayField(raw, ["options"]).map((optionInput) => {
+      const option = asRecord(optionInput);
+      return {
+        label: stringField(option, ["label", "title", "name"]),
+        vote_weight: numberField(option, [
+          "vote_weight",
+          "voteWeight",
+          "votes",
+        ]),
+      };
+    }),
   };
 }
 
-function normalizeWhitelistStatus(raw: any): WhitelistStatus {
+function normalizeWhitelistStatus(input: unknown): WhitelistStatus {
+  const raw = asRecord(input);
   return {
-    whitelist_enabled: raw.whitelist_enabled ?? raw.whitelistEnabled ?? false,
-    is_approved: raw.is_approved ?? raw.isApproved ?? false,
+    whitelist_enabled: booleanField(raw, [
+      "whitelist_enabled",
+      "whitelistEnabled",
+    ]),
+    is_approved: booleanField(raw, ["is_approved", "isApproved"]),
   };
 }
 
-function normalizeKeySupply(raw: any): KeySupply {
-  const circulatingSupply =
-    raw.circulatingSupply ?? raw.circulating_supply ?? raw.circulating ?? 0;
-  const supplyCap = raw.supplyCap ?? raw.supply_cap ?? null;
+function normalizeKeySupply(input: unknown): KeySupply {
+  const raw = asRecord(input);
+  const circulatingSupply = numberField(raw, [
+    "circulatingSupply",
+    "circulating_supply",
+    "circulating",
+  ]);
+  const supplyCap = nullableNumberField(raw, ["supplyCap", "supply_cap"]);
   const remainingMintable =
-    raw.remainingMintable ??
-    raw.remaining_mintable ??
+    nullableNumberField(raw, ["remainingMintable", "remaining_mintable"]) ??
     (supplyCap === null ? 0 : Math.max(supplyCap - circulatingSupply, 0));
 
   return {
@@ -1653,18 +1768,23 @@ export interface VestingSchedule {
   vestingEndsAt?: string | null;
 }
 
-function normalizeVestingSchedule(raw: any, keyId: string): VestingSchedule {
-  const endDate = raw.endDate ?? raw.end_date ?? null;
+function normalizeVestingSchedule(
+  input: unknown,
+  keyId: string,
+): VestingSchedule {
+  const raw = asRecord(input);
+  const endDate = nullableStringField(raw, ["endDate", "end_date"]);
   return {
-    keyId: raw.keyId ?? raw.key_id ?? keyId,
-    keyTitle: raw.keyTitle ?? raw.key_title,
-    totalKeys: raw.totalKeys ?? raw.total_keys ?? 0,
-    vestedAmount: raw.vestedAmount ?? raw.vested_amount ?? 0,
-    claimedAmount: raw.claimedAmount ?? raw.claimed_amount ?? 0,
-    claimableAmount: raw.claimableAmount ?? raw.claimable_amount ?? 0,
-    startDate: raw.startDate ?? raw.start_date ?? null,
+    keyId: stringField(raw, ["keyId", "key_id"], keyId),
+    keyTitle: optionalStringField(raw, ["keyTitle", "key_title"]),
+    totalKeys: numberField(raw, ["totalKeys", "total_keys"]),
+    vestedAmount: numberField(raw, ["vestedAmount", "vested_amount"]),
+    claimedAmount: numberField(raw, ["claimedAmount", "claimed_amount"]),
+    claimableAmount: numberField(raw, ["claimableAmount", "claimable_amount"]),
+    startDate: nullableStringField(raw, ["startDate", "start_date"]),
     endDate,
-    vestingEndsAt: raw.vestingEndsAt ?? raw.vesting_ends_at ?? endDate,
+    vestingEndsAt:
+      nullableStringField(raw, ["vestingEndsAt", "vesting_ends_at"]) ?? endDate,
   };
 }
 
@@ -1719,14 +1839,15 @@ export interface AuditLogResponse {
   next_cursor: string | null;
 }
 
-function normalizeAuditLogEntry(raw: any): AuditLogEntry {
+function normalizeAuditLogEntry(input: unknown): AuditLogEntry {
+  const raw = asRecord(input);
   return {
-    id: raw.id,
-    actorWallet: raw.actorWallet ?? raw.actor_wallet ?? "",
-    actionType: raw.actionType ?? raw.action_type ?? "",
-    targetId: raw.targetId ?? raw.target_id ?? "",
-    createdAt: raw.createdAt ?? raw.created_at ?? "",
-    payload: raw.payload ?? raw,
+    id: stringField(raw, ["id"]),
+    actorWallet: stringField(raw, ["actorWallet", "actor_wallet"]),
+    actionType: stringField(raw, ["actionType", "action_type"]),
+    targetId: stringField(raw, ["targetId", "target_id"]),
+    createdAt: stringField(raw, ["createdAt", "created_at"]),
+    payload: recordField(raw, ["payload"]) ?? raw,
   };
 }
 
@@ -1811,23 +1932,35 @@ export interface CreatorRevenue {
   monthlyBreakdown: MonthlyRevenue[];
 }
 
-function normalizeMonthlyRevenue(raw: any): MonthlyRevenue {
+function normalizeMonthlyRevenue(input: unknown): MonthlyRevenue {
+  const raw = asRecord(input);
   return {
-    month: raw.month ?? raw.period ?? "",
-    royaltyEarned: raw.royaltyEarned ?? raw.royalty_earned ?? 0,
+    month: stringField(raw, ["month", "period"]),
+    royaltyEarned: numberField(raw, ["royaltyEarned", "royalty_earned"]),
   };
 }
 
-function normalizeCreatorRevenue(raw: any): CreatorRevenue {
-  const monthly =
-    raw.monthlyBreakdown ?? raw.monthly_breakdown ?? raw.monthly ?? [];
-
+function normalizeCreatorRevenue(input: unknown): CreatorRevenue {
+  const raw = asRecord(input);
   return {
-    totalRoyaltyEarned: raw.totalRoyaltyEarned ?? raw.total_royalty_earned ?? 0,
-    buyRoyaltyEarned: raw.buyRoyaltyEarned ?? raw.buy_royalty_earned ?? 0,
-    sellRoyaltyEarned: raw.sellRoyaltyEarned ?? raw.sell_royalty_earned ?? 0,
-    tradeCount: raw.tradeCount ?? raw.trade_count ?? 0,
-    monthlyBreakdown: monthly.map(normalizeMonthlyRevenue),
+    totalRoyaltyEarned: numberField(raw, [
+      "totalRoyaltyEarned",
+      "total_royalty_earned",
+    ]),
+    buyRoyaltyEarned: numberField(raw, [
+      "buyRoyaltyEarned",
+      "buy_royalty_earned",
+    ]),
+    sellRoyaltyEarned: numberField(raw, [
+      "sellRoyaltyEarned",
+      "sell_royalty_earned",
+    ]),
+    tradeCount: numberField(raw, ["tradeCount", "trade_count"]),
+    monthlyBreakdown: arrayField(raw, [
+      "monthlyBreakdown",
+      "monthly_breakdown",
+      "monthly",
+    ]).map(normalizeMonthlyRevenue),
   };
 }
 
@@ -1858,19 +1991,31 @@ export interface TimelockProposalsResponse {
   proposals: TimelockProposal[];
 }
 
-function normalizeTimelockProposal(raw: any): TimelockProposal {
-  const rawStatus =
-    raw.status ?? (raw.executedAt || raw.executed_at ? "executed" : "pending");
+const TIMELOCK_PROPOSAL_STATUSES: TimelockProposalStatus[] = [
+  "pending",
+  "executed",
+  "cancelled",
+];
 
+function normalizeTimelockProposal(input: unknown): TimelockProposal {
+  const raw = asRecord(input);
+  const executedAt = nullableStringField(raw, ["executedAt", "executed_at"]);
   return {
-    id: raw.id,
-    changeType: raw.changeType ?? raw.change_type ?? "",
-    payload: raw.payload ?? {},
-    proposedAt: raw.proposedAt ?? raw.proposed_at ?? "",
-    executionNotBefore:
-      raw.executionNotBefore ?? raw.execution_not_before ?? "",
-    status: rawStatus as TimelockProposalStatus,
-    executedAt: raw.executedAt ?? raw.executed_at ?? null,
+    id: stringField(raw, ["id"]),
+    changeType: stringField(raw, ["changeType", "change_type"]),
+    payload: recordField(raw, ["payload"]) ?? {},
+    proposedAt: stringField(raw, ["proposedAt", "proposed_at"]),
+    executionNotBefore: stringField(raw, [
+      "executionNotBefore",
+      "execution_not_before",
+    ]),
+    status: enumField(
+      raw,
+      ["status"],
+      TIMELOCK_PROPOSAL_STATUSES,
+      executedAt ? "executed" : "pending",
+    ),
+    executedAt,
   };
 }
 
@@ -1926,14 +2071,18 @@ export interface DividendDistributionResult {
 }
 
 function normalizeDividendResult(
-  raw: any,
+  input: unknown,
   fallbackAmount: number,
 ): DividendDistributionResult {
+  const raw = asRecord(input);
   return {
-    totalDistributed:
-      raw.totalDistributed ?? raw.total_distributed ?? fallbackAmount,
-    perKeyAmount: raw.perKeyAmount ?? raw.per_key_amount ?? 0,
-    holderCount: raw.holderCount ?? raw.holder_count ?? 0,
+    totalDistributed: numberField(
+      raw,
+      ["totalDistributed", "total_distributed"],
+      fallbackAmount,
+    ),
+    perKeyAmount: numberField(raw, ["perKeyAmount", "per_key_amount"]),
+    holderCount: numberField(raw, ["holderCount", "holder_count"]),
   };
 }
 
@@ -1989,24 +2138,31 @@ const WALLET_ACTIVITY_TYPES: WalletActivityType[] = [
   "reinvestment",
 ];
 
-function normalizeActivityType(raw: any): WalletActivityType {
-  const value = String(raw ?? "").toLowerCase();
-  return WALLET_ACTIVITY_TYPES.includes(value as WalletActivityType)
-    ? (value as WalletActivityType)
-    : "transfer";
+function normalizeActivityType(input: unknown): WalletActivityType {
+  const value = stringFrom(input).toLowerCase();
+  return WALLET_ACTIVITY_TYPES.find((option) => option === value) ?? "transfer";
 }
 
-function normalizeWalletActivityEvent(raw: any): WalletActivityEvent {
+function normalizeWalletActivityEvent(input: unknown): WalletActivityEvent {
+  const raw = asRecord(input);
   return {
-    id: raw.id ?? raw.event_id ?? raw.eventId ?? "",
-    type: normalizeActivityType(raw.type ?? raw.event_type ?? raw.eventType),
-    keyId: raw.keyId ?? raw.key_id ?? undefined,
-    keyName:
-      raw.keyName ?? raw.key_name ?? raw.key_title ?? raw.keyTitle ?? "Key",
-    amount: Number(raw.amount ?? raw.quantity ?? 0),
-    createdAt: raw.createdAt ?? raw.created_at ?? raw.timestamp ?? "",
-    counterparty: raw.counterparty ?? raw.counter_party ?? undefined,
-    direction: raw.direction ?? undefined,
+    id: stringField(raw, ["id", "event_id", "eventId"]),
+    type: normalizeActivityType(
+      firstDefined(raw, ["type", "event_type", "eventType"]),
+    ),
+    keyId: optionalStringField(raw, ["keyId", "key_id"]),
+    keyName: stringField(
+      raw,
+      ["keyName", "key_name", "key_title", "keyTitle"],
+      "Key",
+    ),
+    amount: numberField(raw, ["amount", "quantity"]),
+    createdAt: stringField(raw, ["createdAt", "created_at", "timestamp"]),
+    counterparty: optionalStringField(raw, ["counterparty", "counter_party"]),
+    direction: (() => {
+      const direction = firstDefined(raw, ["direction"]);
+      return direction === "in" || direction === "out" ? direction : undefined;
+    })(),
   };
 }
 
@@ -2107,13 +2263,13 @@ function normalizeTransactionStatus(raw: unknown): PlatformTransactionStatus {
   return "success";
 }
 
-function normalizeTransactionAudit(raw: unknown): PlatformTransaction["audit"] {
-  if (!raw || typeof raw !== "object") return undefined;
+function normalizeTransactionAudit(input: unknown): PlatformTransaction["audit"] {
+  if (!isRecord(input)) return undefined;
   const audit: NonNullable<PlatformTransaction["audit"]> = {};
   for (const stage of TRANSACTION_AUDIT_STAGES) {
-    const event = (raw as Record<string, unknown>)[stage];
-    if (!event || typeof event !== "object") continue;
-    const { timestamp, hash, event_name: eventName } = event as Record<string, unknown>;
+    const event = input[stage];
+    if (!isRecord(event)) continue;
+    const { timestamp, hash, event_name: eventName } = event;
     if (typeof timestamp !== "string" || !/(Z|[+-]\d{2}:\d{2})$/i.test(timestamp)
       || !Number.isFinite(Date.parse(timestamp))) continue;
     audit[stage] = {
@@ -2126,25 +2282,32 @@ function normalizeTransactionAudit(raw: unknown): PlatformTransaction["audit"] {
   return Object.keys(audit).length ? audit : undefined;
 }
 
-function normalizePlatformTransaction(raw: any): PlatformTransaction | null {
-  const rawType = String(raw?.type ?? raw?.tx_type ?? raw?.event_type ?? "")
+function normalizePlatformTransaction(
+  input: unknown,
+): PlatformTransaction | null {
+  const raw = asRecord(input);
+  const rawType = stringField(raw, ["type", "tx_type", "event_type"])
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
   const type = TRANSACTION_TYPE_ALIASES[rawType];
   if (!type) return null;
+  const diagnosticId = raw.diagnostic_id;
   return {
-    id: String(raw.id ?? raw.tx_hash ?? raw.hash ?? ""),
+    id: stringField(raw, ["id", "tx_hash", "hash"]),
     type,
-    amount: Number(raw.amount ?? 0),
-    currency: raw.currency ?? raw.asset ?? "XLM",
+    amount: numberField(raw, ["amount"]),
+    currency: stringField(raw, ["currency", "asset"], "XLM"),
     status: normalizeTransactionStatus(raw.status),
-    createdAt: raw.created_at ?? raw.createdAt ?? raw.timestamp ?? "",
-    txHash: raw.tx_hash ?? raw.txHash ?? raw.hash ?? null,
-    invoiceId: raw.invoice_id ?? raw.invoiceId ?? undefined,
-    invoiceTitle: raw.invoice_title ?? raw.invoiceTitle ?? undefined,
+    createdAt: stringField(raw, ["created_at", "createdAt", "timestamp"]),
+    txHash: nullableStringField(raw, ["tx_hash", "txHash", "hash"]),
+    invoiceId: optionalStringField(raw, ["invoice_id", "invoiceId"]),
+    invoiceTitle: optionalStringField(raw, ["invoice_title", "invoiceTitle"]),
     audit: normalizeTransactionAudit(raw.audit),
-    diagnosticId: typeof raw.diagnostic_id === "string"
-      && /^diag_[a-z0-9_-]{1,64}$/i.test(raw.diagnostic_id) ? raw.diagnostic_id : undefined,
+    diagnosticId:
+      typeof diagnosticId === "string" &&
+      /^diag_[a-z0-9_-]{1,64}$/i.test(diagnosticId)
+        ? diagnosticId
+        : undefined,
   };
 }
 
@@ -2195,11 +2358,12 @@ export interface WhitelistResponse {
   next_cursor: string | null;
 }
 
-function normalizeWhitelistEntry(raw: any): WhitelistEntry {
-  if (typeof raw === "string") return { address: raw };
+function normalizeWhitelistEntry(input: unknown): WhitelistEntry {
+  if (typeof input === "string") return { address: input };
+  const raw = asRecord(input);
   return {
-    address: raw.address ?? raw.wallet ?? "",
-    addedAt: raw.addedAt ?? raw.added_at ?? undefined,
+    address: stringField(raw, ["address", "wallet"]),
+    addedAt: optionalStringField(raw, ["addedAt", "added_at"]),
   };
 }
 
@@ -2305,24 +2469,30 @@ export interface AdminKeyControlsResponse {
   keys: AdminKeyControl[];
 }
 
-function normalizePauseProposal(raw: any, keyId: string): PauseProposal | null {
-  if (!raw) return null;
+function normalizePauseProposal(
+  input: unknown,
+  keyId: string,
+): PauseProposal | null {
+  if (!isRecord(input)) return null;
   return {
-    keyId: raw.keyId ?? raw.key_id ?? keyId,
-    proposedBy: raw.proposedBy ?? raw.proposed_by ?? raw.proposer ?? "",
-    proposedAt: raw.proposedAt ?? raw.proposed_at ?? raw.created_at ?? "",
+    keyId: stringField(input, ["keyId", "key_id"], keyId),
+    proposedBy: stringField(input, ["proposedBy", "proposed_by", "proposer"]),
+    proposedAt: stringField(input, ["proposedAt", "proposed_at", "created_at"]),
   };
 }
 
-function normalizeAdminKeyControl(raw: any): AdminKeyControl {
-  const keyId = raw.keyId ?? raw.key_id ?? raw.id ?? "";
+function normalizeAdminKeyControl(input: unknown): AdminKeyControl {
+  const raw = asRecord(input);
+  const keyId = stringField(raw, ["keyId", "key_id", "id"]);
   const pendingProposal = normalizePauseProposal(
-    raw.pendingProposal ?? raw.pending_proposal ?? raw.pause_proposal,
+    firstDefined(raw, ["pendingProposal", "pending_proposal", "pause_proposal"]),
     keyId,
   );
-  const rawStatus = String(
-    raw.tradingStatus ?? raw.trading_status ?? raw.status ?? "",
-  ).toLowerCase();
+  const rawStatus = stringField(raw, [
+    "tradingStatus",
+    "trading_status",
+    "status",
+  ]).toLowerCase();
 
   const tradingStatus: KeyTradingStatus =
     rawStatus === "paused"
@@ -2333,7 +2503,7 @@ function normalizeAdminKeyControl(raw: any): AdminKeyControl {
 
   return {
     keyId,
-    keyTitle: raw.keyTitle ?? raw.key_title ?? raw.title ?? raw.name ?? keyId,
+    keyTitle: stringField(raw, ["keyTitle", "key_title", "title", "name"], keyId),
     tradingStatus,
     pendingProposal,
   };
@@ -2466,6 +2636,7 @@ export interface FeeScheduleItem {
   applies_to: "investor" | "issuer" | "both";
   /** Optional explanatory copy shown on the fee schedule page. */
   description?: string;
+  updated_at?: string;
 }
 
 export interface FeeScheduleResponse {
@@ -2859,6 +3030,46 @@ export interface DeletionBlockingReason {
   details?: string;
 }
 
+/** 409 from the account-deletion endpoint, with what blocks deletion. */
+export class AccountDeletionConflictError extends Error {
+  readonly status = 409;
+  readonly blocking_reasons: DeletionBlockingReason[];
+
+  constructor(blockingReasons: DeletionBlockingReason[]) {
+    super("Cannot delete account");
+    this.name = "AccountDeletionConflictError";
+    this.blocking_reasons = blockingReasons;
+  }
+}
+
+/**
+ * Narrows a caught `unknown` to the deletion-conflict shape. Structural, so
+ * an error rebuilt across a boundary (or a test double) still narrows, but
+ * every blocking reason is validated before it reaches the UI.
+ */
+export function isAccountDeletionConflictError(
+  error: unknown,
+): error is AccountDeletionConflictError {
+  if (error instanceof AccountDeletionConflictError) return true;
+  if (!isRecord(error) || error.status !== 409) return false;
+  return (
+    Array.isArray(error.blocking_reasons) &&
+    error.blocking_reasons.every(
+      (reason) => isRecord(reason) && typeof reason.reason === "string",
+    )
+  );
+}
+
+function normalizeDeletionBlockingReasons(
+  input: unknown,
+): DeletionBlockingReason[] {
+  return arrayFrom(input).flatMap((entry) => {
+    if (!isRecord(entry) || typeof entry.reason !== "string") return [];
+    const details = optionalStringField(entry, ["details"]);
+    return [{ reason: entry.reason, ...(details ? { details } : {}) }];
+  });
+}
+
 export async function requestDataExport(
   token?: string,
 ): Promise<DataExportStatus> {
@@ -2888,11 +3099,10 @@ export async function requestAccountDeletion(
     headers: authHeaders(token),
   });
   if (res.status === 409) {
-    const data = await res.json();
-    const error = new Error("Cannot delete account");
-    (error as any).status = 409;
-    (error as any).blocking_reasons = data.blocking_reasons || [];
-    throw error;
+    const data: unknown = await res.json().catch(() => null);
+    throw new AccountDeletionConflictError(
+      normalizeDeletionBlockingReasons(asRecord(data).blocking_reasons),
+    );
   }
   if (!res.ok)
     return readAccountError(res, "Failed to request account deletion");
@@ -2959,13 +3169,24 @@ export async function fetchPendingTimelockChanges(): Promise<
   if (!res.ok) throw new Error("Failed to fetch pending timelock changes");
   const payload = await res.json();
   const changes = Array.isArray(payload) ? payload : (payload?.changes ?? []);
-  return changes.map((c: any) => ({
-    id: String(c.id),
-    parameter: String(c.parameter),
-    current_value: String(c.current_value ?? c.currentValue ?? "—"),
-    proposed_value: String(c.proposed_value ?? c.proposedValue ?? "—"),
-    eta: String(c.eta),
-  }));
+  return arrayFrom(changes).map((entry) => {
+    const change = asRecord(entry);
+    return {
+      id: stringField(change, ["id"]),
+      parameter: stringField(change, ["parameter"]),
+      current_value: stringField(
+        change,
+        ["current_value", "currentValue"],
+        "—",
+      ),
+      proposed_value: stringField(
+        change,
+        ["proposed_value", "proposedValue"],
+        "—",
+      ),
+      eta: stringField(change, ["eta"]),
+    };
+  });
 }
 
 // ─── Transfer restriction pre-flight (#491) ──────────────────────────────
@@ -4301,11 +4522,9 @@ export async function fetchResaleListings(
   if (!res.ok) throw new Error("Failed to fetch resale listings");
 
   const payload = await res.json();
-  const rawList: any[] = Array.isArray(payload)
+  const rawList: unknown[] = Array.isArray(payload)
     ? payload
-    : Array.isArray(payload?.listings)
-      ? payload.listings
-      : [];
+    : arrayField(asRecord(payload), ["listings"]);
 
   return {
     listings: rawList.map(normalizeResaleListing),
@@ -4443,6 +4662,7 @@ export interface LeaderboardInvestor {
 
 export interface LimitOrder {
   id: string;
+  audit_id?: string;
   invoice_id: string;
   investor_address: string;
   fraction_amount: number;
@@ -4453,28 +4673,32 @@ export interface LimitOrder {
 }
 
 export function normalizeAdminUsersExtendedResponse(
-  raw: any,
+  input: unknown,
 ): AdminUsersExtendedResponse {
-  const list = Array.isArray(raw) ? raw : (raw?.users ?? []);
+  const raw = asRecord(input);
+  const list = Array.isArray(input) ? input : arrayField(raw, ["users"]);
   return {
-    users: (Array.isArray(list) ? list : []).map(normalizeAdminUserRowExtended),
-    has_more: Boolean(raw?.has_more ?? false),
-    next_cursor: raw?.next_cursor ?? null,
+    users: list.map(normalizeAdminUserRowExtended),
+    has_more: booleanField(raw, ["has_more"]),
+    next_cursor: nullableStringField(raw, ["next_cursor"]),
   };
 }
 
-export function normalizeNotification(raw: any): NotificationItem {
+export function normalizeNotification(input: unknown): NotificationItem {
+  const raw = asRecord(input);
+  const read = booleanField(raw, ["read", "is_read"]);
   return {
-    ...raw,
-    id: raw.id,
-    title: raw.title ?? undefined,
-    message: raw.message ?? undefined,
-    body: raw.body ?? raw.description ?? undefined,
-    link: raw.link ?? raw.url ?? undefined,
-    type: raw.type ?? raw.event_type ?? raw.eventType ?? undefined,
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? undefined,
-    read: Boolean(raw.read ?? raw.is_read ?? false),
-    created_at: raw.created_at ?? raw.createdAt ?? undefined,
+    id: stringField(raw, ["id"]),
+    title: optionalStringField(raw, ["title"]),
+    message: optionalStringField(raw, ["message"]),
+    body: optionalStringField(raw, ["body", "description"]),
+    link: optionalStringField(raw, ["link", "url"]),
+    type: optionalStringField(raw, ["type", "event_type", "eventType"]),
+    invoice_id: optionalStringField(raw, ["invoice_id", "invoiceId"]),
+    read,
+    is_read: read,
+    created_at: optionalStringField(raw, ["created_at", "createdAt"]),
+    createdAt: optionalStringField(raw, ["createdAt", "created_at"]),
   };
 }
 
@@ -4892,35 +5116,39 @@ export interface AdminUsersExtendedResponse {
   next_cursor: string | null;
 }
 
-export function normalizeAdminUserRowExtended(raw: any): AdminUserRowExtended {
-  const accreditation = String(
-    raw.accreditation_tier ?? raw.accreditationTier ?? "unaccredited",
+const ADMIN_USER_ROLES: AdminUserRole[] = ["user", "seller", "admin"];
+
+export function normalizeAdminUserRowExtended(
+  input: unknown,
+): AdminUserRowExtended {
+  const raw = asRecord(input);
+  const accreditation = stringField(
+    raw,
+    ["accreditation_tier", "accreditationTier"],
+    "unaccredited",
   ).toLowerCase();
-  const flagged = Boolean(
-    raw.flagged ?? raw.is_flagged ?? raw.isFlagged ?? false,
-  );
+  const flagged = booleanField(raw, ["flagged", "is_flagged", "isFlagged"]);
 
   return {
-    wallet: String(raw.wallet ?? raw.address ?? ""),
-    role: (raw.role ?? "user") as AdminUserRole,
-    suspended: Boolean(raw.suspended ?? false),
-    joined_at: String(raw.joined_at ?? raw.joinedAt ?? raw.created_at ?? ""),
-    email: String(raw.email ?? ""),
+    wallet: stringField(raw, ["wallet", "address"]),
+    role: enumField(raw, ["role"], ADMIN_USER_ROLES, "user"),
+    suspended: booleanField(raw, ["suspended"]),
+    joined_at: stringField(raw, ["joined_at", "joinedAt", "created_at"]),
+    email: stringField(raw, ["email"]),
     kyc_status: flagged
       ? "flagged"
-      : normalizeKycStatus(raw.kyc_status ?? raw.kycStatus),
-    kyc_submitted_at:
-      raw.kyc_submitted_at ??
-      raw.kycSubmittedAt ??
-      raw.submitted_at ??
-      undefined,
-    accreditation_tier: (ADMIN_USER_ACCREDITATION_TIERS as string[]).includes(
-      accreditation,
-    )
-      ? (accreditation as AdminUserRowExtended["accreditation_tier"])
-      : "unaccredited",
+      : normalizeKycStatus(firstDefined(raw, ["kyc_status", "kycStatus"])),
+    kyc_submitted_at: optionalStringField(raw, [
+      "kyc_submitted_at",
+      "kycSubmittedAt",
+      "submitted_at",
+    ]),
+    accreditation_tier:
+      ADMIN_USER_ACCREDITATION_TIERS.find(
+        (option) => option === accreditation,
+      ) ?? "unaccredited",
     flagged,
-    flag_reason: raw.flag_reason ?? raw.flagReason ?? undefined,
+    flag_reason: optionalStringField(raw, ["flag_reason", "flagReason"]),
   };
 }
 
@@ -5001,27 +5229,28 @@ async function readConflictErrorMessage(
   }
 }
 
-function normalizeInvestorDividends(raw: any): InvestorDividendsResponse {
-  const claimableRaw: any[] = Array.isArray(raw.claimable)
-    ? raw.claimable
-    : Array.isArray(raw.claimsByCycle)
-      ? raw.claimsByCycle
-      : Array.isArray(raw.cycles)
-        ? raw.cycles
-        : [];
-  const historyRaw: any[] = Array.isArray(raw.history)
-    ? raw.history
-    : Array.isArray(raw.claimed)
-      ? raw.claimed
-      : [];
-  const claimable = claimableRaw.map(normalizeDividendCycle);
-  const history = historyRaw.map(normalizeDividendClaimRecord);
-  const total_pending = Number(
-    raw.total_pending ?? raw.totalPending ?? raw.pendingClaims ?? 0,
+function normalizeInvestorDividends(
+  input: unknown,
+): InvestorDividendsResponse {
+  const raw = asRecord(input);
+  const claimable = arrayField(raw, [
+    "claimable",
+    "claimsByCycle",
+    "cycles",
+  ]).map(normalizeDividendCycle);
+  const history = arrayField(raw, ["history", "claimed"]).map(
+    normalizeDividendClaimRecord,
   );
-  const total_earned = Number(
-    raw.total_earned ?? raw.totalEarned ?? raw.totalEarnedXlm ?? 0,
-  );
+  const total_pending = numberField(raw, [
+    "total_pending",
+    "totalPending",
+    "pendingClaims",
+  ]);
+  const total_earned = numberField(raw, [
+    "total_earned",
+    "totalEarned",
+    "totalEarnedXlm",
+  ]);
   // Aggregate fallback when backend only sends cycles.
   const pendingFallback = claimable
     .filter((c) => c.claimable && !c.claimed)
@@ -5038,51 +5267,88 @@ function normalizeInvestorDividends(raw: any): InvestorDividendsResponse {
 }
 
 function normalizeAccreditationStatus(
-  raw: any,
+  input: unknown,
   wallet: string,
 ): AccreditationStatus {
+  const raw = asRecord(input);
   return {
-    wallet: raw.wallet ?? raw.address ?? wallet,
+    wallet: stringField(raw, ["wallet", "address"], wallet),
     tier: normalizeAccreditationTier(
-      raw.tier ?? raw.accreditation_tier ?? raw.accreditationTier,
+      firstDefined(raw, ["tier", "accreditation_tier", "accreditationTier"]),
     ),
-    high_value_threshold: Number(
-      raw.high_value_threshold ??
-        raw.highValueThreshold ??
-        raw.threshold ??
-        100_000,
+    high_value_threshold: numberField(
+      raw,
+      ["high_value_threshold", "highValueThreshold", "threshold"],
+      100_000,
     ),
-    expires_at: raw.expires_at ?? raw.expiresAt ?? null,
+    expires_at: nullableStringField(raw, ["expires_at", "expiresAt"]),
   };
 }
 
-function normalizeCreatorProfile(raw: any): CreatorProfileResponse {
+const INVOICE_STATUSES: Invoice["status"][] = [
+  "draft",
+  "pending",
+  "open",
+  "funded",
+  "settled",
+  "rejected",
+  "defaulted",
+  "cancelled",
+];
+
+function normalizeCreatorProfileInvoice(
+  input: unknown,
+): CreatorProfileInvoice {
+  const raw = asRecord(input);
   return {
-    wallet: raw.wallet ?? raw.address ?? "",
-    display_name: raw.display_name ?? raw.displayName ?? null,
-    joined_at: raw.joined_at ?? raw.joinedAt ?? raw.created_at ?? "",
-    kyc_verified: Boolean(raw.kyc_verified ?? raw.kycVerified),
-    stats: {
-      total_invoices: raw.stats?.total_invoices ?? raw.total_invoices ?? 0,
-      total_funded: raw.stats?.total_funded ?? raw.total_funded ?? 0,
-      settlement_success_rate:
-        raw.stats?.settlement_success_rate ?? raw.settlement_success_rate ?? 0,
-    },
-    invoices: raw.invoices ?? [],
-    has_more: Boolean(raw.has_more),
-    next_cursor: raw.next_cursor ?? null,
+    id: stringField(raw, ["id"]),
+    title: stringField(raw, ["title"]),
+    amount: numberField(raw, ["amount"]),
+    funded_amount: numberField(raw, ["funded_amount", "fundedAmount"]),
+    status: enumField(raw, ["status"], INVOICE_STATUSES, "draft"),
+    created_at: stringField(raw, ["created_at", "createdAt"]),
   };
 }
 
-function normalizeFeeTierInfo(raw: any): FeeTierInfo {
+function normalizeCreatorProfile(input: unknown): CreatorProfileResponse {
+  const raw = asRecord(input);
+  const stats = recordField(raw, ["stats"]) ?? {};
+  return {
+    wallet: stringField(raw, ["wallet", "address"]),
+    display_name: nullableStringField(raw, ["display_name", "displayName"]),
+    joined_at: stringField(raw, ["joined_at", "joinedAt", "created_at"]),
+    kyc_verified: booleanField(raw, ["kyc_verified", "kycVerified"]),
+    stats: {
+      total_invoices:
+        nullableNumberField(stats, ["total_invoices"]) ??
+        numberField(raw, ["total_invoices"]),
+      total_funded:
+        nullableNumberField(stats, ["total_funded"]) ??
+        numberField(raw, ["total_funded"]),
+      settlement_success_rate:
+        nullableNumberField(stats, ["settlement_success_rate"]) ??
+        numberField(raw, ["settlement_success_rate"]),
+    },
+    invoices: arrayField(raw, ["invoices"]).map(
+      normalizeCreatorProfileInvoice,
+    ),
+    has_more: booleanField(raw, ["has_more"]),
+    next_cursor: nullableStringField(raw, ["next_cursor"]),
+  };
+}
+
+function normalizeFeeTierInfo(input: unknown): FeeTierInfo {
+  const raw = asRecord(input);
   const tiers = Array.isArray(raw.tiers)
     ? raw.tiers.map(normalizeFeeTierEntry)
     : FEE_TIERS;
-  const fee_percentage = Number(
-    raw.fee_percentage ?? raw.feePercentage ?? raw.fee ?? 0,
-  );
-  const tier_label = String(raw.tier_label ?? raw.tierLabel ?? raw.tier ?? "");
-  const volume_24h = Number(raw.volume_24h ?? raw.volume24h ?? raw.volume ?? 0);
+  const fee_percentage = numberField(raw, [
+    "fee_percentage",
+    "feePercentage",
+    "fee",
+  ]);
+  const tier_label = stringField(raw, ["tier_label", "tierLabel", "tier"]);
+  const volume_24h = numberField(raw, ["volume_24h", "volume24h", "volume"]);
   const lowestFee = Math.min(
     ...tiers.map((t: FeeTierEntry) => t.fee_percentage),
   );
@@ -5098,59 +5364,59 @@ function normalizeFeeTierInfo(raw: any): FeeTierInfo {
   };
 }
 
+const REPUTATION_TIERS: ReputationTier[] = ["Verified", "Trusted", "New"];
+
 function normalizeInvestorReputation(
-  raw: any,
+  input: unknown,
   wallet: string,
 ): InvestorReputation {
-  const score = Number(
-    raw.score ?? raw.reputation_score ?? raw.reputationScore ?? 0,
-  );
-  const breakdown = raw.breakdown ?? raw;
+  const raw = asRecord(input);
+  const score = numberField(raw, [
+    "score",
+    "reputation_score",
+    "reputationScore",
+  ]);
+  const breakdown = recordField(raw, ["breakdown"]) ?? raw;
+  const countFrom = (keys: readonly string[]): number =>
+    nullableNumberField(raw, keys) ?? numberField(breakdown, keys);
   return {
-    wallet: raw.wallet ?? raw.address ?? wallet,
+    wallet: stringField(raw, ["wallet", "address"], wallet),
     score,
-    tier: (raw.tier as ReputationTier) ?? getReputationTier(score),
-    investments_completed: Number(
-      raw.investments_completed ??
-        breakdown.investments_completed ??
-        breakdown.investmentsCompleted ??
-        raw.investmentsCompleted ??
-        0,
-    ),
-    governance_votes: Number(
-      raw.governance_votes ??
-        breakdown.governance_votes ??
-        breakdown.governanceVotes ??
-        raw.governanceVotes ??
-        0,
-    ),
-    platform_tenure_days: Number(
-      raw.platform_tenure_days ??
-        breakdown.platform_tenure_days ??
-        breakdown.platformTenureDays ??
-        raw.platformTenureDays ??
-        raw.tenure_days ??
-        0,
-    ),
+    tier: enumField(raw, ["tier"], REPUTATION_TIERS, getReputationTier(score)),
+    investments_completed: countFrom([
+      "investments_completed",
+      "investmentsCompleted",
+    ]),
+    governance_votes: countFrom(["governance_votes", "governanceVotes"]),
+    platform_tenure_days:
+      nullableNumberField(raw, [
+        "platform_tenure_days",
+        "platformTenureDays",
+        "tenure_days",
+      ]) ??
+      numberField(breakdown, ["platform_tenure_days", "platformTenureDays"]),
     history: normalizeReputationHistory(
-      raw.history ?? raw.score_history ?? raw,
+      firstDefined(raw, ["history", "score_history"]) ?? raw,
     ),
   };
 }
 
 function normalizeInvoiceDemandMetrics(
-  raw: any,
+  input: unknown,
   invoiceId: string,
 ): InvoiceDemandMetrics {
+  const raw = asRecord(input);
   return {
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? invoiceId,
-    investor_count: Number(raw.investor_count ?? raw.investorCount ?? 0),
-    raised_last_24h: Number(
-      raw.raised_last_24h ?? raw.raisedLast24h ?? raw.last_24h ?? 0,
-    ),
-    raised: Number(raw.raised ?? raw.funded ?? 0),
-    target: Number(raw.target ?? raw.amount ?? raw.face_value ?? 0),
-    funded_at: raw.funded_at ?? raw.fundedAt ?? null,
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
+    investor_count: numberField(raw, ["investor_count", "investorCount"]),
+    raised_last_24h: numberField(raw, [
+      "raised_last_24h",
+      "raisedLast24h",
+      "last_24h",
+    ]),
+    raised: numberField(raw, ["raised", "funded"]),
+    target: numberField(raw, ["target", "amount", "face_value"]),
+    funded_at: nullableStringField(raw, ["funded_at", "fundedAt"]),
   };
 }
 
@@ -5169,52 +5435,60 @@ function toFiniteNumberOrNull(value: unknown): number | null {
  * price is treated as "no NAV" so the UI stays hidden rather than rendering
  * empty figures.
  */
-function normalizeInvoiceNav(raw: any, invoiceId: string): InvoiceNav | null {
-  if (!raw || typeof raw !== "object") return null;
+function normalizeInvoiceNav(
+  input: unknown,
+  invoiceId: string,
+): InvoiceNav | null {
+  if (!isRecord(input)) return null;
+  const raw = input;
 
   const nav = toFiniteNumberOrNull(
-    raw.nav_per_fraction ??
-      raw.navPerFraction ??
-      raw.nav ??
-      raw.fair_value ??
-      raw.fairValue,
+    firstDefined(raw, [
+      "nav_per_fraction",
+      "navPerFraction",
+      "nav",
+      "fair_value",
+      "fairValue",
+    ]),
   );
   const price = toFiniteNumberOrNull(
-    raw.current_price ??
-      raw.currentPrice ??
-      raw.price ??
-      raw.fraction_price ??
-      raw.fractionPrice,
+    firstDefined(raw, [
+      "current_price",
+      "currentPrice",
+      "price",
+      "fraction_price",
+      "fractionPrice",
+    ]),
   );
   if (nav === null && price === null) return null;
 
-  const computedAt =
-    raw.computed_at ??
-    raw.computedAt ??
-    raw.as_of ??
-    raw.asOf ??
-    raw.updated_at ??
-    raw.updatedAt;
-
   return {
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? invoiceId,
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
     nav_per_fraction: nav,
     current_price: price,
-    computed_at: computedAt ? String(computedAt) : null,
+    computed_at: nullableStringField(raw, [
+      "computed_at",
+      "computedAt",
+      "as_of",
+      "asOf",
+      "updated_at",
+      "updatedAt",
+    ]),
   };
 }
 
 function normalizeInvoiceFundingProgress(
-  raw: any,
+  input: unknown,
   invoiceId: string,
 ): InvoiceFundingProgress {
-  const target = Number(raw.target ?? raw.amount ?? raw.face_value ?? 0);
-  const raised = Number(raw.raised ?? raw.funded ?? raw.raised_amount ?? 0);
+  const raw = asRecord(input);
+  const target = numberField(raw, ["target", "amount", "face_value"]);
+  const raised = numberField(raw, ["raised", "funded", "raised_amount"]);
   return {
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? invoiceId,
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
     raised,
     target,
-    investor_count: Number(raw.investor_count ?? raw.investorCount ?? 0),
+    investor_count: numberField(raw, ["investor_count", "investorCount"]),
     is_fully_funded:
       typeof raw.is_fully_funded === "boolean"
         ? raw.is_fully_funded
@@ -5223,126 +5497,151 @@ function normalizeInvoiceFundingProgress(
 }
 
 function normalizeInvoicePriceHistory(
-  raw: any,
+  input: unknown,
   invoiceId: string,
 ): InvoicePriceHistory {
-  const list = Array.isArray(raw) ? raw : (raw?.history ?? raw?.points ?? []);
-  const rawCurrent = raw?.current_ask_price ?? raw?.currentAskPrice;
+  const raw = asRecord(input);
+  const list = Array.isArray(input)
+    ? input
+    : arrayField(raw, ["history", "points"]);
   return {
-    invoice_id: String(raw?.invoice_id ?? raw?.invoiceId ?? invoiceId),
-    current_ask_price:
-      rawCurrent !== undefined && rawCurrent !== null
-        ? Number(rawCurrent)
-        : null,
-    history: (Array.isArray(list) ? list : []).map(
-      normalizeInvoicePriceHistoryPoint,
-    ),
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
+    current_ask_price: nullableNumberField(raw, [
+      "current_ask_price",
+      "currentAskPrice",
+    ]),
+    history: list.map(normalizeInvoicePriceHistoryPoint),
   };
 }
 
 function normalizeProtectionInfo(
-  raw: any,
+  input: unknown,
   invoiceId: string,
 ): InvoiceProtectionInfo {
+  const raw = asRecord(input);
   return {
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? invoiceId,
-    sell_tax_percentage: Number(
-      raw.sell_tax_percentage ?? raw.sellTaxPercentage ?? raw.sell_tax ?? 0,
-    ),
-    buyback_pool_balance: Number(
-      raw.buyback_pool_balance ??
-        raw.buybackPoolBalance ??
-        raw.buyback_pool ??
-        0,
-    ),
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
+    sell_tax_percentage: numberField(raw, [
+      "sell_tax_percentage",
+      "sellTaxPercentage",
+      "sell_tax",
+    ]),
+    buyback_pool_balance: numberField(raw, [
+      "buyback_pool_balance",
+      "buybackPoolBalance",
+      "buyback_pool",
+    ]),
   };
 }
 
 function normalizeInvoiceRating(
-  raw: any,
+  input: unknown,
   invoiceId: string,
 ): InvoiceRatingSummary {
+  const raw = asRecord(input);
   return {
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? invoiceId,
-    average_rating: Number(
-      raw.average_rating ?? raw.averageRating ?? raw.average ?? 0,
-    ),
-    rating_count: Number(raw.rating_count ?? raw.ratingCount ?? raw.count ?? 0),
-    user_rating:
-      raw.user_rating !== undefined && raw.user_rating !== null
-        ? Number(raw.user_rating)
-        : raw.userRating !== undefined && raw.userRating !== null
-          ? Number(raw.userRating)
-          : null,
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
+    average_rating: numberField(raw, [
+      "average_rating",
+      "averageRating",
+      "average",
+    ]),
+    rating_count: numberField(raw, ["rating_count", "ratingCount", "count"]),
+    user_rating: nullableNumberField(raw, ["user_rating", "userRating"]),
     distribution: normalizeRatingDistribution(
-      raw.distribution ?? raw.star_distribution,
+      firstDefined(raw, ["distribution", "star_distribution"]),
     ),
   };
 }
 
 function normalizeRatingDistribution(
-  raw: any,
+  input: unknown,
 ): Record<1 | 2 | 3 | 4 | 5, number> | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
+  if (!isRecord(input)) return undefined;
   return {
-    1: Number(raw[1] ?? raw["1"] ?? 0),
-    2: Number(raw[2] ?? raw["2"] ?? 0),
-    3: Number(raw[3] ?? raw["3"] ?? 0),
-    4: Number(raw[4] ?? raw["4"] ?? 0),
-    5: Number(raw[5] ?? raw["5"] ?? 0),
+    1: numberField(input, ["1"]),
+    2: numberField(input, ["2"]),
+    3: numberField(input, ["3"]),
+    4: numberField(input, ["4"]),
+    5: numberField(input, ["5"]),
   };
 }
 
-function normalizeIssuerEarningsSummary(raw: any): IssuerEarningsSummary {
+function normalizeIssuerEarningsSummary(
+  input: unknown,
+): IssuerEarningsSummary {
+  const raw = asRecord(input);
   return {
-    gross_proceeds: Number(raw.gross_proceeds ?? raw.grossProceeds ?? 0),
-    platform_fee: Number(raw.platform_fee ?? raw.platformFee ?? 0),
-    net_payout: Number(raw.net_payout ?? raw.netPayout ?? 0),
+    gross_proceeds: numberField(raw, ["gross_proceeds", "grossProceeds"]),
+    platform_fee: numberField(raw, ["platform_fee", "platformFee"]),
+    net_payout: numberField(raw, ["net_payout", "netPayout"]),
   };
 }
 
-function normalizeIssuerInvoiceEarning(raw: any): IssuerInvoiceEarning {
-  return {
-    invoice_id: raw.invoice_id ?? raw.invoiceId ?? raw.id ?? "",
-    invoice_title: raw.invoice_title ?? raw.invoiceTitle ?? raw.title ?? "",
-    face_value: Number(raw.face_value ?? raw.faceValue ?? raw.amount ?? 0),
-    funded_date: raw.funded_date ?? raw.fundedDate ?? raw.funded_at ?? "",
-    gross_proceeds: Number(raw.gross_proceeds ?? raw.grossProceeds ?? 0),
-    platform_fee: Number(raw.platform_fee ?? raw.platformFee ?? 0),
-    net_payout: Number(raw.net_payout ?? raw.netPayout ?? 0),
-    payout_status: raw.payout_status ?? raw.payoutStatus ?? "pending",
-    transaction_hash: raw.transaction_hash ?? raw.transactionHash ?? undefined,
-  };
-}
+const ISSUER_PAYOUT_STATUSES: IssuerPayoutStatus[] = [
+  "pending",
+  "paid",
+  "processing",
+];
 
-function normalizeLeaderboardInvestor(raw: any): LeaderboardInvestor {
+function normalizeIssuerInvoiceEarning(input: unknown): IssuerInvoiceEarning {
+  const raw = asRecord(input);
   return {
-    address:
-      raw.address ??
-      raw.wallet ??
-      raw.wallet_address ??
-      raw.walletAddress ??
-      "",
-    total_committed:
-      raw.total_committed ?? raw.totalCommitted ?? raw.total ?? 0,
-    invoice_count:
-      raw.invoice_count ?? raw.invoiceCount ?? raw.invoices_count ?? 0,
-  };
-}
-
-function normalizePlatformActivityEvent(raw: any): PlatformActivityEvent {
-  return {
-    id: String(raw.id ?? raw.event_id ?? raw.eventId ?? ""),
-    type: normalizePlatformActivityType(
-      raw.type ?? raw.event_type ?? raw.eventType,
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId", "id"]),
+    invoice_title: stringField(raw, ["invoice_title", "invoiceTitle", "title"]),
+    face_value: numberField(raw, ["face_value", "faceValue", "amount"]),
+    funded_date: stringField(raw, ["funded_date", "fundedDate", "funded_at"]),
+    gross_proceeds: numberField(raw, ["gross_proceeds", "grossProceeds"]),
+    platform_fee: numberField(raw, ["platform_fee", "platformFee"]),
+    net_payout: numberField(raw, ["net_payout", "netPayout"]),
+    payout_status: enumField(
+      raw,
+      ["payout_status", "payoutStatus"],
+      ISSUER_PAYOUT_STATUSES,
+      "pending",
     ),
-    invoice_id: String(raw.invoice_id ?? raw.invoiceId ?? raw.invoice ?? ""),
-    title: String(raw.title ?? raw.invoice_title ?? raw.description ?? ""),
-    amount:
-      raw.amount !== undefined && raw.amount !== null
-        ? Number(raw.amount)
-        : undefined,
-    created_at: String(raw.created_at ?? raw.createdAt ?? raw.timestamp ?? ""),
+    transaction_hash: optionalStringField(raw, [
+      "transaction_hash",
+      "transactionHash",
+    ]),
+  };
+}
+
+function normalizeLeaderboardInvestor(input: unknown): LeaderboardInvestor {
+  const raw = asRecord(input);
+  return {
+    address: stringField(raw, [
+      "address",
+      "wallet",
+      "wallet_address",
+      "walletAddress",
+    ]),
+    total_committed: numberField(raw, [
+      "total_committed",
+      "totalCommitted",
+      "total",
+    ]),
+    invoice_count: numberField(raw, [
+      "invoice_count",
+      "invoiceCount",
+      "invoices_count",
+    ]),
+  };
+}
+
+function normalizePlatformActivityEvent(
+  input: unknown,
+): PlatformActivityEvent {
+  const raw = asRecord(input);
+  return {
+    id: stringField(raw, ["id", "event_id", "eventId"]),
+    type: normalizePlatformActivityType(
+      firstDefined(raw, ["type", "event_type", "eventType"]),
+    ),
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId", "invoice"]),
+    title: stringField(raw, ["title", "invoice_title", "description"]),
+    amount: optionalNumberField(raw, ["amount"]),
+    created_at: stringField(raw, ["created_at", "createdAt", "timestamp"]),
   };
 }
 
@@ -5374,41 +5673,51 @@ function buildResaleListingParams(
   return params;
 }
 
-function normalizeResaleListing(raw: any): ResaleListing {
-  const quantity = Number(
-    raw.quantity ?? raw.shares ?? raw.shares_offered ?? 0,
-  );
-  const remaining = Number(
-    raw.remaining_quantity ?? raw.remaining ?? raw.shares_remaining ?? quantity,
+const RESALE_LISTING_STATUSES: ResaleListingStatus[] = [
+  "active",
+  "sold",
+  "cancelled",
+];
+
+function normalizeResaleListing(input: unknown): ResaleListing {
+  const raw = asRecord(input);
+  const quantity = numberField(raw, ["quantity", "shares", "shares_offered"]);
+  const remaining = numberField(
+    raw,
+    ["remaining_quantity", "remaining", "shares_remaining"],
+    quantity,
   );
 
   return {
-    id: String(raw.id ?? raw.listing_id),
-    invoice_id: String(raw.invoice_id ?? raw.invoiceId ?? ""),
-    invoice_title: String(
-      raw.invoice_title ?? raw.invoiceTitle ?? raw.title ?? "",
-    ),
-    invoice_type: String(raw.invoice_type ?? raw.invoiceType ?? "other"),
-    seller: String(raw.seller ?? raw.seller_address ?? ""),
+    id: stringField(raw, ["id", "listing_id"]),
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"]),
+    invoice_title: stringField(raw, ["invoice_title", "invoiceTitle", "title"]),
+    invoice_type: stringField(raw, ["invoice_type", "invoiceType"], "other"),
+    seller: stringField(raw, ["seller", "seller_address"]),
     quantity,
     remaining_quantity: remaining,
-    ask_price: Number(raw.ask_price ?? raw.askPrice ?? raw.price ?? 0),
-    maturity_value: Number(
-      raw.maturity_value ?? raw.maturityValue ?? raw.face_value ?? 0,
-    ),
-    maturity_date: String(
-      raw.maturity_date ?? raw.maturityDate ?? raw.due_date ?? "",
-    ),
-    listed_at: String(raw.listed_at ?? raw.listedAt ?? raw.created_at ?? ""),
-    status: (raw.status ?? "active") as ResaleListingStatus,
+    ask_price: numberField(raw, ["ask_price", "askPrice", "price"]),
+    maturity_value: numberField(raw, [
+      "maturity_value",
+      "maturityValue",
+      "face_value",
+    ]),
+    maturity_date: stringField(raw, [
+      "maturity_date",
+      "maturityDate",
+      "due_date",
+    ]),
+    listed_at: stringField(raw, ["listed_at", "listedAt", "created_at"]),
+    status: enumField(raw, ["status"], RESALE_LISTING_STATUSES, "active"),
   };
 }
 
-function normalizeKycStatus(raw: any): KycStatus {
-  const v = String(raw ?? "")
+function normalizeKycStatus(input: unknown): KycStatus {
+  const v = stringFrom(input)
     .toLowerCase()
     .replace(/[-\s]/g, "_");
-  if ((KYC_STATUSES as string[]).includes(v)) return v as KycStatus;
+  const known = KYC_STATUSES.find((option) => option === v);
+  if (known) return known;
   if (v === "notsubmitted" || v === "none" || v === "missing")
     return "not_submitted";
   if (v === "in_review" || v === "inreview" || v === "under_review")
@@ -5419,58 +5728,64 @@ function normalizeKycStatus(raw: any): KycStatus {
 const ADMIN_USER_ACCREDITATION_TIERS: AdminUserRowExtended["accreditation_tier"][] =
   ["unaccredited", "accredited", "qualified"];
 
-function normalizeDividendCycle(raw: any): DividendCycle {
-  const cycle = String(
-    raw.cycle ?? raw.cycle_id ?? raw.cycleId ?? raw.id ?? "",
-  );
-  const amount = Number(raw.amount ?? raw.claimable_amount ?? 0);
-  const distribution_date = String(
-    raw.distribution_date ??
-      raw.distributionDate ??
-      raw.date ??
-      raw.created_at ??
-      "",
-  );
-  const claimed = Boolean(raw.claimed ?? false);
+function normalizeDividendCycle(input: unknown): DividendCycle {
+  const raw = asRecord(input);
+  const cycle = stringField(raw, ["cycle", "cycle_id", "cycleId", "id"]);
+  const claimed = booleanField(raw, ["claimed"]);
   return {
     cycle,
-    cycle_id: raw.cycle_id ?? raw.cycleId ?? cycle,
-    amount,
-    distribution_date,
-    claimable: typeof raw.claimable === "boolean" ? raw.claimable : !claimed,
+    cycle_id: stringField(raw, ["cycle_id", "cycleId"], cycle),
+    amount: numberField(raw, ["amount", "claimable_amount"]),
+    distribution_date: stringField(raw, [
+      "distribution_date",
+      "distributionDate",
+      "date",
+      "created_at",
+    ]),
+    claimable:
+      typeof raw.claimable === "boolean" ? raw.claimable : !claimed,
     claimed,
-    transaction_hash: raw.transaction_hash ?? raw.transactionHash ?? null,
+    transaction_hash: nullableStringField(raw, [
+      "transaction_hash",
+      "transactionHash",
+    ]),
   };
 }
 
-function normalizeDividendClaimRecord(raw: any): DividendClaimRecord {
+function normalizeDividendClaimRecord(input: unknown): DividendClaimRecord {
+  const raw = asRecord(input);
   return {
-    cycle: String(raw.cycle ?? raw.cycle_id ?? ""),
-    amount: Number(raw.amount ?? 0),
-    claimed_at: String(raw.claimed_at ?? raw.claimedAt ?? raw.date ?? ""),
-    transaction_hash: String(
-      raw.transaction_hash ?? raw.transactionHash ?? raw.tx_hash ?? "",
-    ),
+    cycle: stringField(raw, ["cycle", "cycle_id"]),
+    amount: numberField(raw, ["amount"]),
+    claimed_at: stringField(raw, ["claimed_at", "claimedAt", "date"]),
+    transaction_hash: stringField(raw, [
+      "transaction_hash",
+      "transactionHash",
+      "tx_hash",
+    ]),
   };
 }
 
-function normalizeAccreditationTier(raw: any): AccreditationTier {
-  const v = String(raw ?? "").toLowerCase();
-  if ((ACCREDITATION_TIERS as string[]).includes(v))
-    return v as AccreditationTier;
+function normalizeAccreditationTier(input: unknown): AccreditationTier {
+  const v = stringFrom(input).toLowerCase();
+  const known = ACCREDITATION_TIERS.find((option) => option === v);
+  if (known) return known;
   if (v === "none" || v === "basic") return "unaccredited";
   if (v === "standard" || v === "verified") return "accredited";
   if (v === "institutional" || v === "sophisticated") return "qualified";
   return "unaccredited";
 }
 
-function normalizeFeeTierEntry(raw: any): FeeTierEntry {
+function normalizeFeeTierEntry(input: unknown): FeeTierEntry {
+  const raw = asRecord(input);
   return {
-    tier: String(raw.tier ?? raw.label ?? raw.name ?? ""),
-    min_volume: Number(raw.min_volume ?? raw.minVolume ?? raw.threshold ?? 0),
-    fee_percentage: Number(
-      raw.fee_percentage ?? raw.feePercentage ?? raw.fee ?? 0,
-    ),
+    tier: stringField(raw, ["tier", "label", "name"]),
+    min_volume: numberField(raw, ["min_volume", "minVolume", "threshold"]),
+    fee_percentage: numberField(raw, [
+      "fee_percentage",
+      "feePercentage",
+      "fee",
+    ]),
   };
 }
 
@@ -5481,28 +5796,38 @@ export const FEE_TIERS: FeeTierEntry[] = [
   { tier: "Platinum", min_volume: 1_000_000, fee_percentage: 1.0 },
 ];
 
-function normalizeReputationHistory(raw: any): ReputationScoreHistoryPoint[] {
-  const list = Array.isArray(raw) ? raw : (raw?.history ?? raw?.points ?? []);
-  return (Array.isArray(list) ? list : []).map((p: any) => ({
-    date: String(p.date ?? p.timestamp ?? p.created_at ?? ""),
-    score: Number(p.score ?? p.value ?? 0),
-  }));
+function normalizeReputationHistory(
+  input: unknown,
+): ReputationScoreHistoryPoint[] {
+  const list = Array.isArray(input)
+    ? input
+    : arrayField(asRecord(input), ["history", "points"]);
+  return list.map((entry) => {
+    const point = asRecord(entry);
+    return {
+      date: stringField(point, ["date", "timestamp", "created_at"]),
+      score: numberField(point, ["score", "value"]),
+    };
+  });
 }
 
-function normalizeInvoicePriceHistoryPoint(raw: any): InvoicePriceHistoryPoint {
+function normalizeInvoicePriceHistoryPoint(
+  input: unknown,
+): InvoicePriceHistoryPoint {
+  const raw = asRecord(input);
   return {
-    date: String(
-      raw.date ?? raw.timestamp ?? raw.listed_at ?? raw.created_at ?? "",
-    ),
-    price: Number(raw.price ?? raw.ask_price ?? raw.askPrice ?? 0),
-    quantity: Number(raw.quantity ?? raw.qty ?? 0),
+    date: stringField(raw, ["date", "timestamp", "listed_at", "created_at"]),
+    price: numberField(raw, ["price", "ask_price", "askPrice"]),
+    quantity: numberField(raw, ["quantity", "qty"]),
   };
 }
 
-function normalizePlatformActivityType(raw: any): PlatformActivityEventType {
-  const v = String(raw ?? "").toLowerCase();
-  if ((PLATFORM_ACTIVITY_TYPES as string[]).includes(v))
-    return v as PlatformActivityEventType;
+function normalizePlatformActivityType(
+  input: unknown,
+): PlatformActivityEventType {
+  const v = stringFrom(input).toLowerCase();
+  const known = PLATFORM_ACTIVITY_TYPES.find((option) => option === v);
+  if (known) return known;
   // Tolerate backend aliases.
   if (v === "investment" || v === "new investment") return "new_investment";
   if (v === "funded" || v === "invoice fully funded") return "invoice_funded";
@@ -5775,22 +6100,27 @@ function finiteOr(value: unknown, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export function normalizeInvoiceCover(raw: any, invoiceId: string): InvoiceCover {
-  const staked = Math.max(0, finiteOr(raw?.staked ?? raw?.staked_amount));
-  const maxCover = Math.max(0, finiteOr(raw?.max_cover ?? raw?.cover_cap));
+export function normalizeInvoiceCover(
+  input: unknown,
+  invoiceId: string,
+): InvoiceCover {
+  const raw = asRecord(input);
+  const staked = Math.max(0, numberField(raw, ["staked", "staked_amount"]));
+  const maxCover = Math.max(0, numberField(raw, ["max_cover", "cover_cap"]));
+  const remainingCapacity = nullableNumberField(raw, ["remaining_capacity"]);
   const remaining =
-    raw?.remaining_capacity != null
-      ? Math.max(0, finiteOr(raw.remaining_capacity))
+    remainingCapacity !== null
+      ? Math.max(0, remainingCapacity)
       : Math.max(0, maxCover - staked);
   return {
-    invoice_id: raw?.invoice_id ?? invoiceId,
+    invoice_id: stringField(raw, ["invoice_id"], invoiceId),
     staked,
     max_cover: maxCover,
     remaining_capacity: remaining,
-    premium_rate: Math.max(0, finiteOr(raw?.premium_rate)),
-    loss_absorbed: Math.max(0, finiteOr(raw?.loss_absorbed)),
-    user_stake: Math.max(0, finiteOr(raw?.user_stake)),
-    user_released: Boolean(raw?.user_released),
+    premium_rate: Math.max(0, numberField(raw, ["premium_rate"])),
+    loss_absorbed: Math.max(0, numberField(raw, ["loss_absorbed"])),
+    user_stake: Math.max(0, numberField(raw, ["user_stake"])),
+    user_released: booleanField(raw, ["user_released"]),
   };
 }
 
@@ -5848,19 +6178,28 @@ export async function fetchUnderwritingPositions(
     `${API_BASE}/underwriting/positions?wallet=${encodeURIComponent(wallet)}`,
   );
   if (!res.ok) throw new Error("Failed to fetch underwriting positions");
-  const raw = await res.json();
-  const rows: any[] = Array.isArray(raw) ? raw : (raw?.positions ?? []);
-  return rows.map((row) => ({
-    invoice_id: String(row.invoice_id),
-    invoice_title: row.invoice_title ?? String(row.invoice_id),
-    staked: finiteOr(row.staked),
-    premium_rate: finiteOr(row.premium_rate),
-    premium_earned: finiteOr(row.premium_earned),
-    loss_absorbed: finiteOr(row.loss_absorbed),
-    status: (["active", "claimable", "released", "absorbed"].includes(row.status)
-      ? row.status
-      : "active") as UnderwritingPositionStatus,
-  }));
+  const raw: unknown = await res.json();
+  const rows: unknown[] = Array.isArray(raw)
+    ? raw
+    : arrayField(asRecord(raw), ["positions"]);
+  return rows.map((entry) => {
+    const row = asRecord(entry);
+    const invoiceId = stringField(row, ["invoice_id"]);
+    return {
+      invoice_id: invoiceId,
+      invoice_title: stringField(row, ["invoice_title"], invoiceId),
+      staked: numberField(row, ["staked"]),
+      premium_rate: numberField(row, ["premium_rate"]),
+      premium_earned: numberField(row, ["premium_earned"]),
+      loss_absorbed: numberField(row, ["loss_absorbed"]),
+      status: enumField(
+        row,
+        ["status"],
+        ["active", "claimable", "released", "absorbed"] as const,
+        "active",
+      ),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -5883,13 +6222,18 @@ export async function fetchOperators(
     { headers: authHeaders(token) },
   );
   if (!res.ok) throw new Error("Failed to fetch operators");
-  const raw = await res.json();
-  const rows: any[] = Array.isArray(raw) ? raw : (raw?.operators ?? []);
-  return rows.map((row) => ({
-    address: String(row.address ?? row.operator),
-    expires_at: String(row.expires_at),
-    approved_at: row.approved_at ?? null,
-  }));
+  const raw: unknown = await res.json();
+  const rows: unknown[] = Array.isArray(raw)
+    ? raw
+    : arrayField(asRecord(raw), ["operators"]);
+  return rows.map((entry) => {
+    const row = asRecord(entry);
+    return {
+      address: stringField(row, ["address", "operator"]),
+      expires_at: stringField(row, ["expires_at"]),
+      approved_at: nullableStringField(row, ["approved_at"]),
+    };
+  });
 }
 
 export async function approveOperator(
@@ -5976,17 +6320,23 @@ export async function fetchEscapePositions(wallet: string): Promise<EscapePositi
     `${API_BASE}/protocol/escape/positions?wallet=${encodeURIComponent(wallet)}`,
   );
   if (!res.ok) throw new Error(await readErrorMessage(res, "Failed to fetch escape positions"));
-  const raw = await res.json();
-  const rows: any[] = Array.isArray(raw) ? raw : (raw?.positions ?? []);
-  return rows.map((row) => ({
-    invoice_id: String(row.invoice_id),
-    invoice_title: row.invoice_title ?? String(row.invoice_id),
-    committed: finiteOr(row.committed),
-    recoverable: finiteOr(row.recoverable ?? row.preview_amount),
-    withdrawn: Boolean(row.withdrawn),
-    withdrawn_at: row.withdrawn_at ?? null,
-    tx_hash: row.tx_hash ?? null,
-  }));
+  const raw: unknown = await res.json();
+  const rows: unknown[] = Array.isArray(raw)
+    ? raw
+    : arrayField(asRecord(raw), ["positions"]);
+  return rows.map((entry) => {
+    const row = asRecord(entry);
+    const invoiceId = stringField(row, ["invoice_id"]);
+    return {
+      invoice_id: invoiceId,
+      invoice_title: stringField(row, ["invoice_title"], invoiceId),
+      committed: numberField(row, ["committed"]),
+      recoverable: numberField(row, ["recoverable", "preview_amount"]),
+      withdrawn: booleanField(row, ["withdrawn"]),
+      withdrawn_at: nullableStringField(row, ["withdrawn_at"]),
+      tx_hash: nullableStringField(row, ["tx_hash"]),
+    };
+  });
 }
 
 export async function submitEscapeWithdraw(
@@ -6034,14 +6384,20 @@ function roundStroops(value: number): number {
  * clamped to the commitment and the refund is derived from it, never read
  * independently, so `net_refund + fee_amount === commitment` holds.
  */
-export function normalizeExitPreview(raw: any, invoiceId: string): ExitPreview {
-  const commitment = Math.max(0, finiteOr(raw?.commitment));
-  const waived = Boolean(raw?.fee_waived);
+export function normalizeExitPreview(
+  input: unknown,
+  invoiceId: string,
+): ExitPreview {
+  const raw = asRecord(input);
+  const commitment = Math.max(0, numberField(raw, ["commitment"]));
+  const waived = booleanField(raw, ["fee_waived"]);
+  const feeBps = nullableNumberField(raw, ["fee_bps"]);
   const feePercent = waived
     ? 0
-    : raw?.fee_bps != null
-      ? finiteOr(raw.fee_bps) / 100
-      : Math.max(0, finiteOr(raw?.fee_percent));
+    : feeBps !== null
+      ? feeBps / 100
+      : Math.max(0, numberField(raw, ["fee_percent"]));
+  const feeAmountValue = nullableNumberField(raw, ["fee_amount"]);
   const feeAmount = waived
     ? 0
     : roundStroops(
@@ -6049,23 +6405,24 @@ export function normalizeExitPreview(raw: any, invoiceId: string): ExitPreview {
           commitment,
           Math.max(
             0,
-            raw?.fee_amount != null ? finiteOr(raw.fee_amount) : (commitment * feePercent) / 100,
+            feeAmountValue !== null
+              ? feeAmountValue
+              : (commitment * feePercent) / 100,
           ),
         ),
       );
+  const nextFeeBps = nullableNumberField(raw, ["next_fee_bps"]);
   const nextPercent =
-    raw?.next_fee_bps != null
-      ? finiteOr(raw.next_fee_bps) / 100
-      : raw?.next_fee_percent != null
-        ? finiteOr(raw.next_fee_percent)
-        : null;
+    nextFeeBps !== null
+      ? nextFeeBps / 100
+      : nullableNumberField(raw, ["next_fee_percent"]);
   let trend: ExitFeeTrend = "flat";
   if (nextPercent != null && !waived) {
     if (nextPercent > feePercent) trend = "rising";
     else if (nextPercent < feePercent) trend = "falling";
   }
   return {
-    invoice_id: raw?.invoice_id ?? invoiceId,
+    invoice_id: stringField(raw, ["invoice_id"], invoiceId),
     commitment,
     fee_percent: feePercent,
     fee_amount: feeAmount,
@@ -6073,7 +6430,9 @@ export function normalizeExitPreview(raw: any, invoiceId: string): ExitPreview {
     fee_waived: waived,
     trend,
     next_fee_percent: waived ? null : nextPercent,
-    next_change_at: waived ? null : (raw?.next_change_at ?? null),
+    next_change_at: waived
+      ? null
+      : nullableStringField(raw, ["next_change_at"]),
   };
 }
 
@@ -6277,53 +6636,83 @@ export interface InvoiceAssignment {
   updated_at?: string | null;
 }
 
-function normalizeInvoiceAssignment(raw: any, invoiceId: string): InvoiceAssignment {
-  const consentsRaw = raw?.consents ?? {};
+const INVOICE_ASSIGNMENT_STATUSES: InvoiceAssignmentStatus[] = [
+  "none",
+  "pending",
+  "finalized",
+  "cancelled",
+];
+
+function normalizeInvoiceAssignment(
+  input: unknown,
+  invoiceId: string,
+): InvoiceAssignment {
+  const raw = asRecord(input);
+  const consentsRaw = recordField(raw, ["consents"]) ?? {};
+  const consentFrom = (
+    consentKeys: readonly string[],
+    rawKeys: readonly string[],
+  ): boolean =>
+    optionalBooleanField(consentsRaw, consentKeys) ??
+    booleanField(raw, rawKeys);
   const consents: InvoiceAssignmentConsents = {
-    issuer: Boolean(consentsRaw.issuer ?? raw?.issuer_consented ?? raw?.issuerConsented ?? false),
-    old_debtor: Boolean(
-      consentsRaw.old_debtor ??
-        consentsRaw.oldDebtor ??
-        raw?.old_debtor_consented ??
-        raw?.oldDebtorConsented ??
-        false,
+    issuer: consentFrom(["issuer"], ["issuer_consented", "issuerConsented"]),
+    old_debtor: consentFrom(
+      ["old_debtor", "oldDebtor"],
+      ["old_debtor_consented", "oldDebtorConsented"],
     ),
-    new_debtor: Boolean(
-      consentsRaw.new_debtor ??
-        consentsRaw.newDebtor ??
-        raw?.new_debtor_consented ??
-        raw?.newDebtorConsented ??
-        false,
+    new_debtor: consentFrom(
+      ["new_debtor", "newDebtor"],
+      ["new_debtor_consented", "newDebtorConsented"],
     ),
   };
 
   const allConsented = consents.issuer && consents.old_debtor && consents.new_debtor;
-  const proposed =
-    raw?.proposed_new_debtor ?? raw?.proposedNewDebtor ?? raw?.new_debtor ?? null;
-  const oldDebtor = String(raw?.old_debtor ?? raw?.oldDebtor ?? raw?.current_debtor ?? "");
+  const proposed = nullableStringField(raw, [
+    "proposed_new_debtor",
+    "proposedNewDebtor",
+    "new_debtor",
+  ]);
+  const oldDebtor = stringField(raw, [
+    "old_debtor",
+    "oldDebtor",
+    "current_debtor",
+  ]);
 
-  let status: InvoiceAssignmentStatus = (raw?.status ?? "none") as InvoiceAssignmentStatus;
+  let status = enumField(
+    raw,
+    ["status"],
+    INVOICE_ASSIGNMENT_STATUSES,
+    "none",
+  );
   if (status === "pending" && allConsented && proposed) {
     status = "finalized";
   }
 
   const currentDebtor =
     status === "finalized" && proposed
-      ? String(proposed)
-      : String(raw?.current_debtor ?? raw?.currentDebtor ?? oldDebtor);
+      ? proposed
+      : stringField(raw, ["current_debtor", "currentDebtor"], oldDebtor);
 
   return {
-    invoice_id: String(raw?.invoice_id ?? raw?.invoiceId ?? invoiceId),
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
     status,
-    issuer_address: String(raw?.issuer_address ?? raw?.issuerAddress ?? raw?.issuer ?? ""),
+    issuer_address: stringField(raw, [
+      "issuer_address",
+      "issuerAddress",
+      "issuer",
+    ]),
     current_debtor: currentDebtor,
     old_debtor: oldDebtor,
-    proposed_new_debtor: proposed ? String(proposed) : null,
+    proposed_new_debtor: proposed,
     consents,
-    is_disputed: Boolean(raw?.is_disputed ?? raw?.isDisputed ?? false),
-    is_settling: Boolean(raw?.is_settling ?? raw?.isSettling ?? false),
-    blocked_reason: raw?.blocked_reason ?? raw?.blockedReason ?? null,
-    updated_at: raw?.updated_at ?? raw?.updatedAt ?? null,
+    is_disputed: booleanField(raw, ["is_disputed", "isDisputed"]),
+    is_settling: booleanField(raw, ["is_settling", "isSettling"]),
+    blocked_reason: nullableStringField(raw, [
+      "blocked_reason",
+      "blockedReason",
+    ]),
+    updated_at: nullableStringField(raw, ["updated_at", "updatedAt"]),
   };
 }
 
@@ -6429,8 +6818,12 @@ export function calculateRestructureRecovery(
   return Math.round(recovery * 100) / 100;
 }
 
-function normalizeRestructureProposal(raw: any, invoiceId: string): RestructureProposal {
-  const rawStatus = String(raw?.status ?? "active").toLowerCase();
+function normalizeRestructureProposal(
+  input: unknown,
+  invoiceId: string,
+): RestructureProposal {
+  const raw = asRecord(input);
+  const rawStatus = stringField(raw, ["status"], "active").toLowerCase();
   const status: RestructureProposalStatus =
     rawStatus === "executed"
       ? "executed"
@@ -6438,39 +6831,60 @@ function normalizeRestructureProposal(raw: any, invoiceId: string): RestructureP
         ? "failed"
         : "active";
 
+  const votedWalletsRaw = recordField(raw, ["voted_wallets"]);
+  const voted_wallets = votedWalletsRaw
+    ? Object.fromEntries(
+        Object.entries(votedWalletsRaw).filter(
+          (entry): entry is [string, RestructureVoteDecision] =>
+            entry[1] === "accept" || entry[1] === "reject",
+        ),
+      )
+    : undefined;
+  const userVote = firstDefined(raw, ["user_vote", "userVote"]);
   return {
-    id: String(raw?.id ?? raw?.proposal_id ?? `restructure-${invoiceId}`),
-    invoice_id: String(raw?.invoice_id ?? raw?.invoiceId ?? invoiceId),
-    haircut_percentage: Number(
-      raw?.haircut_percentage ?? raw?.haircutPercentage ?? raw?.haircut ?? 0,
+    id: stringField(raw, ["id", "proposal_id"], `restructure-${invoiceId}`),
+    invoice_id: stringField(raw, ["invoice_id", "invoiceId"], invoiceId),
+    haircut_percentage: numberField(raw, [
+      "haircut_percentage",
+      "haircutPercentage",
+      "haircut",
+    ]),
+    new_due_date: stringField(raw, [
+      "new_due_date",
+      "newDueDate",
+      "proposed_due_date",
+    ]),
+    total_principal: numberField(raw, [
+      "total_principal",
+      "totalPrincipal",
+      "total_weight",
+    ]),
+    accepted_principal: numberField(raw, [
+      "accepted_principal",
+      "acceptedPrincipal",
+      "votes_for",
+    ]),
+    rejected_principal: numberField(raw, [
+      "rejected_principal",
+      "rejectedPrincipal",
+      "votes_against",
+    ]),
+    supermajority_threshold_pct: numberField(
+      raw,
+      [
+        "supermajority_threshold_pct",
+        "supermajorityThresholdPct",
+        "supermajority_threshold",
+        "threshold_pct",
+      ],
+      66.67,
     ),
-    new_due_date: String(
-      raw?.new_due_date ?? raw?.newDueDate ?? raw?.proposed_due_date ?? "",
-    ),
-    total_principal: Number(
-      raw?.total_principal ?? raw?.totalPrincipal ?? raw?.total_weight ?? 0,
-    ),
-    accepted_principal: Number(
-      raw?.accepted_principal ?? raw?.acceptedPrincipal ?? raw?.votes_for ?? 0,
-    ),
-    rejected_principal: Number(
-      raw?.rejected_principal ?? raw?.rejectedPrincipal ?? raw?.votes_against ?? 0,
-    ),
-    supermajority_threshold_pct: Number(
-      raw?.supermajority_threshold_pct ??
-        raw?.supermajorityThresholdPct ??
-        raw?.supermajority_threshold ??
-        raw?.threshold_pct ??
-        66.67,
-    ),
-    ends_at: String(raw?.ends_at ?? raw?.endsAt ?? ""),
+    ends_at: stringField(raw, ["ends_at", "endsAt"]),
     status,
-    voted_wallets:
-      raw?.voted_wallets && typeof raw.voted_wallets === "object"
-        ? raw.voted_wallets
-        : undefined,
-    user_vote: raw?.user_vote ?? raw?.userVote ?? null,
-    reason: raw?.reason ?? null,
+    voted_wallets,
+    user_vote:
+      userVote === "accept" || userVote === "reject" ? userVote : null,
+    reason: nullableStringField(raw, ["reason"]),
   };
 }
 

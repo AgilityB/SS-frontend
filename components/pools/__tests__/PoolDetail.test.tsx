@@ -25,6 +25,20 @@ vi.mock("@/context/WalletContext", () => ({
 
 vi.mock("@/hooks/usePageTitle", () => ({ usePageTitle: () => {} }));
 
+vi.mock("@/hooks/useRedemptionQueue", () => ({
+  useRedemptionQueue: () => ({
+    requests: [],
+    userShares: 0,
+    currentNav: 1,
+    queuePosition: null,
+    epoch: { epoch_number: 1, filled_shares: 0, cap_shares: 0 },
+    isLoading: false,
+    isError: false,
+  }),
+  useRequestRedemption: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCancelRedemption: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
 const pool: InvoicePool = {
   id: "pool-1",
   name: "Diversified basket",

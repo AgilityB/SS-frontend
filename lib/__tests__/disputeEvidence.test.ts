@@ -47,8 +47,12 @@ describe("disputeEvidence", () => {
         baseTime
       );
 
-      const lastEvent = dispute.events[dispute.events.length - 1];
-      expect(lastEvent.title).toBe("Notice of Breach");
+      // Events are kept in chronological order and the mock timeline is
+      // relative to Date.now(), so locate the added event by title rather
+      // than assuming it sorts last.
+      const lastEvent = dispute.events.find((event) => event.title === "Notice of Breach");
+      expect(lastEvent).toBeDefined();
+      if (!lastEvent) throw new Error("added evidence event missing");
       expect(lastEvent.actorRole).toBe("issuer");
       expect(lastEvent.evidenceType).toBe("text");
       expect(lastEvent.immutableHash).toMatch(/^0x[0-9a-fA-F]+/);

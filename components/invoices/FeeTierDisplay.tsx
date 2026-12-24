@@ -13,10 +13,10 @@ const FEE_TOOLTIP = "Platform fee depends on 24h trading volume. Higher volume u
 export function FeeTierDisplay({ amount, loyalty }: { amount?: number | null; loyalty?: InvestorLoyalty | null }) {
   const { data, isLoading } = useFeeTier();
   if (isLoading) return <div data-testid="fee-tier-loading" aria-busy="true"><Skeleton className="h-6 w-44" /></div>;
-  if (!data) return null;
+  if (!data || typeof data.fee_percentage !== "number") return null;
 
   const feeAmount = typeof amount === "number" ? (amount * data.fee_percentage) / 100 : null;
-  const loyaltyTier = loyalty?.tiers.find((tier) => tier.tier === loyalty.tier);
+  const loyaltyTier = loyalty?.tiers?.find((tier) => tier.tier === loyalty.tier);
   const loyaltyDiscount = loyaltyTier?.fee_discount ?? 0;
   const discountedFeeAmount = feeAmount !== null && loyaltyDiscount > 0
     ? feeAmount * (1 - loyaltyDiscount / 100)
@@ -47,9 +47,9 @@ export function FeeTierDisplay({ amount, loyalty }: { amount?: number | null; lo
             <p className="mb-2 text-xs text-muted-foreground">{FEE_TOOLTIP}</p>
             <table className="w-full text-xs">
               <thead><tr className="text-left text-muted-foreground"><th className="py-1 pr-2">Tier</th><th className="py-1 pr-2">Min 24h volume</th><th className="py-1 text-right">Fee</th></tr></thead>
-              <tbody>{data.tiers.map((tier) => <tr key={tier.tier} className={tier.tier === data.tier_label ? "font-semibold" : undefined}><td className="py-1 pr-2">{tier.tier}</td><td className="py-1 pr-2">{tier.min_volume.toLocaleString()} XLM</td><td className="py-1 text-right">{tier.fee_percentage}%</td></tr>)}</tbody>
+              <tbody>{(data.tiers ?? []).map((tier) => <tr key={tier.tier} className={tier.tier === data.tier_label ? "font-semibold" : undefined}><td className="py-1 pr-2">{tier.tier}</td><td className="py-1 pr-2">{tier.min_volume.toLocaleString()} XLM</td><td className="py-1 text-right">{tier.fee_percentage}%</td></tr>)}</tbody>
             </table>
-            <p className="mt-2 text-xs text-muted-foreground">24h volume: {data.volume_24h.toLocaleString()} XLM</p>
+            <p className="mt-2 text-xs text-muted-foreground">24h volume: {(data.volume_24h ?? 0).toLocaleString()} XLM</p>
           </PopoverContent>
         </Popover>
       </div>

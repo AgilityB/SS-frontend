@@ -90,6 +90,7 @@ export function SettleNowButton({
         type="button"
         onClick={() => setConfirmOpen(true)}
         disabled={!isSettleable || mutation.isPending}
+        aria-busy={mutation.isPending}
         data-testid="settle-now-button"
         title={disabledReason ?? undefined}
       >
@@ -110,11 +111,17 @@ export function SettleNowButton({
 
       {isSettleable && (
         <Badge variant="secondary" data-testid="settle-bounty-badge">
-          Keeper bounty: {data.bounty_amount.toLocaleString()} XLM
+          Keeper bounty: {(data.bounty_amount ?? 0).toLocaleString()} XLM
         </Badge>
       )}
 
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          // Keep the dialog (and its pending state) put while settling.
+          if (!mutation.isPending) setConfirmOpen(open);
+        }}
+      >
         <DialogContent data-testid="settle-confirm-dialog">
           <DialogHeader>
             <DialogTitle>Confirm permissionless settlement</DialogTitle>
@@ -129,13 +136,13 @@ export function SettleNowButton({
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Keeper bounty</span>
               <span className="font-semibold text-green-600" data-testid="settle-confirm-bounty">
-                {data.bounty_amount.toLocaleString()} XLM
+                {(data.bounty_amount ?? 0).toLocaleString()} XLM
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Estimated network fee</span>
               <span className="font-mono" data-testid="settle-confirm-fee">
-                {data.estimated_network_fee.toLocaleString()} XLM
+                {(data.estimated_network_fee ?? 0).toLocaleString()} XLM
               </span>
             </div>
           </div>
@@ -153,6 +160,7 @@ export function SettleNowButton({
               type="button"
               onClick={handleConfirm}
               disabled={mutation.isPending || !isSettleable}
+              aria-busy={mutation.isPending}
               data-testid="settle-confirm-submit"
             >
               {mutation.isPending ? (

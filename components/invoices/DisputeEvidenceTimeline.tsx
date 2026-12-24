@@ -178,15 +178,6 @@ export function DisputeEvidenceTimeline({
           setSubmissionError("Choose a file to upload as evidence");
           return;
         }
-        if (!fileCid.trim()) {
-          setSubmissionError("File CID is required");
-          return;
-        }
-        payload = {
-          fileName: fileName.trim(),
-          fileCid: fileCid.trim(),
-          fileMimeType: "application/pdf",
-          fileSizeBytes: 102400,
         // Only the CID returned by the document API is recorded (#817).
         const uploaded = await onUploadFile(evidenceFile);
         payload = {
@@ -200,8 +191,6 @@ export function DisputeEvidenceTimeline({
           setSubmissionError("Attestation claim description is required");
           return;
         }
-        if (!attestationSignature.trim()) {
-          setSubmissionError("Attestation signature is required");
         // Real wallet signature over the canonical claim message (#817).
         const signature = await onSignAttestation({
           invoiceId,
@@ -215,7 +204,6 @@ export function DisputeEvidenceTimeline({
         payload = {
           attestationSigner: currentUserAddress,
           attestationClaim: attestationClaim.trim(),
-          attestationSignature: attestationSignature.trim(),
           attestationSignature: signature,
         };
       }
@@ -373,7 +361,7 @@ export function DisputeEvidenceTimeline({
             <div className="flex-1">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-muted-foreground">Required Action & Deadline</p>
-                <Badge variant="outline" className="text-[10px] uppercase font-mono">
+                <Badge variant="outline" className="text-xs uppercase font-mono">
                   {dispute.sla.requiredAction.targetRole}
                 </Badge>
               </div>
@@ -500,7 +488,7 @@ export function DisputeEvidenceTimeline({
                         {evt.evidenceType}
                       </Badge>
                       {evt.isConfidential && (
-                        <Badge variant="destructive" className="text-[10px]">
+                        <Badge variant="destructive" className="text-xs">
                           Confidential
                         </Badge>
                       )}
@@ -524,7 +512,7 @@ export function DisputeEvidenceTimeline({
                       <FileText className="h-5 w-5 text-primary" />
                       <div>
                         <div className="font-medium">{evt.payload.fileName}</div>
-                        <div className="font-mono text-[10px] text-muted-foreground">
+                        <div className="font-mono text-xs text-muted-foreground">
                           IPFS CID: {evt.payload.fileCid}
                         </div>
                       </div>
@@ -538,13 +526,13 @@ export function DisputeEvidenceTimeline({
                         Cryptographic Attestation
                       </div>
                       <p className="text-muted-foreground">{evt.payload.attestationClaim}</p>
-                      <div className="font-mono text-[10px] text-muted-foreground truncate">
+                      <div className="font-mono text-xs text-muted-foreground truncate">
                         Signature: {evt.payload.attestationSignature}
                       </div>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-1 border-t text-[11px] text-muted-foreground">
+                  <div className="flex items-center justify-between pt-1 border-t text-xs text-muted-foreground">
                     <span className="font-mono truncate max-w-xs">
                       Signer: {evt.actorAddress}
                     </span>

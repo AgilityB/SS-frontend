@@ -5,7 +5,7 @@ import { useDestinations } from "../useDestinations";
 import { DESTINATIONS_STORAGE_KEY } from "@/lib/destinations";
 
 const VALID = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
-const OTHER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHFAAAA";
+const OTHER = "GDS63336SMAQPGXTGEYM4DIG7Q6UGS67ZAWFSBBS3WQZA2IUU5D4HYTK";
 
 function respond(status: number, body: unknown) {
   return {

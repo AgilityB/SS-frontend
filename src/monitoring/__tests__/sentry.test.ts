@@ -29,6 +29,7 @@ vi.mock("@sentry/react", async (importOriginal) => {
 
 describe("Sentry Error Monitoring & Data Scrubbing (Issue #761)", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://example@sentry.invalid/1");
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -165,23 +166,26 @@ describe("Sentry Error Monitoring & Data Scrubbing (Issue #761)", () => {
   });
 
   describe("Context and Tagging", () => {
-    it("attaches route context", () => {
+    it("attaches route context", async () => {
       setRouteContext("/marketplace");
+      await vi.waitFor(() => expect(Sentry.setTag).toHaveBeenCalled());
       expect(Sentry.setTag).toHaveBeenCalledWith("route", "/marketplace");
       expect(Sentry.setContext).toHaveBeenCalledWith("route", { current: "/marketplace" });
     });
 
-    it("attaches wallet context without exposing full address", () => {
+    it("attaches wallet context without exposing full address", async () => {
       const pubkey = "GBVOL6UBVR5S7GDOB4N627WRK4G24D6SOHR2JXZB6TVO223J25E47G23";
       setWalletNetworkContext({ address: pubkey, network: "testnet" });
 
+      await vi.waitFor(() => expect(Sentry.setUser).toHaveBeenCalled());
       expect(Sentry.setTag).toHaveBeenCalledWith("stellar_network", "testnet");
       expect(Sentry.setTag).toHaveBeenCalledWith("wallet_connected", "true");
       expect(Sentry.setUser).toHaveBeenCalledWith({ id: "GBVO...7G23" });
     });
 
-    it("handles disconnected wallet context", () => {
+    it("handles disconnected wallet context", async () => {
       setWalletNetworkContext({ address: null, network: "public" });
+      await vi.waitFor(() => expect(Sentry.setUser).toHaveBeenCalledWith(null));
       expect(Sentry.setTag).toHaveBeenCalledWith("wallet_connected", "false");
       expect(Sentry.setUser).toHaveBeenCalledWith(null);
     });
