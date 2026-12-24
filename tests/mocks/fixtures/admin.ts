@@ -31,4 +31,5 @@ export const mockAdminInvoicesResponse: AdminInvoicesResponse = {
 
 export const mockProtocolStatus: ProtocolStatus = {
   paused: false,
+  min_investment: 500,
 };

@@ -13,9 +13,7 @@ const mockCaptureException = vi.fn().mockReturnValue("evt-123");
 
 vi.mock("@/src/monitoring/sentry", () => ({
   setRouteContext: (...args: unknown[]) => mockSetRouteContext(...args),
-  Sentry: {
-    captureException: (...args: unknown[]) => mockCaptureException(...args),
-  },
+  captureExceptionLazy: (...args: unknown[]) => Promise.resolve(mockCaptureException(...args)),
 }));
 
 const ROUTE_ERRORS = [
@@ -47,6 +45,7 @@ const ROUTE_ERRORS = [
 
 describe("Route-group error boundaries (issue #866)", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://example@sentry.invalid/1");
     vi.clearAllMocks();
     vi.spyOn(logger, "logError").mockImplementation(() => {});
   });

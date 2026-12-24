@@ -1,4 +1,5 @@
 import "@/lib/env"; // Validate configured values before rendering any route.
+import { staticMetadata, siteOrigin } from "@/lib/public-route-metadata";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Providers } from "@/components/providers";
@@ -19,7 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = resolveLocale({
     cookie: (await cookies()).get(LOCALE_COOKIE)?.value,
   });
-  return LOCALE_METADATA[locale];
+  return {
+    ...staticMetadata(""),
+    ...LOCALE_METADATA[locale],
+    metadataBase: siteOrigin(),
+  };
 }
 
 export default async function RootLayout({

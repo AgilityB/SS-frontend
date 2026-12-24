@@ -35,7 +35,7 @@ export function BuyKeyPanel({ creatorKey, supply }: BuyKeyPanelProps) {
 
   const handleBuy = async () => {
     if (!address) {
-      await loginWithWallet();
+      await loginWithWallet().catch(() => {});
       return;
     }
 

@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { CollateralHealthCard } from "../CollateralHealthCard";
 
-const mockUseCollateralHealth = vi.fn();
+const { mockUseCollateralHealth } = vi.hoisted(() => ({
+  mockUseCollateralHealth: vi.fn(),
+}));
 vi.mock("@/hooks/useCollateralHealth", () => ({ useCollateralHealth: mockUseCollateralHealth }));
 vi.mock("@/components/invoices/TopUpCollateralModal", () => ({ TopUpCollateralModal: () => null }));
 vi.mock("@/components/invoices/CollateralWithdrawalModal", () => ({ CollateralWithdrawalModal: () => null }));

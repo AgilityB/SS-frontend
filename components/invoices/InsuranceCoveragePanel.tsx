@@ -51,7 +51,7 @@ export function InsuranceCoveragePanel({ invoiceId }: { invoiceId: string }) {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><CardTitle className="text-base">Insurance coverage</CardTitle><CardDescription>{coverage?.provider ?? "No provider on record"}{coverage?.policy_number ? ` · Policy ${coverage.policy_number}` : ""}</CardDescription></div>
-          {coverage && <Badge variant={coverage.status === "active" ? "default" : coverage.status === "expired" ? "destructive" : "outline"}>{coverage.status.replaceAll("_", " ")}</Badge>}
+          {coverage && <Badge variant={coverage.status === "active" ? "default" : coverage.status === "expired" ? "destructive" : "outline"}>{(coverage.status ?? "unknown").replaceAll("_", " ")}</Badge>}
         </div>
       </CardHeader>
       <CardContent className="space-y-5">

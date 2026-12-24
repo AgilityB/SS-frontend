@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ReferralTierPanel } from "@/components/referrals/ReferralTierPanel";
 import { ReferralMetricsCards } from "@/components/referrals/ReferralMetricsCards";
+import { ReferralCodeCard } from "@/components/referrals/ReferralCodeCard";
 import { ReferralAccountsTable } from "@/components/referrals/ReferralAccountsTable";
 import { REFERRAL_TIER_QUERY_KEY } from "@/hooks/useReferralTier";
 import { useReferralProgramme } from "@/hooks/useReferralProgramme";

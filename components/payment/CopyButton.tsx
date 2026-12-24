@@ -1,19 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 
 /** Copies the exact value shown beside it. */
 export function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+  const { copy, copied } = useCopyToClipboard() as unknown as {
+    copy: (value: string) => Promise<boolean>;
+    copied: boolean;
   };
 
   return (
@@ -21,7 +15,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       type="button"
       variant="outline"
       size="sm"
-      onClick={copy}
+      onClick={() => void copy(value)}
       aria-label={`Copy ${label}`}
       data-testid={`copy-${label}`}
     >

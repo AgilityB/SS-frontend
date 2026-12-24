@@ -39,11 +39,18 @@ describe("recordView", () => {
   });
 
   it("handles localStorage being unavailable", () => {
-    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const setItem = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("localStorage unavailable");
     });
-    expect(() => recordView({ id: "1", title: "Inv", status: "open", amount: 100 })).not.toThrow();
-    setItem.mockRestore();
+    try {
+      expect(() => recordView({ id: "1", title: "Inv", status: "open", amount: 100 })).not.toThrow();
+      // The storage layer's memory fallback still serves the recorded view.
+      expect(getRecentViews().map((view) => view.id)).toContain("1");
+    } finally {
+      setItem.mockRestore();
+      // A successful write clears the memory-only fallback flag.
+      recordView({ id: "1", title: "Inv", status: "open", amount: 100 });
+    }
   });
 });
 
@@ -77,11 +84,16 @@ describe("getRecentViews", () => {
   });
 
   it("handles localStorage being unavailable", () => {
-    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    recordView({ id: "9", title: "Kept", status: "open", amount: 900 });
+    const getItem = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
       throw new Error("localStorage unavailable");
     });
-    const views = getRecentViews();
-    expect(views).toEqual([]);
-    getItem.mockRestore();
+    try {
+      // Reads fall back to the in-memory copy instead of throwing.
+      const views = getRecentViews();
+      expect(views.map((view) => view.id)).toEqual(["9"]);
+    } finally {
+      getItem.mockRestore();
+    }
   });
 });

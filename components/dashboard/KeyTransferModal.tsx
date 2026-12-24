@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Loader2, Send, X } from "lucide-react";
-import { StrKey } from "stellar-sdk";
+import { isValidStellarAddress } from "@/lib/stellarAddress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,7 @@ export function KeyTransferModal({
     const trimmedRecipient = recipient.trim();
 
     if (!trimmedRecipient) return null;
-    if (!StrKey.isValidEd25519PublicKey(trimmedRecipient)) {
+    if (!isValidStellarAddress(trimmedRecipient)) {
       return "Invalid Stellar address";
     }
     if (senderAddress && trimmedRecipient === senderAddress) {

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { logError } from "@/lib/logger";
-import { Sentry, setRouteContext } from "@/src/monitoring/sentry";
+import { captureExceptionLazy, setRouteContext } from "@/src/monitoring/sentry";
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -19,7 +19,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     logError("Unhandled root layout error", error);
     try {
       setRouteContext("global");
-      Sentry.captureException(error, {
+      void captureExceptionLazy(error, {
         tags: { route_group: "global" },
         extra: error.digest ? { digest: error.digest } : undefined,
       });

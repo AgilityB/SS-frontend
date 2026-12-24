@@ -4,19 +4,17 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import type { Invoice } from "@/lib/api";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { FundingProgressBar } from "@/components/invoices";
+import { FundingProgressBar } from "@/components/invoices/FundingProgressBar";
 import { OverdueChip } from "@/components/invoices/OverdueChip";
 import { DebtorStatusBadge } from "@/components/debtor/DebtorStatusBadge";
 import { Money } from "@/components/currency";
 import { NoteIndicator } from "@/components/marketplace/NoteIndicator";
-import {
-  BenchmarkChip,
-  CompareToggleButton,
-  InvoiceTagPills,
-  InvestorDemandMetrics,
-  NavChip,
-  SettlementCountdown,
-} from "@/components/marketplace";
+import { BenchmarkChip } from "@/components/marketplace/BenchmarkChip";
+import { CompareToggleButton } from "@/components/marketplace/CompareToggleButton";
+import { InvoiceTagPills } from "@/components/marketplace/InvoiceTagPills";
+import { InvestorDemandMetrics } from "@/components/marketplace/InvestorDemandMetrics";
+import { NavChip } from "@/components/marketplace/NavChip";
+import { SettlementCountdown } from "@/components/marketplace/SettlementCountdown";
 import { WatchlistButton } from "@/components/marketplace/WatchlistButton";
 import { Button } from "@/components/ui/button";
 

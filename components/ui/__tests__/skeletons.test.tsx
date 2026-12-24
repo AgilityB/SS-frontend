@@ -14,8 +14,8 @@ describe("content skeletons (issue #324)", () => {
     const skeleton = screen.getByTestId("invoice-card-skeleton");
     expect(skeleton).toHaveAttribute("aria-busy", "true");
     expect(skeleton.querySelector("[class*='animate-pulse']")).not.toBeNull();
-    // 4-col meta grid like the real marketplace invoice rows.
-    expect(container.querySelectorAll(".grid-cols-4")).toHaveLength(1);
+    // 4-col meta grid on sm+ (2-col at 320px to avoid overflow).
+    expect(container.querySelectorAll(".sm\\:grid-cols-4")).toHaveLength(1);
   });
 
   it("marks portfolio row skeletons as busy", () => {

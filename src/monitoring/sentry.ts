@@ -1,6 +1,35 @@
 import { env } from "@/lib/env";
 import * as Sentry from "@sentry/react";
 import type { ErrorEvent, EventHint } from "@sentry/react";
+import { scrubData, scrubString } from "./scrub";
+
+export { scrubData, scrubString } from "./scrub";
+
+type SentryClient = typeof import("@sentry/react");
+let clientPromise: Promise<SentryClient> | null = null;
+let initialized = false;
+
+/** Lazily loads @sentry/react so it stays out of the initial bundle (#879). */
+export function loadSentry(): Promise<SentryClient> {
+  clientPromise ??= import("@sentry/react");
+  return clientPromise;
+}
+
+function withSentry(fn: (Sentry: SentryClient) => void): void {
+  // No DSN configured (CI/local): do not download the Sentry chunk at all.
+  if (!getSentryDsn()) return;
+  void loadSentry().then(fn).catch(() => {});
+}
+
+export async function captureExceptionLazy(error: unknown, hint?: Parameters<SentryClient["captureException"]>[1]): Promise<string | undefined> {
+  if (!getSentryDsn()) return undefined;
+  try {
+    const Sentry = await loadSentry();
+    return Sentry.captureException(error, hint);
+  } catch {
+    return undefined;
+  }
+}
 import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 
 export const CONSENT_STORAGE_KEY = "ss-error-reporting-consent";
@@ -45,63 +74,6 @@ export function setErrorReportingConsent(consent: boolean): void {
   } catch {
     // ignore
   }
-}
-
-// Regex patterns for sensitive financial and cryptographic tokens
-const STELLAR_PUBKEY_REGEX = /\b(G[A-Z2-7]{55})\b/g;
-const STELLAR_SECRET_REGEX = /\b(S[A-Z2-7]{55})\b/g;
-const STELLAR_MUXED_REGEX = /\b(M[A-Z2-7]{68})\b/g;
-const EVM_ADDRESS_REGEX = /\b(0x[a-fA-F0-9]{40})\b/g;
-const HEX_PRIVATE_KEY_REGEX = /\b(0x[a-fA-F0-9]{64})\b/g;
-const JWT_REGEX = /\b(eyJh[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+/=]*)\b/g;
-const BEARER_TOKEN_REGEX = /Bearer\s+([A-Za-z0-9-_.~+/=]+)/gi;
-
-const SENSITIVE_KEY_REGEX = /^(password|secret|token|seed|mnemonic|tin|taxid|ssn|privatekey|apikey|authorization|cookie|pin)$/i;
-
-/**
- * Scrubs all crypto addresses, secret seeds, JWTs, and Bearer tokens from a string.
- */
-export function scrubString(str: string): string {
-  if (!str || typeof str !== "string") return str;
-
-  return str
-    .replace(STELLAR_SECRET_REGEX, "[SCRUBBED_STELLAR_SECRET]")
-    .replace(STELLAR_PUBKEY_REGEX, "[SCRUBBED_STELLAR_PUBKEY]")
-    .replace(STELLAR_MUXED_REGEX, "[SCRUBBED_STELLAR_MUXED]")
-    .replace(HEX_PRIVATE_KEY_REGEX, "[SCRUBBED_PRIVATE_KEY]")
-    .replace(EVM_ADDRESS_REGEX, "[SCRUBBED_EVM_ADDRESS]")
-    .replace(BEARER_TOKEN_REGEX, "Bearer [SCRUBBED_TOKEN]")
-    .replace(JWT_REGEX, "[SCRUBBED_JWT]");
-}
-
-/**
- * Recursively deep-scrubs objects, maps, arrays and strings.
- * Redacts values whose keys match sensitive names (e.g. password, seed, tin).
- */
-export function scrubData<T>(data: T, depth = 0): T {
-  if (depth > 8 || data === null || data === undefined) return data;
-
-  if (typeof data === "string") {
-    return scrubString(data) as unknown as T;
-  }
-
-  if (Array.isArray(data)) {
-    return data.map((item) => scrubData(item, depth + 1)) as unknown as T;
-  }
-
-  if (typeof data === "object") {
-    const cleaned: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(data)) {
-      if (SENSITIVE_KEY_REGEX.test(key)) {
-        cleaned[key] = "[SCRUBBED]";
-      } else {
-        cleaned[key] = scrubData(value, depth + 1);
-      }
-    }
-    return cleaned as unknown as T;
-  }
-
-  return data;
 }
 
 /**
@@ -169,14 +141,27 @@ export function initSentry(): void {
     enabled: Boolean(dsn) && hasErrorReportingConsent(),
     beforeSend: beforeSendScrubber,
   });
+  if (initialized) return;
+  initialized = true;
+  withSentry((Sentry) =>
+    Sentry.init({
+      dsn: dsn || undefined,
+      release,
+      environment: process.env.NODE_ENV || "development",
+      enabled: Boolean(dsn) && hasErrorReportingConsent(),
+      beforeSend: beforeSendScrubber,
+    }),
+  );
 }
 
 /**
  * Attaches the current route to Sentry tags and context.
  */
 export function setRouteContext(route: string): void {
-  Sentry.setTag("route", route);
-  Sentry.setContext("route", { current: route });
+  withSentry((Sentry) => {
+    Sentry.setTag("route", route);
+    Sentry.setContext("route", { current: route });
+  });
 }
 
 /**
@@ -186,6 +171,7 @@ export function setWalletNetworkContext(wallet: {
   address?: string | null;
   network?: string | null;
 }): void {
+  withSentry((Sentry) => {
   if (wallet.network) {
     Sentry.setTag("stellar_network", wallet.network);
     Sentry.setContext("stellar_network", { network: wallet.network });
@@ -199,6 +185,7 @@ export function setWalletNetworkContext(wallet: {
     Sentry.setTag("wallet_connected", "false");
     Sentry.setUser(null);
   }
+  });
 }
 
 export interface UserFeedbackParams {
@@ -217,7 +204,8 @@ export async function sendUserFeedback({
   email,
   comments,
 }: UserFeedbackParams): Promise<void> {
-  if (typeof Sentry.captureFeedback === "function") {
+  const Sentry = await loadSentry().catch(() => null);
+  if (Sentry && typeof Sentry.captureFeedback === "function") {
     Sentry.captureFeedback({
       associatedEventId: eventId,
       name,
@@ -227,4 +215,3 @@ export async function sendUserFeedback({
   }
 }
 
-export { Sentry };

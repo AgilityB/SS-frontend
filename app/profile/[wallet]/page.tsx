@@ -1,5 +1,5 @@
 import { CreatorProfile } from "@/components/profile/CreatorProfile";
-import { InvestorReputation } from "@/components/profile/InvestorReputation";
+import { InvestorReputation } from "@/components/common/lazy-charts";
 
 /**
  * Public creator profile page (#319) with investor reputation (#342).

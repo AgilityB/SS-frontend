@@ -12,7 +12,7 @@ export interface FundingDepthSnapshot {
 }
 
 export function normalizeFundingDepth(snapshot: FundingDepthSnapshot) {
-  const levels = snapshot.levels
+  const levels = (snapshot?.levels ?? [] )
     .filter((level) => Number.isFinite(level.committed) && level.committed >= 0)
     .sort((a, b) => a.committed - b.committed);
   return levels.map((level) => ({

@@ -222,8 +222,8 @@ export interface InvoiceDetail extends Invoice {
   };
   risk_rating?: {
     tier: "A" | "B" | "C" | "D";
-    score: number;
-    breakdown: {
+    score?: number;
+    breakdown?: {
       seller_history: number;
       invoice_age: number;
       amount: number;
@@ -2637,6 +2637,7 @@ export interface FeeScheduleItem {
   applies_to: "investor" | "issuer" | "both";
   /** Optional explanatory copy shown on the fee schedule page. */
   description?: string;
+  updated_at?: string;
 }
 
 export interface FeeScheduleResponse {
@@ -4662,6 +4663,7 @@ export interface LeaderboardInvestor {
 
 export interface LimitOrder {
   id: string;
+  audit_id?: string;
   invoice_id: string;
   investor_address: string;
   fraction_amount: number;

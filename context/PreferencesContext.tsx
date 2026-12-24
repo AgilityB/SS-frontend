@@ -28,6 +28,7 @@ import {
   type Preferences,
   type TextSize,
 } from "@/lib/preferences";
+import { STORAGE_KEYS } from "@/lib/storage";
 
 export interface PreferencesContextValue {
   preferences: Preferences;
@@ -59,7 +60,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyPreferences(stored);
 
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== PREFERENCES_STORAGE_KEY) return;
+      if (event.key !== STORAGE_KEYS.preferences && event.key !== PREFERENCES_STORAGE_KEY) return;
       const next = parsePreferences(event.newValue);
       current.current = next;
       setPreferences(next);

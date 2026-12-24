@@ -7,19 +7,17 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchInvoices, resolveInvoiceCategory, type Invoice, type InvoiceCategory } from "@/lib/api";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { TagFilter } from "@/components/marketplace/TagFilter";
-import { TimelockPendingBanner } from "@/components/governance";
+import { TimelockPendingBanner } from "@/components/governance/TimelockPendingBanner";
 import { PromoBanner } from "@/components/promotions/PromoBanner";
 import { RecommendedInvoices } from "@/components/marketplace/RecommendedInvoices";
-import {
-  ActiveTaxonomyChips,
-  ComparisonProvider,
-  FeaturedInvoicesCarousel,
-  FilterPanel,
-  InvoiceComparisonBar,
-  MarketplaceFilterBar,
-  SectorChips,
-  TaxonomyFilterPanel,
-} from "@/components/marketplace";
+import { ActiveTaxonomyChips } from "@/components/marketplace/ActiveTaxonomyChips";
+import { ComparisonProvider } from "@/components/marketplace/InvoiceComparisonContext";
+import { FeaturedInvoicesCarousel } from "@/components/marketplace/FeaturedInvoicesCarousel";
+import { FilterPanel } from "@/components/marketplace/FilterPanel";
+import { InvoiceComparisonBar } from "@/components/marketplace/InvoiceComparisonBar";
+import { MarketplaceFilterBar } from "@/components/marketplace/filter-bar";
+import { SectorChips } from "@/components/marketplace/SectorChips";
+import { TaxonomyFilterPanel } from "@/components/marketplace/TaxonomyFilterPanel";
 import {
   SORT_LABELS,
   SORT_OPTIONS,
@@ -114,7 +112,7 @@ function MarketplacePageContent() {
           <MarketplaceViewTabs active="invoices" />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-bold">Invoice Marketplace</h1>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Link href="/marketplace/offers" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Offer negotiation</Link>
               <CurrencyToggle showRate={false} />
             </div>
