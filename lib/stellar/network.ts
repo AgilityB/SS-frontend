@@ -10,6 +10,7 @@ import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
  * blocked site data) the choice lasts for the page session only.
  */
 
+import { env } from "@/lib/env";
 import type { Network } from "./index";
 
 export const NETWORK_STORAGE_KEY = "stellarsettle.network";
@@ -25,7 +26,7 @@ function isNetwork(value: unknown): value is Network {
 }
 
 export function getDefaultNetwork(): Network {
-  return process.env.NEXT_PUBLIC_STELLAR_NETWORK === "mainnet" ? "mainnet" : "testnet";
+  return env.NEXT_PUBLIC_STELLAR_NETWORK;
 }
 
 export function readStoredNetwork(): Network | null {

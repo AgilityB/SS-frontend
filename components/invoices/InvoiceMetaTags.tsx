@@ -45,7 +45,7 @@ export function InvoiceMetaTags({
       { property: "og:description", content: description },
       { property: "og:url", content: url },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "StellarSettle" },
+      { property: "og:site_name", content: "StellarState" },
       { property: "og:image", content: imageUrl },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },

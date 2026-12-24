@@ -20,6 +20,7 @@ import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
  * testnet order books carry no real market price.
  */
 
+import { env } from "@/lib/env";
 export type FiatCurrency = "USD" | "EUR" | "GBP" | "KES" | "NGN";
 export type Currency = "XLM" | FiatCurrency;
 
@@ -73,7 +74,7 @@ export const USDC_ISSUER = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4
 
 /** Horizon instance used for pricing (pubnet by default, see module doc). */
 export const PRICE_HORIZON_URL =
-  process.env.NEXT_PUBLIC_PRICE_HORIZON_URL || "https://horizon.stellar.org";
+  env.NEXT_PUBLIC_PRICE_HORIZON_URL || "https://horizon.stellar.org";
 
 export interface ExchangeRate {
   /** USD value of 1 XLM. */

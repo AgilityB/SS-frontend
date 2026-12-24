@@ -1,3 +1,5 @@
+import { env } from "@/lib/env";
+import * as Sentry from "@sentry/react";
 import type { ErrorEvent, EventHint } from "@sentry/react";
 import { scrubData, scrubString } from "./scrub";
 
@@ -32,21 +34,21 @@ import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 
 export const CONSENT_STORAGE_KEY = "ss-error-reporting-consent";
 
-export const DEFAULT_RELEASE = "stellarsettle-app@0.1.0";
+export const DEFAULT_RELEASE = "stellarstate-app@0.1.0";
 
 export function getSentryRelease(): string {
   return (
-    process.env.NEXT_PUBLIC_SENTRY_RELEASE ||
-    process.env.VITE_SENTRY_RELEASE ||
-    process.env.npm_package_version ||
+    env.NEXT_PUBLIC_SENTRY_RELEASE ||
+    env.VITE_SENTRY_RELEASE ||
+    env.npm_package_version ||
     DEFAULT_RELEASE
   );
 }
 
 export function getSentryDsn(): string {
   return (
-    process.env.NEXT_PUBLIC_SENTRY_DSN ||
-    process.env.VITE_SENTRY_DSN ||
+    env.NEXT_PUBLIC_SENTRY_DSN ||
+    env.VITE_SENTRY_DSN ||
     ""
   );
 }
@@ -132,6 +134,13 @@ export function initSentry(): void {
 
   // If no DSN provided in local dev/tests, we still initialize if DSN exists
   // but don't throw if omitted.
+  Sentry.init({
+    dsn: dsn || undefined,
+    release,
+    environment: env.NODE_ENV || "development",
+    enabled: Boolean(dsn) && hasErrorReportingConsent(),
+    beforeSend: beforeSendScrubber,
+  });
   if (initialized) return;
   initialized = true;
   withSentry((Sentry) =>

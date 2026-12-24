@@ -1,10 +1,12 @@
 import { InformationalPage } from "@/components/common/InformationalPage";
 
+export const metadata = { title: "Privacy Policy — StellarState" };
+
 export default function PrivacyPage() {
   return (
     <InformationalPage
       title="Privacy Policy"
-      description="How StellarSettle handles the information you provide."
+      description="How StellarState handles the information you provide."
       sections={[
         {
           heading: "Information we store",

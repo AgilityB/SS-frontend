@@ -5,9 +5,10 @@
  * from lib/api/index.ts cannot introduce a circular import.
  */
 
+import { env } from "@/lib/env";
 import { assertProductionCredential } from "@/lib/sandbox/credentials";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+export const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export class ApiError extends Error {
   constructor(

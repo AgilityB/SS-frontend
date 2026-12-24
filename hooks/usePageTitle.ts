@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const BASE_TITLE = "StellarSettle";
+const BASE_TITLE = "StellarState";
 
 export function usePageTitle(title: string | null | undefined) {
   useEffect(() => {

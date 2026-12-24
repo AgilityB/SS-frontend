@@ -6,6 +6,7 @@
  * than a contract query.
  */
 
+import { env } from "@/lib/env";
 import type { Network } from "@/lib/stellar";
 import { getDefaultNetwork } from "@/lib/stellar/network";
 
@@ -29,7 +30,7 @@ const HORIZON_URLS: Record<Network, string> = {
 };
 
 function resolveHorizonUrl(network: Network): string {
-  const fromEnv = process.env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
+  const fromEnv = env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
   // The env var is authoritative for the deployment's default network so a
   // self-hosted Horizon or a test stub works. Switching to the other network
   // (#443) always uses its public Horizon.

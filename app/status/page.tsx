@@ -4,7 +4,7 @@ import { PlatformStatus } from "@/components/status/PlatformStatus";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Platform Status — StellarSettle",
+  title: "Platform Status — StellarState",
 };
 
 /**
@@ -20,7 +20,7 @@ export default function StatusPage() {
       <header>
         <h1 className="text-2xl font-bold">Platform Status</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Live health of StellarSettle services and recent incidents.
+          Live health of StellarState services and recent incidents.
         </p>
       </header>
       <PlatformStatus />

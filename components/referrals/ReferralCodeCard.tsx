@@ -47,7 +47,7 @@ export function ReferralCodeCard({
       label: "Share on X",
       icon: Twitter,
       href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-        `Join me on StellarSettle and invest in tokenized invoices! ${referralLink}`
+        `Join me on StellarState and invest in tokenized invoices! ${referralLink}`
       )}`,
     },
     {
@@ -63,12 +63,12 @@ export function ReferralCodeCard({
     {
       label: "Share via Telegram",
       icon: Send,
-      href: `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent("Join me on StellarSettle!")}`,
+      href: `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent("Join me on StellarState!")}`,
     },
     {
       label: "Share via email",
       icon: Mail,
-      href: `mailto:?subject=${encodeURIComponent("Join me on StellarSettle")}&body=${encodeURIComponent(`Sign up with my referral link: ${referralLink}`)}`,
+      href: `mailto:?subject=${encodeURIComponent("Join me on StellarState")}&body=${encodeURIComponent(`Sign up with my referral link: ${referralLink}`)}`,
     },
   ];
 

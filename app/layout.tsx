@@ -1,3 +1,4 @@
+import "@/lib/env"; // Validate configured values before rendering any route.
 import { staticMetadata, siteOrigin } from "@/lib/public-route-metadata";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";

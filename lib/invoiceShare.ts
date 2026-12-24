@@ -38,8 +38,8 @@ export function buildTwitterShareUrl(shareUrl: string, title?: string): string {
   params.set(
     "text",
     title
-      ? `Check out "${title}" on StellarSettle — invest in tokenized invoices!`
-      : "Check out this invoice on StellarSettle — invest in tokenized invoices!"
+      ? `Check out "${title}" on StellarState — invest in tokenized invoices!`
+      : "Check out this invoice on StellarState — invest in tokenized invoices!"
   );
   return `https://twitter.com/intent/tweet?${params.toString()}`;
 }
