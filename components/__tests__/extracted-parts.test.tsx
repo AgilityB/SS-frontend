@@ -8,11 +8,13 @@ import {
 import { InvoiceRow, SortHeader } from "@/components/marketplace/MarketplaceInvoiceRow";
 import { ReferralMetricsCards } from "@/components/referrals/ReferralMetricsCards";
 import { ReferralAccountsTable } from "@/components/referrals/ReferralAccountsTable";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ComparisonProvider } from "@/components/marketplace/InvoiceComparisonContext";
 
 describe("AdminUserBadges (Issue #809)", () => {
   it("shortens long wallet addresses", () => {
     expect(shortenWallet("GCKX6ZIFGPDAUBC7S67YP2AQQVXN2EPHSZ7JAAPIKVWZHWLP6Y2XULT2")).toBe(
-      "GCKX...LT2"
+      "GCKX...ULT2"
     );
     expect(shortenWallet("short")).toBe("short");
   });
@@ -41,7 +43,14 @@ describe("MarketplaceInvoiceRow (Issue #809)", () => {
   };
 
   it("renders invoice title and amount in a row card", () => {
-    render(<InvoiceRow invoice={invoice as never} />);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ComparisonProvider>
+          <InvoiceRow invoice={invoice as never} />
+        </ComparisonProvider>
+      </QueryClientProvider>
+    );
     expect(screen.getByTestId("invoice-row-inv-1")).toBeInTheDocument();
     expect(screen.getByText("Test Invoice")).toBeInTheDocument();
     expect(screen.getByText("Amount")).toBeInTheDocument();

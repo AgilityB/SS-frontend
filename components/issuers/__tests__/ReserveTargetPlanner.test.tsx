@@ -11,7 +11,7 @@ vi.mock("@/context/WalletContext", () => ({
 }));
 
 vi.mock("@/hooks/useReservePlanner", () => ({
-  useReservePlanner: () => ({
+  useReservePlan: () => ({
     obligations: [],
     contributions: [],
     isLoading: false,

@@ -85,6 +85,13 @@ describe("PayoutDestinationsPanel (#827)", () => {
     await user.type(screen.getByTestId("confirmation-code"), "123456");
     await user.click(screen.getByTestId("submit-confirmation"));
 
+    // Saving with a code creates the destination unconfirmed; it only
+    // becomes usable after the separate destination confirmation.
+    expect(await screen.findByText("Needs confirmation")).toBeInTheDocument();
+    await user.click(screen.getByTestId("start-confirm-d1"));
+    await user.type(screen.getByTestId("confirmation-code"), "123456");
+    await user.click(screen.getByTestId("submit-confirmation"));
+
     await waitFor(() => expect(screen.getByText("Confirmed")).toBeInTheDocument());
     expect(screen.getByTestId("last-changed-d1")).toHaveTextContent(/last changed/i);
     expect(screen.getByTestId(/^picker-select-/)).toBeEnabled();

@@ -9,6 +9,8 @@ import {
 import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 
 export const CURRENT_TERMS_VERSION = "2.1.0";
+export const STORAGE_KEY_AGREEMENTS = "ss_accepted_agreements";
+export const STORAGE_KEY_INVESTMENT_TERMS = "ss_investment_terms_acceptances";
 
 export type { AcceptedAgreementRecord };
 
@@ -122,6 +124,9 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
     try {
       const records = await fetchAcceptedAgreements();
       setAcceptedAgreements(records);
+      const historyRaw = getRawStorageItem(STORAGE_KEY_INVESTMENT_TERMS);
+      const history: InvestmentTermsAcceptanceRecord[] = historyRaw ? JSON.parse(historyRaw) : [];
+      setInvestmentTermsHistory(Array.isArray(history) ? history : []);
     } catch {
       setAcceptedAgreements([]);
       setInvestmentTermsHistory([]);
@@ -149,7 +154,9 @@ export function useAgreement(activeVersion: string = CURRENT_TERMS_VERSION) {
         });
         setAcceptedAgreements((prev) => {
           const filtered = prev.filter((item) => item.version !== record.version);
-          return [record, ...filtered];
+          const next = [record, ...filtered];
+          setRawStorageItem(STORAGE_KEY_AGREEMENTS, JSON.stringify(next));
+          return next;
         });
         return record;
       } catch (err) {

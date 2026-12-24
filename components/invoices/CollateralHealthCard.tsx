@@ -60,7 +60,7 @@ export function CollateralHealthCard({ invoiceId }: CollateralHealthCardProps) {
     );
   }
 
-  if (isError || !health) return null;
+  if (isError || !health || typeof health.required !== "number" || typeof health.posted !== "number") return null;
 
   const ratio = collateralRatio(health) ?? health.ratio;
   const band = collateralBandFromThresholds(ratio, health) ?? health.band;

@@ -138,16 +138,27 @@ describe("persistence", () => {
   });
 
   it("does not throw when localStorage is unavailable", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    // Spy on the instance: the test setup's in-memory Storage polyfill does
+    // not inherit from Storage.prototype. The storage layer falls back to
+    // memory when localStorage throws, so values still round-trip.
+    const getItem = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const setItem = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect(readStoredCurrency()).toBeNull();
-    expect(readStoredRate()).toBeNull();
-    expect(() => writeStoredCurrency("USD")).not.toThrow();
-    expect(() => writeStoredRate({ rate: 1, fetchedAt: 1 })).not.toThrow();
+    try {
+      expect(() => writeStoredCurrency("GBP")).not.toThrow();
+      expect(readStoredCurrency()).toBe("GBP");
+      expect(() => writeStoredRate({ rate: 1, fetchedAt: 1 })).not.toThrow();
+      expect(readStoredRate()).toEqual({ rate: 1, fetchedAt: 1 });
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+      // A successful write clears the memory-only fallback flag.
+      writeStoredCurrency("USD");
+      writeStoredRate({ rate: 1, fetchedAt: 1 });
+    }
   });
 });
 

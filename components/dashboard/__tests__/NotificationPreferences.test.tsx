@@ -6,6 +6,12 @@ import { NotificationPreferences } from "../NotificationPreferences";
 import * as api from "@/lib/api";
 import { toast } from "sonner";
 
+vi.mock("@/lib/api", async (original) => ({
+    ...(await original<typeof import("@/lib/api")>()),
+    fetchNotificationPreferences: vi.fn(),
+    updateNotificationPreference: vi.fn(),
+}));
+
 vi.mock("sonner", () => ({
     toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -27,16 +33,16 @@ const basePreferences: api.NotificationPreference[] = [
 ];
 
 beforeEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
 });
 
 afterEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
 });
 
 describe("NotificationPreferences", () => {
     it("shows a loading state while the initial fetch is in progress", () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockReturnValue(new Promise(() => {}));
+        vi.mocked(api.fetchNotificationPreferences).mockReturnValue(new Promise(() => {}));
 
         renderWithClient(<NotificationPreferences />);
 
@@ -44,7 +50,7 @@ describe("NotificationPreferences", () => {
     });
 
     it("reflects current preferences once loaded", async () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue(basePreferences);
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue(basePreferences);
 
         renderWithClient(<NotificationPreferences />);
 
@@ -56,9 +62,8 @@ describe("NotificationPreferences", () => {
     });
 
     it("saves immediately on toggle with no save button", async () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue(basePreferences);
-        const updateSpy = vi
-            .spyOn(api, "updateNotificationPreference")
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue(basePreferences);
+        const updateSpy = vi.mocked(api.updateNotificationPreference)
             .mockResolvedValue({ success: true });
 
         renderWithClient(<NotificationPreferences />);
@@ -73,8 +78,8 @@ describe("NotificationPreferences", () => {
     });
 
     it("applies the toggle optimistically before the request resolves", async () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue(basePreferences);
-        vi.spyOn(api, "updateNotificationPreference").mockReturnValue(new Promise(() => {}));
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue(basePreferences);
+        vi.mocked(api.updateNotificationPreference).mockReturnValue(new Promise(() => {}));
 
         renderWithClient(<NotificationPreferences />);
 
@@ -87,8 +92,8 @@ describe("NotificationPreferences", () => {
     });
 
     it("rolls back the toggle and shows an error toast when the save fails", async () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue(basePreferences);
-        vi.spyOn(api, "updateNotificationPreference").mockRejectedValue(new Error("network error"));
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue(basePreferences);
+        vi.mocked(api.updateNotificationPreference).mockRejectedValue(new Error("network error"));
 
         renderWithClient(<NotificationPreferences />);
 
@@ -99,60 +104,59 @@ describe("NotificationPreferences", () => {
         expect(toggle).toHaveAttribute("aria-checked", "false");
     });
 
-    it("groups seller and investor event types into separate sections", async () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue(basePreferences);
+    it("groups activity and account event types into separate sections", async () => {
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue(basePreferences);
 
         renderWithClient(<NotificationPreferences />);
 
-        const sellerGroup = await screen.findByRole("region", { name: "Seller events" });
-        const investorGroup = screen.getByRole("region", { name: "Investor events" });
+        const activityGroup = await screen.findByRole("region", { name: "Activity" });
+        const accountGroup = screen.getByRole("region", { name: "Account" });
 
         expect(
-            within(sellerGroup).getByLabelText("Email notifications for Invoice funded")
+            within(activityGroup).getByLabelText("Email notifications for Funding milestone")
         ).toBeInTheDocument();
         expect(
-            within(sellerGroup).getByLabelText("Email notifications for Invoice settled")
+            within(activityGroup).getByLabelText("Email notifications for Invoice matured")
         ).toBeInTheDocument();
         expect(
-            within(sellerGroup).getByLabelText("Email notifications for Invoice rejected")
+            within(activityGroup).getByLabelText("Email notifications for Payouts")
         ).toBeInTheDocument();
         expect(
-            within(sellerGroup).getByLabelText("Email notifications for Deadline extended")
+            within(activityGroup).getByLabelText("Email notifications for Disputes")
         ).toBeInTheDocument();
 
         expect(
-            within(investorGroup).getByLabelText("Email notifications for New invoice")
+            within(accountGroup).getByLabelText("Email notifications for New invoice")
         ).toBeInTheDocument();
         expect(
-            within(investorGroup).getByLabelText("Email notifications for Funding milestone")
+            within(accountGroup).getByLabelText("Email notifications for Settlement")
         ).toBeInTheDocument();
         expect(
-            within(investorGroup).getByLabelText("Email notifications for Settlement")
-        ).toBeInTheDocument();
-        expect(
-            within(investorGroup).getByLabelText("Email notifications for Invoice matured")
+            within(accountGroup).getByLabelText("Email notifications for Security")
         ).toBeInTheDocument();
     });
 
     it("lists every event type with disabled toggles when the API omits it", async () => {
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue([basePreferences[0]]);
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue([basePreferences[0]]);
 
         renderWithClient(<NotificationPreferences />);
 
-        const deadlineToggle = await screen.findByLabelText(
-            "Email notifications for Deadline extended"
+        const payoutToggle = await screen.findByLabelText(
+            "Email notifications for Payouts"
         );
-        expect(deadlineToggle).toHaveAttribute("aria-checked", "false");
+        expect(payoutToggle).toHaveAttribute("aria-checked", "false");
         expect(
             screen.getByLabelText("In-app notifications for Invoice matured")
+        ).toHaveAttribute("aria-checked", "false");
+        expect(
+            screen.getByLabelText("In-app notifications for Disputes")
         ).toHaveAttribute("aria-checked", "false");
     });
 
     it("saves a toggle for an event type the API did not return", async () => {
-        const updateSpy = vi
-            .spyOn(api, "updateNotificationPreference")
+        const updateSpy = vi.mocked(api.updateNotificationPreference)
             .mockResolvedValue({ success: true });
-        vi.spyOn(api, "fetchNotificationPreferences").mockResolvedValue([]);
+        vi.mocked(api.fetchNotificationPreferences).mockResolvedValue([]);
 
         renderWithClient(<NotificationPreferences />);
 

@@ -17,27 +17,27 @@ export function InvoiceCardSkeleton() {
     <Card aria-busy="true" data-testid="invoice-card-skeleton">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-5 w-32 max-w-full sm:w-48" />
           <Skeleton className="h-5 w-16" />
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
-            <Skeleton className="h-4 w-20 mb-1" />
-            <Skeleton className="h-3 w-12" />
+            <Skeleton className="h-4 w-20 max-w-full mb-1" />
+            <Skeleton className="h-3 w-12 max-w-full" />
           </div>
           <div>
-            <Skeleton className="h-4 w-12 mb-1" />
-            <Skeleton className="h-3 w-10" />
+            <Skeleton className="h-4 w-12 max-w-full mb-1" />
+            <Skeleton className="h-3 w-10 max-w-full" />
           </div>
           <div>
-            <Skeleton className="h-4 w-8 mb-1" />
-            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-4 w-8 max-w-full mb-1" />
+            <Skeleton className="h-3 w-14 max-w-full" />
           </div>
           <div>
-            <Skeleton className="h-4 w-24 mb-1" />
-            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-4 w-24 max-w-full mb-1" />
+            <Skeleton className="h-3 w-16 max-w-full" />
           </div>
         </div>
         <Skeleton className="mt-4 h-2 w-full" />
@@ -73,7 +73,7 @@ export function NotificationItemSkeleton() {
       <span className="min-w-0 flex-1 space-y-1.5">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3 w-24 max-w-full" />
       </span>
     </div>
   );

@@ -21,6 +21,12 @@ export class ApiError extends Error {
 
 /** Read a JSON response once, tolerating an empty body and non-JSON errors. */
 export async function readApiJson<T>(response: Response): Promise<T> {
+  // Some callers/tests provide a minimal Response-like object with only json().
+  if (typeof response.text !== "function") {
+    return (typeof response.json === "function"
+      ? await response.json()
+      : {}) as T;
+  }
   const body = await response.text();
   if (!body) return {} as T;
   try {

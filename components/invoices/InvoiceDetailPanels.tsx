@@ -29,16 +29,16 @@ import { InvoiceDiscussionThread } from "@/components/invoices/InvoiceDiscussion
 import { InvoiceRatingWidget } from "@/components/invoices/InvoiceRatingWidget";
 import { ReturnsBreakdown } from "@/components/invoices/ReturnsBreakdown";
 import { InvestCallToAction } from "@/components/invoices/InvoiceDetailChrome";
-import type { Invoice } from "@/lib/api";
+import type { InvoiceDetail } from "@/lib/api";
 
 interface InvoiceDetailPanelsProps {
-  invoice: Invoice;
+  invoice: InvoiceDetail;
   minInvestment: number;
   remaining: number;
   isOpenForInvestment: boolean;
   isQualifyingInvestor: boolean;
   investorClaim: number;
-  lateInterestAccrued: number;
+  lateInterestAccrued: number | null;
   isFetching: boolean;
   walletAddress: string | null;
 }

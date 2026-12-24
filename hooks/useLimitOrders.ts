@@ -55,10 +55,10 @@ export function useCancelLimitOrderMutation(walletAddress: string | null | undef
         queryKey: queryKeys.limitOrders.byAccount(walletAddress),
       });
       const previous = queryClient.getQueryData<Awaited<ReturnType<typeof fetchActiveLimitOrders>>>(
-        [...LIMIT_ORDERS_QUERY_KEY, walletAddress]
+        queryKeys.limitOrders.byAccount(walletAddress)
       );
       queryClient.setQueryData(
-        [...LIMIT_ORDERS_QUERY_KEY, walletAddress],
+        queryKeys.limitOrders.byAccount(walletAddress),
         (old: typeof previous) => (old ? old.filter((o) => o.id !== orderId) : old)
       );
       return { previous };
@@ -67,7 +67,7 @@ export function useCancelLimitOrderMutation(walletAddress: string | null | undef
       // Roll back on error.
       if (context?.previous !== undefined) {
         queryClient.setQueryData(
-          [...LIMIT_ORDERS_QUERY_KEY, walletAddress],
+          queryKeys.limitOrders.byAccount(walletAddress),
           context.previous
         );
       }

@@ -17,12 +17,14 @@ const currentRates = ["A", "B", "C", "D"].map((risk_tier, index) => ({
   rate_percentage: index + 2,
 }));
 
+const effectiveFrom = new Date(Date.now() + 86_400_000).toISOString();
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockUseDiscountRates.mockReturnValue({
     data: {
       current_rates: currentRates,
-      effective_from: "2026-12-18T00:00:00.000Z",
+      effective_from: effectiveFrom,
       scheduled_changes: [],
       history: [],
     },
@@ -45,10 +47,14 @@ describe("DiscountRatesEditor", () => {
 
     fireEvent.change(screen.getByTestId("discount-rate-D-30"), { target: { value: "4.5" } });
     fireEvent.change(screen.getByTestId("discount-change-note"), { target: { value: "Updated expected loss assumptions" } });
+    // A past effective date still blocks saving.
+    fireEvent.change(screen.getByTestId("discount-effective-date"), { target: { value: "2020-01-01" } });
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByTestId("discount-effective-date"), { target: { value: effectiveFrom.slice(0, 10) } });
     expect(save).not.toBeDisabled();
     fireEvent.click(save);
     expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      effective_from: "2026-12-18T00:00:00.000Z",
+      effective_from: `${effectiveFrom.slice(0, 10)}T00:00:00.000Z`,
       note: "Updated expected loss assumptions",
     }));
   });
