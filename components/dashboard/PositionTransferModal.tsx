@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { formatXLM } from "@/src/i18n/formatting";
 import { Loader2, ArrowRightLeft, X } from "lucide-react";
-import { StrKey } from "stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
+import { isValidStellarAddress } from "@/lib/stellarAddress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export function PositionTransferModal({ position }: PositionTransferModalProps) 
     const trimmedBuyer = buyer.trim();
 
     if (!trimmedBuyer) return null;
-    if (!StrKey.isValidEd25519PublicKey(trimmedBuyer)) {
+    if (!isValidStellarAddress(trimmedBuyer)) {
       return "Invalid Stellar address";
     }
     if (senderAddress && trimmedBuyer === senderAddress) {

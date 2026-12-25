@@ -21,7 +21,7 @@ export function MockApiBootstrap({ children }: { children: ReactNode }) {
     import("@/tests/mocks/browser")
       .then(({ worker }) =>
         worker.start({
-          onUnhandledRequest: "bypass",
+          onUnhandledFrame: "bypass",
         }),
       )
       .then(() => {

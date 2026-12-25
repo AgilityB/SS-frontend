@@ -1,9 +1,10 @@
 "use client";
+import { env } from "@/lib/env";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys } from "@/lib/queryKeys";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export type TicketStatus = "open" | "in-progress" | "resolved";
 

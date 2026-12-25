@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useWallet } from "@/context/WalletContext";
-import { useReservePlan } from "@/hooks/useReservePlanner";
+import { useReservePlan as useReservePlanner } from "@/hooks/useReservePlanner";
 import {
   addScheduledContribution,
   calculateReservePlannerSummary,
@@ -56,7 +56,7 @@ export function ReserveTargetPlanner({
 }: ReserveTargetPlannerProps) {
   const { address } = useWallet();
   const effectiveIssuerId = issuerId ?? address ?? null;
-  const plan = useReservePlan(effectiveIssuerId);
+  const plan = useReservePlanner(effectiveIssuerId);
 
   const [balance, setBalance] = useState<number>(initialBalance);
   const [whatIfEntries, setWhatIfEntries] = useState<ScheduledContribution[]>([]);

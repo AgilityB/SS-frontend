@@ -7,6 +7,7 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Button } from "@/components/ui/button";
 import { TaxProfileStep } from "@/components/onboarding/TaxProfileStep";
+import { getRawStorageItem, setRawStorageItem } from "@/lib/storage";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const KEY = "ss-investor-onboarded";
@@ -15,7 +16,7 @@ const TV = "1.0";
 
 function onboarded() {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem(KEY) === "true" && localStorage.getItem(TKEY) === TV;
+  return getRawStorageItem(KEY) === "true" && getRawStorageItem(TKEY) === TV;
 }
 
 export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => void }) {
@@ -24,8 +25,8 @@ export function InvestorOnboardingModal({ onComplete }: { onComplete?: () => voi
 
   const done = useMutation({
     mutationFn: async () => {
-      localStorage.setItem(KEY, "true");
-      localStorage.setItem(TKEY, TV);
+      setRawStorageItem(KEY, "true");
+      setRawStorageItem(TKEY, TV);
     },
     onSuccess: () => onComplete?.(),
   });

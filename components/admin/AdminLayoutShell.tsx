@@ -32,6 +32,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin/vaults", label: "Vaults" },
   { href: "/admin/metrics", label: "Metrics" },
   { href: "/admin/revenue", label: "Revenue" },
+  { href: "/admin/flags", label: "Feature Flags" },
 ];
 
 interface AdminLayoutShellProps {
@@ -115,7 +116,7 @@ export function AdminLayoutShell({
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Button onClick={() => void loginWithWallet()} data-testid="admin-connect-wallet">
+              <Button onClick={() => void loginWithWallet().catch(() => {})} data-testid="admin-connect-wallet">
                 <Wallet className="mr-2 h-4 w-4" aria-hidden="true" />
                 Connect Wallet
               </Button>

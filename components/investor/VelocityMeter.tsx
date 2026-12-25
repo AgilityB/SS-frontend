@@ -26,7 +26,7 @@ export function VelocityMeter({ pendingAmount }: VelocityMeterProps) {
   }
 
   // No limit configured for this investor
-  if (!data || data.limit === null) return null;
+  if (!data || data.limit == null || typeof data.committed !== "number") return null;
 
   const effectiveLimit = data.overrideLimit ?? data.limit;
   const committed = data.committed;
@@ -39,9 +39,9 @@ export function VelocityMeter({ pendingAmount }: VelocityMeterProps) {
 
   // Earliest window expiry
   const nextExpiry =
-    data.windowEndTimes.length > 0
+    (data.windowEndTimes ?? []).length > 0
       ? new Date(
-          data.windowEndTimes.reduce((a, b) =>
+          (data.windowEndTimes ?? []).reduce((a, b) =>
             new Date(a).getTime() < new Date(b).getTime() ? a : b
           )
         )

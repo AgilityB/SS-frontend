@@ -9,8 +9,7 @@
  * Direct `console.*` calls elsewhere are blocked by the `no-console` lint rule.
  */
 
-import * as Sentry from "@sentry/react";
-import { scrubData, scrubString } from "@/src/monitoring/sentry";
+import { scrubData, scrubString } from "@/src/monitoring/scrub";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -93,11 +92,13 @@ function write(entry: LogEntry): void {
 function reportToMonitoring(entry: LogEntry, original: unknown): void {
   try {
     const extra = { message: entry.message, data: entry.data };
-    if (original instanceof Error) {
-      Sentry.captureException(redact(original), { extra, tags: { source: "logger" } });
-    } else {
-      Sentry.captureMessage(entry.message, { level: "error", extra, tags: { source: "logger" } });
-    }
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) void import("@sentry/react").then((Sentry) => {
+      if (original instanceof Error) {
+        Sentry.captureException(redact(original), { extra, tags: { source: "logger" } });
+      } else {
+        Sentry.captureMessage(entry.message, { level: "error", extra, tags: { source: "logger" } });
+      }
+    }).catch(() => {});
   } catch {
     // Monitoring must never break the caller.
   }

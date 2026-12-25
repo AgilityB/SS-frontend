@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { logInfo } from "@/lib/logger";
 
 export type PageName = "seller_dashboard" | "investor_portfolio" | "investor_portfolio_page";
@@ -40,7 +41,7 @@ export function collectNavigationTiming(pageName: PageName): PagePerformanceMetr
  * Only logs in production so local development doesn't spam the console.
  */
 export function logPageLoadPerformance(pageName: PageName): void {
-    if (process.env.NODE_ENV !== "production") {
+    if (env.NODE_ENV !== "production") {
         return;
     }
 

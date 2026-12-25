@@ -1,10 +1,12 @@
 import { InformationalPage } from "@/components/common/InformationalPage";
 
+export const metadata = { title: "Terms of Service — StellarState" };
+
 export default function TermsPage() {
   return (
     <InformationalPage
       title="Terms of Service"
-      description="The terms that govern use of the StellarSettle marketplace."
+      description="The terms that govern use of the StellarState marketplace."
       sections={[
         {
           heading: "Use of the platform",

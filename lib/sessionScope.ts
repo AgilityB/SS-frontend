@@ -11,7 +11,11 @@
  */
 
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
-import { STORAGE_KEYS, removeStorageItem } from "@/lib/storage";
+import {
+  STORAGE_KEYS,
+  removeStorageItem,
+  removeStorageItemsByPrefix,
+} from "@/lib/storage";
 
 /** Placeholder used in user-scoped keys when no account is connected. */
 export const ANONYMOUS_SCOPE = "anonymous";
@@ -128,18 +132,8 @@ export function onSessionReset(listener: ResetListener): () => void {
 
 function clearUserStorage(): void {
   for (const key of USER_SCOPED_STORAGE_KEYS) removeStorageItem(key);
-  try {
-    if (typeof window === "undefined") return;
-    const storage = window.localStorage;
-    const doomed: string[] = [];
-    for (let i = 0; i < storage.length; i += 1) {
-      const key = storage.key(i);
-      if (key && DRAFT_STORAGE_PREFIXES.some((p) => key.startsWith(p))) doomed.push(key);
-    }
-    for (const key of doomed) storage.removeItem(key);
-  } catch {
-    // Storage may be unavailable (private mode); nothing to clear.
-  }
+  // #873: draft-key sweep goes through the storage helper, not localStorage.
+  removeStorageItemsByPrefix(DRAFT_STORAGE_PREFIXES);
 }
 
 /**

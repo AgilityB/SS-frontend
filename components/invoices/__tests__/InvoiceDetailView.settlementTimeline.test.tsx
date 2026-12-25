@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
 import { InvoiceDetailView } from "../InvoiceDetailView";
+import { AuthProvider } from "@/context/AuthContext";
 import { useInvoiceStatusPolling } from "@/hooks/useInvoiceStatusPolling";
 import { useProtocolStatus } from "@/hooks/useProtocolStatus";
 import { useInterimPayments } from "@/hooks/useInterimPayments";
@@ -94,7 +95,9 @@ function renderView(invoice: ReturnType<typeof makeInvoice>) {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <InvoiceDetailView invoiceId={invoice.id as string} />
+      <AuthProvider>
+        <InvoiceDetailView invoiceId={invoice.id as string} />
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }

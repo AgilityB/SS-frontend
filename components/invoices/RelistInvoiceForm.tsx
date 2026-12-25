@@ -1,4 +1,5 @@
 "use client";
+import { env } from "@/lib/env";
 /**
  * Relist invoice form for cancelled invoices (#646).
  *
@@ -26,7 +27,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RefreshCw } from "lucide-react";
 import type { Invoice } from "@/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 const relistSchema = z.object({
   title: z.string().min(1, "Title is required"),

@@ -46,7 +46,7 @@ export function AgreementReviewContent({
   };
 
   const handleAccept = async () => {
-    if (!scrolledToEnd && !agreedCheckbox) {
+    if (!scrolledToEnd || !agreedCheckbox) {
       setError("Please scroll to the bottom of the agreement and check the confirmation.");
       return;
     }

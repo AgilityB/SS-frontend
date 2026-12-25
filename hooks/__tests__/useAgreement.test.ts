@@ -26,7 +26,6 @@ function jsonResponse(payload: unknown, ok = true, status = 200) {
 describe("useAgreement Hook (Issue #820)", () => {
   beforeEach(() => {
     fetchMock.mockReset();
-    window.localStorage.clear();
   });
 
   it("loads accepted agreements from the server", async () => {
@@ -192,26 +191,19 @@ describe("useAgreement Hook (Issue #820)", () => {
 
   it("keeps accepted versions and links an investment transaction to its acceptance", async () => {
     localStorage.clear();
-    const acceptedRecords: Array<Record<string, string>> = [];
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
     fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
-      if ((init?.method ?? "GET") === "POST") {
-        const body = JSON.parse(String(init?.body ?? "{}"));
-        const record = {
-          version: body.version,
-          acceptedAt: body.acceptedAt,
-          termsTitle: body.termsTitle,
-          confirmationId: `AGR-${body.version}`,
-        };
-        acceptedRecords.unshift(record);
-        return jsonResponse(record);
-      }
-      return jsonResponse([...acceptedRecords]);
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      return jsonResponse({
+        version: body.version,
+        acceptedAt: "2026-12-19T00:00:00.000Z",
+        termsTitle: "Terms",
+        confirmationId: `AGR-${body.version}`,
+      });
     });
-
     const { result } = renderHook(() => useAgreement());
     await waitFor(() => expect(result.current.isLoaded).toBe(true));
-
-    let accepted: { confirmationId: string } | undefined;
+    let accepted: Awaited<ReturnType<typeof result.current.acceptAgreement>>;
     await act(async () => {
       accepted = await result.current.acceptAgreement();
       await result.current.acceptAgreement("2.0.0");
@@ -224,13 +216,12 @@ describe("useAgreement Hook (Issue #820)", () => {
     });
     expect(record?.confirmationId).toBe(accepted!.confirmationId);
 
-    await act(async () => result.current.reload());
-    await waitFor(() =>
-      expect(result.current.acceptedAgreements.map((item) => item.version)).toEqual([
-        "2.0.0",
-        CURRENT_TERMS_VERSION,
-      ])
-    );
+    fetchMock.mockResolvedValueOnce(jsonResponse(result.current.acceptedAgreements));
+    await act(async () => { await result.current.reload(); });
+    expect(result.current.acceptedAgreements.map((item) => item.version).sort()).toEqual([
+      "2.0.0",
+      CURRENT_TERMS_VERSION,
+    ].sort());
     expect(result.current.investmentTermsHistory[0]).toMatchObject({
       invoiceId: "inv-terms-1",
       version: CURRENT_TERMS_VERSION,

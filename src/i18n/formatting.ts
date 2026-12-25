@@ -22,7 +22,7 @@ import {
   formatUsdc as formatUsdcBase,
   type FormatLocale,
 } from "@/lib/format";
-import { STORAGE_KEYS, getStorageItem, setStorageItem } from "@/lib/storage";
+import { STORAGE_KEYS, getStorageItem, setStorageItem, setRawStorageItem } from "@/lib/storage";
 import { z } from "zod";
 
 export const SUPPORTED_LOCALES = ["en", "es", "fr"] as const;
@@ -93,7 +93,7 @@ export function setLocalePreferences(prefs: LocalePreferences): void {
   if (typeof window !== "undefined") {
     if (prefs.locale) {
       if (isSupportedLocale(prefs.locale)) {
-        localStorage.setItem("language", prefs.locale);
+        setRawStorageItem("language", prefs.locale);
       }
       i18n.changeLanguage(prefs.locale).catch(() => {
         // Keep the stored preference; next initialisation retries.

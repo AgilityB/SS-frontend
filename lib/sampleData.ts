@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 export interface SampleDataEntry { id: string; label: string; reason?: string; }
 export const SAMPLE_DATA_REGISTRY: SampleDataEntry[] = [
   { id: "benchmark", label: "Benchmark chip", reason: "Uses simulated benchmark values" },
@@ -12,8 +13,8 @@ export function removeSampleDataEntry(id: string): void {
   if (i >= 0) SAMPLE_DATA_REGISTRY.splice(i, 1);
 }
 export const isDemoMode = (): boolean =>
-  process.env.NEXT_PUBLIC_DEMO_MODE === "true" ||
-  process.env.NEXT_PUBLIC_ENABLE_DEMO === "true";
+  env.NEXT_PUBLIC_DEMO_MODE === true ||
+  env.NEXT_PUBLIC_ENABLE_DEMO === true;
 export function areMoneyActionsDisabled(): boolean {
-  return process.env.NODE_ENV === "production" && !isDemoMode();
+  return env.NODE_ENV === "production" && !isDemoMode();
 }

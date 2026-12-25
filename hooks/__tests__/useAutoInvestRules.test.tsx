@@ -5,6 +5,16 @@ import type { ReactNode } from "react";
 import { autoInvestRulesQueryKey, useAutoInvestRules } from "../useAutoInvestRules";
 import * as api from "@/lib/api";
 
+vi.mock("@/lib/api", async (original) => ({
+  ...(await original<typeof import("@/lib/api")>()),
+  fetchAutoInvestRules: vi.fn(),
+  fetchAutoInvestExecutedEvents: vi.fn(),
+  createAutoInvestRule: vi.fn(),
+  updateAutoInvestRule: vi.fn(),
+  setAutoInvestRuleEnabled: vi.fn(),
+  deleteAutoInvestRule: vi.fn(),
+}));
+
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn(), loading: vi.fn() },
 }));
@@ -54,11 +64,11 @@ const ruleInput: api.SavedAutoInvestRuleInput = {
 };
 
 describe("useAutoInvestRules (#823)", () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("lists saved rules from the API", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([savedRule()]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
+    vi.mocked(api.fetchAutoInvestRules).mockResolvedValue([savedRule()]);
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
 
     const queryClient = makeQueryClient();
     const { result } = renderHook(() => useAutoInvestRules("GINV"), {
@@ -71,8 +81,8 @@ describe("useAutoInvestRules (#823)", () => {
   });
 
   it("shows the empty state for a new user with no rules", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
+    vi.mocked(api.fetchAutoInvestRules).mockResolvedValue([]);
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
 
     const queryClient = makeQueryClient();
     const { result } = renderHook(() => useAutoInvestRules("GINV"), {
@@ -85,15 +95,18 @@ describe("useAutoInvestRules (#823)", () => {
   });
 
   it("creates a rule and optimistically appends it", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
-    const createSpy = vi
-      .spyOn(api, "createAutoInvestRule")
-      .mockImplementation(async (_wallet, rule) => ({
-        ...rule,
-        id: "rule-new",
-        createdAt: "2026-12-01",
-      }));
+    // After creation the hook invalidates and refetches; the server then
+    // returns the new rule, so the fetch mock must reflect that.
+    let created: api.SavedAutoInvestRule | null = null;
+    vi.mocked(api.fetchAutoInvestRules).mockImplementation(async () =>
+      created ? [created] : [],
+    );
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
+    const createSpy = vi.mocked(api.createAutoInvestRule)
+      .mockImplementation(async (_wallet, rule) => {
+        created = { ...rule, id: "rule-new", createdAt: "2026-12-01" };
+        return created;
+      });
 
     const queryClient = makeQueryClient();
     const { result } = renderHook(() => useAutoInvestRules("GINV"), {
@@ -114,10 +127,9 @@ describe("useAutoInvestRules (#823)", () => {
   });
 
   it("updates a rule through the mutation", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([savedRule()]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
-    const updateSpy = vi
-      .spyOn(api, "updateAutoInvestRule")
+    vi.mocked(api.fetchAutoInvestRules).mockResolvedValue([savedRule()]);
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
+    const updateSpy = vi.mocked(api.updateAutoInvestRule)
       .mockResolvedValue(savedRule({ name: "Renamed" }));
 
     const queryClient = makeQueryClient();
@@ -143,12 +155,11 @@ describe("useAutoInvestRules (#823)", () => {
   });
 
   it("pauses a rule through the toggle mutation", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([
+    vi.mocked(api.fetchAutoInvestRules).mockResolvedValue([
       savedRule({ isEnabled: true }),
     ]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
-    const toggleSpy = vi
-      .spyOn(api, "setAutoInvestRuleEnabled")
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
+    const toggleSpy = vi.mocked(api.setAutoInvestRuleEnabled)
       .mockResolvedValue(savedRule({ isEnabled: false }));
 
     const queryClient = makeQueryClient();
@@ -167,10 +178,9 @@ describe("useAutoInvestRules (#823)", () => {
   });
 
   it("deletes a rule through the mutation", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([savedRule()]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
-    const deleteSpy = vi
-      .spyOn(api, "deleteAutoInvestRule")
+    vi.mocked(api.fetchAutoInvestRules).mockResolvedValue([savedRule()]);
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
+    const deleteSpy = vi.mocked(api.deleteAutoInvestRule)
       .mockResolvedValue(undefined);
 
     const queryClient = makeQueryClient();
@@ -187,9 +197,9 @@ describe("useAutoInvestRules (#823)", () => {
   });
 
   it("rolls back the optimistic delete when the API fails", async () => {
-    vi.spyOn(api, "fetchAutoInvestRules").mockResolvedValue([savedRule()]);
-    vi.spyOn(api, "fetchAutoInvestExecutedEvents").mockResolvedValue([]);
-    vi.spyOn(api, "deleteAutoInvestRule").mockRejectedValue(
+    vi.mocked(api.fetchAutoInvestRules).mockResolvedValue([savedRule()]);
+    vi.mocked(api.fetchAutoInvestExecutedEvents).mockResolvedValue([]);
+    vi.mocked(api.deleteAutoInvestRule).mockRejectedValue(
       new Error("Failed to delete auto-invest rule"),
     );
 

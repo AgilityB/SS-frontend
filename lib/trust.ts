@@ -6,7 +6,8 @@
  * here so the page can be tested without network access.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { env } from "@/lib/env";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export type TrustNetwork = "testnet" | "mainnet";
 
@@ -37,7 +38,7 @@ export const DEFAULT_TRUST_CONFIG: TrustConfig = {
   contracts: [],
   audits: [],
   custody:
-    "Investor funds are held in non-custodial smart contracts. StellarSettle never takes possession of investor principal.",
+    "Investor funds are held in non-custodial smart contracts. StellarState never takes possession of investor principal.",
   kycAml:
     "Issuers complete KYC and sanctions screening before listing. Investor eligibility is checked before the first investment.",
   insurance:

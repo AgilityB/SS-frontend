@@ -71,14 +71,6 @@ function formatFixedAmount(
   const num = toFiniteNumber(amount);
   if (Number.isNaN(num)) {
     return `${(0).toFixed(decimals)}${code ? ` ${code}` : ""}`;
- * Formats a numeric or string XLM amount with thousand separators,
- * 2 decimal places, and trailing " XLM" suffix.
- * Handles negative values and prevents floating-point representation errors.
- */
-export function formatXLM(amount: number | string | bigint): string {
-  const num = typeof amount === "string" ? Number(amount) : Number(amount);
-  if (!Number.isFinite(num)) {
-    return "0.00 XLM";
   }
   const formatted = withThousands(num, resolveLocale(locale), decimals);
   return code ? `${formatted} ${code}` : formatted;
@@ -140,10 +132,6 @@ export function formatCurrency(
     }).format(safe);
   } catch {
     return withThousands(safe, resolveLocale(locale), 2) + (code ? ` ${code}` : "");
-export function formatUsdc(amount: number | string | null | undefined): string {
-  const num = typeof amount === "string" ? Number(amount) : Number(amount ?? 0);
-  if (!Number.isFinite(num)) {
-    return "0.00 USDC";
   }
 }
 
@@ -196,10 +184,6 @@ function dateOptionsWithTimeZone(
     } catch {
       // Invalid time zone: fall back to the runtime default.
     }
-/** Formats a percentage rate (e.g. 8.25) as "8.25%". */
-export function formatPercent(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "N/A";
   }
   return opts;
 }

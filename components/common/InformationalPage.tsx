@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { usePageTitle } from "@/hooks/usePageTitle";
 
 interface InformationalPageProps {
   title: string;
@@ -11,8 +8,6 @@ interface InformationalPageProps {
 
 /** Small shared layout for the public About, Terms and Privacy pages. */
 export function InformationalPage({ title, description, sections }: InformationalPageProps) {
-  usePageTitle(title);
-
   return (
     <main className="container mx-auto max-w-3xl px-4 py-8 pb-24 space-y-6">
       <header>

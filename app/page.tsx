@@ -7,12 +7,12 @@ import { TopInvestorsLeaderboard } from "@/components/marketplace/TopInvestorsLe
 import { PlatformActivityFeed } from "@/components/marketplace/PlatformActivityFeed";
 
 export default function HomePage() {
-  usePageTitle("StellarSettle — Invoice Marketplace");
+  usePageTitle("StellarState — Invoice Marketplace");
   const { entries } = useRecentlyViewed();
 
   return (
     <main className="container mx-auto px-4 py-8 space-y-8">
-      <h1 className="text-3xl font-bold">StellarSettle</h1>
+      <h1 className="text-3xl font-bold">StellarState</h1>
       <PlatformActivityFeed />
       <TopInvestorsLeaderboard />
       <RecentlyViewed entries={entries} />

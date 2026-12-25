@@ -6,6 +6,7 @@
  * than a contract query.
  */
 
+import { env } from "@/lib/env";
 import type { Network } from "@/lib/stellar";
 import { getDefaultNetwork } from "@/lib/stellar/network";
 
@@ -16,7 +17,7 @@ export interface UsdcAsset {
 }
 
 const TESTNET_USDC_ISSUER =
-  "GBBDN7L42JAAFLCW2XYYN62YQH5AWCWQ2R2SGEHX6E2ARXEHXWZ4YMW";
+  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const MAINNET_USDC_ISSUER =
   "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 
@@ -29,7 +30,7 @@ const HORIZON_URLS: Record<Network, string> = {
 };
 
 function resolveHorizonUrl(network: Network): string {
-  const fromEnv = process.env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
+  const fromEnv = env.NEXT_PUBLIC_STELLAR_HORIZON_URL;
   // The env var is authoritative for the deployment's default network so a
   // self-hosted Horizon or a test stub works. Switching to the other network
   // (#443) always uses its public Horizon.

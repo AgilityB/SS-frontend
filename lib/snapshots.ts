@@ -6,7 +6,8 @@
  * `distribute_from_snapshot` call.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { env } from "@/lib/env";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export interface SnapshotDistribution {
   id: string;

@@ -16,7 +16,14 @@ import { PreferencesProvider } from "@/context/PreferencesContext";
 import { PlatformOnboardingTour } from "@/components/onboarding/PlatformOnboardingTour";
 import { RateLimitedToast } from "@/components/RateLimitedToast";
 import { ConfirmProvider } from "@/hooks/useConfirm";
-import { MockApiBootstrap } from "@/components/MockApiBootstrap";
+import dynamic from "next/dynamic";
+
+// msw/browser is not exported for the server bundle (msw v3), so the mock
+// bootstrap must never be part of SSR.
+const MockApiBootstrap = dynamic(
+  () => import("@/components/MockApiBootstrap").then((m) => m.MockApiBootstrap),
+  { ssr: false },
+);
 import { SessionScopeSync } from "@/components/session/SessionScopeSync";
 import i18n from "@/src/i18n";
 import { markLocalePreferencesReady } from "@/src/i18n/formatting";
@@ -62,15 +69,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     initSentry();
     markLocalePreferencesReady();
-    const storedLanguage = localStorage.getItem("language");
-    if (storedLanguage && ["en", "es", "fr"].includes(storedLanguage)) {
-      i18n.changeLanguage(storedLanguage);
-    } else {
-      const navLang = navigator.language.split("-")[0];
-      if (["en", "es", "fr"].includes(navLang)) {
-        i18n.changeLanguage(navLang);
-        localStorage.setItem("language", navLang);
-      }
     // #875 — cookie (server-rendered lang) wins, then the legacy stored
     // preference, then the browser language; keep all three in sync.
     const locale = resolveLocale({

@@ -1,6 +1,7 @@
+import { env } from "@/lib/env";
 import * as Freighter from "@stellar/freighter-api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export async function requestAuthChallenge(address: string): Promise<{ challengeXdr: string }> {
   const res = await fetch(`${API_BASE}/auth/challenge`, {
@@ -31,12 +32,29 @@ export async function verifyAuthChallenge(
   return res.json();
 }
 
+function getFreighterErrorMessage(err: unknown): string {
+  if (typeof err === "string") return err;
+  if (err && typeof err === "object" && "message" in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === "string" && msg) return msg;
+  }
+  return "Wallet signing failed";
+}
+
 export async function signChallengeWithTimeout(
   challengeXdr: string,
   signFn?: (xdr: string) => Promise<string | null>,
   timeoutMs = 60000
 ): Promise<string> {
-  const signer = signFn || ((xdr: string) => Freighter.signTransaction(xdr));
+  const signer =
+    signFn ||
+    (async (xdr: string) => {
+      const res = await Freighter.signTransaction(xdr);
+      if (res.error) {
+        throw new Error(getFreighterErrorMessage(res.error));
+      }
+      return res.signedTxXdr || null;
+    });
 
   return new Promise<string>((resolve, reject) => {
     let settled = false;
@@ -62,7 +80,7 @@ export async function signChallengeWithTimeout(
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        const msg = err?.message?.toLowerCase() || "";
+        const msg = getFreighterErrorMessage(err).toLowerCase();
         if (
           msg.includes("cancel") ||
           msg.includes("decline") ||

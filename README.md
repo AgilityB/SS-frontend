@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="logo.png" alt="StellarSettle Logo" width="200"/>
+  <img src="logo.png" alt="StellarState Logo" width="200"/>
 
-  # StellarSettle Web App
+  # StellarState Web App
 
   **Web interface for decentralized invoice financing and creator-key markets on Stellar**
 
@@ -34,7 +34,7 @@
 
 ## Overview
 
-StellarSettle is a Next.js (App Router) frontend built on two related product surfaces:
+StellarState is a Next.js (App Router) frontend built on two related product surfaces:
 
 1. **Invoice financing marketplace** — sellers publish invoices for funding, investors browse and invest, funded invoices are tracked through settlement and payout, all gated behind a KYC flow.
 2. **Creator Keys** — a tokenized creator-economy layer: buyable/burnable "keys" per creator with governance voting, vesting schedules, whitelisting, dividend distribution, and admin-controlled trading pauses/timelocks.
@@ -128,7 +128,7 @@ lib/
 ### Authentication & Wallet
 
 - `(auth)/connect-wallet`, `(auth)/login`, `(auth)/register` handle onboarding.
-- `lib/stellar/index.ts` wraps `@stellar/freighter-api`: `connectWallet()`, `getNetwork()`, `getAddress()`, plus a `truncateAddress()` display helper.
+- `lib/stellar/index.ts` wraps `@stellar/freighter-api` (v6+, compatible with Freighter extension v5.22+ / v6): `connectWallet()`, `getNetwork()`, `getAddress()`, plus a `truncateAddress()` display helper.
 - `context/AuthContext.tsx` + `hooks/useAuth.ts` / `useStellarWallet.ts` hold the session/wallet state consumed across the app (e.g. `components/wallet/WalletChip.tsx` in the navbar).
 
 ### KYC
@@ -274,3 +274,5 @@ No `LICENSE` file is currently present in this repository. Treat licensing as un
 ---
 
 Built on Stellar.
+
+See the [documentation index](docs/README.md) for architecture and testing guides.

@@ -12,10 +12,10 @@ import { ShareInvoiceButton } from "@/components/invoices/ShareInvoiceButton";
 import { InvoiceFraudReport } from "@/components/invoices/InvoiceFraudReport";
 import { CurrencyToggle } from "@/components/layout/CurrencyToggle";
 import { truncateAddress } from "@/lib/stellar";
-import type { Invoice } from "@/lib/api";
+import type { InvoiceDetail } from "@/lib/api";
 
 interface InvoiceDetailHeaderProps {
-  invoice: Invoice;
+  invoice: InvoiceDetail;
   isQualifyingInvestor: boolean;
   walletAddress: string | null;
 }

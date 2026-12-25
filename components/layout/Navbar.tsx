@@ -42,7 +42,7 @@ export function Navbar() {
     >
       <div className="container mx-auto flex h-14 items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          StellarSettle
+          StellarState
         </Link>
 
         <nav
@@ -147,29 +147,32 @@ export function Navbar() {
             <FlaskConical className="size-3.5" />
             {isSandbox ? t("nav.practice") : t("nav.practiceMode")}
           </Button>
-          {isConnected ? (
-            <div className="flex items-center gap-2">
-              {/* USDC balance (#402) sits next to the connected address. */}
-              <UsdcBalanceChip address={address!} network={network} />
-              <WalletChip
-                address={address!}
-                network={network}
-                onDisconnect={() => disconnect()}
-                onNetworkChange={refreshNetwork}
-              />
-            </div>
-          ) : (
-            <Button
-              onClick={() => setConnectOpen(true)}
-              disabled={isConnecting}
-              className="cursor-default"
-              data-testid="connect-wallet-button"
-            >
-              <Wallet className="mr-2 h-4 w-4" />
-              {isConnecting ? t("nav.connecting") : t("nav.connectWallet")}
-            </Button>
-          )}
         </nav>
+        {isConnected ? (
+          <div className="flex items-center gap-2">
+            {/* USDC balance (#402) sits next to the connected address. */}
+            <span className="hidden md:inline-flex"><UsdcBalanceChip address={address!} network={network} /></span>
+            <WalletChip
+              address={address!}
+              network={network}
+              onDisconnect={() => disconnect()}
+              onNetworkChange={refreshNetwork}
+            />
+          </div>
+        ) : (
+          <Button
+            onClick={() => setConnectOpen(true)}
+            disabled={isConnecting}
+            className="cursor-default px-2 sm:px-4"
+            data-testid="connect-wallet-button"
+            aria-label={t("nav.connectWallet")}
+          >
+            <Wallet className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">
+              {isConnecting ? t("nav.connecting") : t("nav.connectWallet")}
+            </span>
+          </Button>
+        )}
       </div>
 
       <ConnectWalletModal open={connectOpen} onOpenChange={setConnectOpen} />

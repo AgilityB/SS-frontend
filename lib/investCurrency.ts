@@ -7,7 +7,8 @@
  * oracle window (StalePrice).
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { env } from "@/lib/env";
+const API_BASE = env.NEXT_PUBLIC_API_URL ?? "/api";
 
 export const INVEST_CURRENCIES = ["USDC", "EURC", "NGNC"] as const;
 export type InvestCurrency = (typeof INVEST_CURRENCIES)[number];

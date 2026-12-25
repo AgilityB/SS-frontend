@@ -43,10 +43,8 @@ export function useCrossTabSync(
       try {
         broadcastChannel.current.postMessage(payload);
       } catch (e) {
-        console.error("BroadcastChannel error:", e);
-        setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));
         logError("BroadcastChannel error", e);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));
       }
     } else {
       setRawStorageItem(STORAGE_KEY, JSON.stringify(payload));

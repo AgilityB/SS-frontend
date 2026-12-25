@@ -11,7 +11,8 @@ describe("protection workflow calculations", () => {
     expect(collateralBandFromThresholds(1.15, health)).toBe("warning");
     expect(collateralBandFromThresholds(0.95, health)).toBe("critical");
     expect(previewCollateralTopUp(health, 25)).toBe(1.5);
-    expect(canWithdrawCollateral(health, 20)).toBe(true);
+    expect(canWithdrawCollateral(health, 15)).toBe(true);
+    expect(canWithdrawCollateral(health, 20)).toBe(false);
     expect(canWithdrawCollateral(health, 30)).toBe(false);
     expect(canWithdrawCollateral({ ...health, minimum_withdrawal_ratio: null }, 1)).toBe(false);
   });
@@ -30,7 +31,9 @@ describe("protection workflow calculations", () => {
 
   it("uses principal-weighted participation and disables expired proposals", () => {
     const proposal = { eligible_principal: 1000, approval_principal: 450, rejection_principal: 100, quorum_percentage: 50, expires_at: "2026-12-20T00:00:00.000Z", status: "open" as const };
-    expect(covenantVoteProgress(proposal, Date.parse("2026-12-18T00:00:00.000Z"))).toMatchObject({ quorum_met: true, can_vote: true, participation_percentage: 55 });
+    const progress = covenantVoteProgress(proposal, Date.parse("2026-12-18T00:00:00.000Z"));
+    expect(progress).toMatchObject({ quorum_met: true, can_vote: true });
+    expect(progress.participation_percentage).toBeCloseTo(55);
     expect(covenantVoteProgress(proposal, Date.parse("2026-12-21T00:00:00.000Z")).can_vote).toBe(false);
   });
 

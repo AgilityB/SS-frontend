@@ -6,11 +6,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchInvoices, resolveInvoiceCategory, type Invoice, type InvoiceCategory } from "@/lib/api";
 import { useNoteIndex } from "@/hooks/useNoteIndex";
 import { filterByTags } from "@/lib/invoiceNotes";
-import {
-  isExpired,
-  type FundingStatus,
-  type MarketplaceFilterState,
-} from "@/components/marketplace";
+import { isExpired } from "@/components/marketplace/countdown-timer";
+import type { FundingStatus, MarketplaceFilterState } from "@/components/marketplace/FilterPanel";
 import {
   searchInvoices,
   sortInvoices,
@@ -213,7 +210,7 @@ export function useMarketplaceInvoices() {
     isFetching,
   } = useInfiniteQuery({
     queryKey: queryKeys.invoices.list(queryParamsObj),
-    queryFn: ({ pageParam }) => fetchInvoices(pageParam as string | undefined, queryParamsObj),
+    queryFn: ({ pageParam, signal }) => fetchInvoices(pageParam as string | undefined, queryParamsObj, signal),
     initialPageParam: initialCursorRef.current as string | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.has_more ? lastPage.next_cursor ?? undefined : undefined,

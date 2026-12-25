@@ -15,7 +15,7 @@ vi.mock("sonner", () => ({
 vi.mock("@stellar/freighter-api", () => ({
   isConnected: vi.fn(),
   requestAccess: vi.fn(),
-  getPublicKey: vi.fn(),
+  getAddress: vi.fn(),
   signTransaction: vi.fn(),
 }));
 
@@ -60,9 +60,12 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
   });
 
   it("1. Valid signature stores JWT in auth context", async () => {
-    vi.mocked(Freighter.isConnected).mockResolvedValue(true);
-    vi.mocked(Freighter.getPublicKey).mockResolvedValue(mockAddress);
-    vi.mocked(Freighter.signTransaction).mockResolvedValue(mockSignedXdr);
+    vi.mocked(Freighter.isConnected).mockResolvedValue({ isConnected: true });
+    vi.mocked(Freighter.getAddress).mockResolvedValue({ address: mockAddress });
+    vi.mocked(Freighter.signTransaction).mockResolvedValue({
+      signedTxXdr: mockSignedXdr,
+      signerAddress: mockAddress,
+    });
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
@@ -72,7 +75,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     expect(result.current.isConnecting).toBe(false);
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(result.current.jwt).toBe(mockJwt);
@@ -101,16 +104,19 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
   });
 
   it("2. Invalid signature returns an error toast and does not store a token", async () => {
-    vi.mocked(Freighter.isConnected).mockResolvedValue(true);
-    vi.mocked(Freighter.getPublicKey).mockResolvedValue(mockAddress);
-    vi.mocked(Freighter.signTransaction).mockResolvedValue("INVALID_SIGNATURE_XDR");
+    vi.mocked(Freighter.isConnected).mockResolvedValue({ isConnected: true });
+    vi.mocked(Freighter.getAddress).mockResolvedValue({ address: mockAddress });
+    vi.mocked(Freighter.signTransaction).mockResolvedValue({
+      signedTxXdr: "INVALID_SIGNATURE_XDR",
+      signerAddress: mockAddress,
+    });
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Invalid signature");
@@ -121,8 +127,8 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
   it("3. Challenge step times out after 60 seconds and shows 'Challenge expired — please try again'", async () => {
     vi.useFakeTimers();
 
-    vi.mocked(Freighter.isConnected).mockResolvedValue(true);
-    vi.mocked(Freighter.getPublicKey).mockResolvedValue(mockAddress);
+    vi.mocked(Freighter.isConnected).mockResolvedValue({ isConnected: true });
+    vi.mocked(Freighter.getAddress).mockResolvedValue({ address: mockAddress });
     // signTransaction hangs indefinitely
     vi.mocked(Freighter.signTransaction).mockImplementation(() => new Promise(() => {}));
 
@@ -132,7 +138,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
 
     let loginPromise: Promise<void>;
     act(() => {
-      loginPromise = result.current.loginWithWallet();
+      loginPromise = result.current.loginWithWallet().catch(() => {});
     });
 
     // Advance 60 seconds
@@ -147,16 +153,20 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
   });
 
   it("4. Cancelling the wallet signing prompt shows 'Connection cancelled' and resets the connect button", async () => {
-    vi.mocked(Freighter.isConnected).mockResolvedValue(true);
-    vi.mocked(Freighter.getPublicKey).mockResolvedValue(mockAddress);
-    vi.mocked(Freighter.signTransaction).mockRejectedValue(new Error("User cancelled transaction signing"));
+    vi.mocked(Freighter.isConnected).mockResolvedValue({ isConnected: true });
+    vi.mocked(Freighter.getAddress).mockResolvedValue({ address: mockAddress });
+    vi.mocked(Freighter.signTransaction).mockResolvedValue({
+      signedTxXdr: "",
+      signerAddress: "",
+      error: { code: -4, message: "User declined access" },
+    });
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Connection cancelled");
@@ -165,15 +175,15 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
   });
 
   it("5. Assert no JWT is stored on any failure case (e.g. wallet access cancellation)", async () => {
-    vi.mocked(Freighter.isConnected).mockResolvedValue(false);
-    vi.mocked(Freighter.requestAccess).mockResolvedValue(""); // null or empty string indicating cancellation
+    vi.mocked(Freighter.isConnected).mockResolvedValue({ isConnected: false });
+    vi.mocked(Freighter.requestAccess).mockResolvedValue({ address: "" }); // empty address indicating cancellation
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: ({ children }) => <AuthProvider>{children}</AuthProvider>,
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Connection cancelled");
@@ -182,8 +192,8 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
   });
 
   it("5b. Assert no JWT is stored on challenge endpoint failure", async () => {
-    vi.mocked(Freighter.isConnected).mockResolvedValue(true);
-    vi.mocked(Freighter.getPublicKey).mockResolvedValue(mockAddress);
+    vi.mocked(Freighter.isConnected).mockResolvedValue({ isConnected: true });
+    vi.mocked(Freighter.getAddress).mockResolvedValue({ address: mockAddress });
 
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/auth/challenge")) {
@@ -200,7 +210,7 @@ describe("AuthContext - Wallet Challenge-Verify Authentication Flow", () => {
     });
 
     await act(async () => {
-      await result.current.loginWithWallet();
+      await result.current.loginWithWallet().catch(() => {});
     });
 
     expect(toast.error).toHaveBeenCalledWith("Challenge endpoint error");

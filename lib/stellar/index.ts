@@ -4,7 +4,7 @@ import { getRawStorageItem, setRawStorageItem, removeRawStorageItem } from "@/li
 export type Network = "mainnet" | "testnet";
 
 /* ─── Multi-wallet support (issue #379) ─────────────────────────────────────
- * StellarSettle supports two browser wallets. Freighter ships its own npm
+ * StellarState supports two browser wallets. Freighter ships its own npm
  * API client; Albedo only injects a `window.albedo` global from its browser
  * extension, so it is declared here and feature-detected at runtime.
  */
@@ -51,9 +51,11 @@ declare global {
 
 /* ─── Network normalisation ──────────────────────────────────────────────── */
 
-/** Freighter reports the Soroban passphrase ("PUBLIC") for mainnet. */
+/** Freighter reports "PUBLIC" (or the full public passphrase) for mainnet. */
 export function normalizeFreighterNetwork(passphrase: string | undefined): Network {
-  return passphrase === "PUBLIC" ? "mainnet" : "testnet";
+  return passphrase === "PUBLIC" || passphrase?.startsWith("Public Global Stellar Network")
+    ? "mainnet"
+    : "testnet";
 }
 
 /**
@@ -106,7 +108,9 @@ export async function isFreighterAvailable(): Promise<boolean> {
   // The extension sets this global; when present no probe is needed at all.
   if (window.freighter) return true;
 
-  const probe = Freighter.isConnected().catch(() => false);
+  const probe = Freighter.isConnected()
+    .then((res) => Boolean(res?.isConnected && !res.error))
+    .catch(() => false);
   const timeout = new Promise<boolean>((resolve) =>
     setTimeout(() => resolve(false), FREIGHTER_PROBE_TIMEOUT_MS)
   );
@@ -122,11 +126,16 @@ export async function isWalletAvailable(wallet: WalletKind): Promise<boolean> {
 
 export async function connectFreighter(): Promise<WalletConnection | null> {
   try {
-    const connected = await Freighter.isConnected();
-    const address = connected ? await Freighter.getPublicKey() : await Freighter.requestAccess();
-    if (!address) return null;
-    const network = normalizeFreighterNetwork(await Freighter.getNetwork());
-    return { address, network, wallet: "freighter" };
+    const connectedRes = await Freighter.isConnected();
+    if (connectedRes.error) return null;
+    const addressRes = connectedRes.isConnected
+      ? await Freighter.getAddress()
+      : await Freighter.requestAccess();
+    if (addressRes.error || !addressRes.address) return null;
+    const networkRes = await Freighter.getNetwork();
+    if (networkRes.error) return null;
+    const network = normalizeFreighterNetwork(networkRes.network || networkRes.networkPassphrase);
+    return { address: addressRes.address, network, wallet: "freighter" };
   } catch {
     return null;
   }
@@ -211,9 +220,11 @@ export async function connectWallet(): Promise<{ address: string; network: Netwo
 
 export async function getNetwork(): Promise<Network | null> {
   try {
-    const connected = await Freighter.isConnected();
-    if (!connected) return null;
-    return normalizeFreighterNetwork(await Freighter.getNetwork());
+    const { isConnected, error } = await Freighter.isConnected();
+    if (error || !isConnected) return null;
+    const net = await Freighter.getNetwork();
+    if (net.error) return null;
+    return normalizeFreighterNetwork(net.network || net.networkPassphrase);
   } catch {
     return null;
   }
@@ -221,9 +232,11 @@ export async function getNetwork(): Promise<Network | null> {
 
 export async function getAddress(): Promise<string | null> {
   try {
-    const connected = await Freighter.isConnected();
-    if (!connected) return null;
-    return await Freighter.getPublicKey();
+    const { isConnected, error } = await Freighter.isConnected();
+    if (error || !isConnected) return null;
+    const res = await Freighter.getAddress();
+    if (res.error || !res.address) return null;
+    return res.address;
   } catch {
     return null;
   }

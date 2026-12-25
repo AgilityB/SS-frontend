@@ -68,7 +68,7 @@ describe("suitability assessment API (#828)", () => {
       expect.stringContaining("/me/suitability"),
       expect.objectContaining({ method: "POST" }),
     );
-    const body = JSON.parse((fetchMock.mock.calls[0] as unknown[])[1] as string) as {
+    const body = JSON.parse(((fetchMock.mock.calls[0] as unknown[])[1] as RequestInit).body as string) as {
       answers: Record<string, string>;
     };
     expect(body.answers).toEqual({

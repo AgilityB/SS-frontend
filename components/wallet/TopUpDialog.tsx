@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, ExternalLink, Wallet } from "lucide-react";
-import QRCode from "react-qr-code";
+import { LazyQrCode } from "@/components/common/LazyQrCode";
 import {
     Dialog,
     DialogContent,
@@ -100,7 +100,7 @@ export function TopUpDialog({
                         className="rounded-lg border bg-white p-4"
                         aria-label="QR code containing your wallet address"
                     >
-                        <QRCode
+                        <LazyQrCode
                             value={address}
                             size={192}
                             bgColor={themeColors.qrBackground}

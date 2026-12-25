@@ -1,7 +1,8 @@
 /** Public payment instructions for a confirmation token (#608). */
 
 import { SOMA_API_BASE, readSomaJson, somaRecord, somaString } from "./somaShared";
-import { StrKey } from "stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
+import { isValidStellarAddress } from "@/lib/stellarAddress";
 import { classifyTokenFailure, type TokenFailure } from "@/lib/paymentUri";
 
 export type PaymentStage = "received" | "matched" | "settled";
@@ -37,7 +38,7 @@ export async function fetchPaymentInstructions(
     const root = somaRecord(await readSomaJson(res));
     const destination = somaString(root.destination ?? root.destination_account);
     const memo = somaString(root.memo ?? root.reference);
-    if (!StrKey.isValidEd25519PublicKey(destination) || !memo.trim() ||
+    if (!isValidStellarAddress(destination) || !memo.trim() ||
         new TextEncoder().encode(memo).byteLength > 28) {
       return { ok: false, failure: "invalid" };
     }

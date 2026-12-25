@@ -9,7 +9,7 @@ import {
 } from "@/lib/api/destinations";
 
 const VALID = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
-const VALID2 = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHFAAAA";
+const VALID2 = "GDS63336SMAQPGXTGEYM4DIG7Q6UGS67ZAWFSBBS3WQZA2IUU5D4HYTK";
 
 function respond(status: number, body: unknown) {
   return {
@@ -162,7 +162,7 @@ describe("payout destinations API (#827)", () => {
     ]);
     expect(imported).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const body = JSON.parse((fetchMock.mock.calls[0] as unknown[])[1] as string) as {
+    const body = JSON.parse(((fetchMock.mock.calls[0] as unknown[])[1] as RequestInit).body as string) as {
       items: unknown[];
     };
     expect(body.items).toHaveLength(1);

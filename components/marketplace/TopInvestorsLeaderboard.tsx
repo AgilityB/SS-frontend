@@ -9,27 +9,6 @@ import type { LeaderboardInvestor } from "@/lib/api";
 import { QueryState, QueryStateEmpty, QueryStateError } from "@/components/common/QueryState";
 import type { ReactNode } from "react";
 
-export function TopInvestorsLeaderboard() {
-  const { data: investors, isLoading, isError } = useLeaderboard();
-
-  if (isLoading) {
-    return (
-      <Card data-testid="leaderboard-loading">
-        <CardHeader>
-          <CardTitle>Top Investors</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <div key={`placeholder-${index}`} className="flex items-center justify-between py-2 border-b last:border-0">
-                <div className="flex items-center gap-4">
-                  <Skeleton className="h-5 w-6" />
-                  <Skeleton className="h-5 w-32" />
-                </div>
-                <div className="flex items-center gap-6">
-                  <Skeleton className="h-5 w-24" />
-                  <Skeleton className="h-5 w-16" />
-                </div>
 function LeaderboardSkeleton() {
   return (
     <Card data-testid="leaderboard-loading" aria-busy="true">
@@ -40,13 +19,13 @@ function LeaderboardSkeleton() {
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, index) => (
             <div key={`placeholder-${index}`} className="flex items-center justify-between py-2 border-b last:border-0">
-              <div className="flex items-center gap-4">
-                <Skeleton className="h-5 w-6" />
-                <Skeleton className="h-5 w-32" />
+              <div className="flex min-w-0 items-center gap-4">
+                <Skeleton className="h-5 w-6 shrink-0" />
+                <Skeleton className="h-5 w-20 max-w-full sm:w-32" />
               </div>
-              <div className="flex items-center gap-6">
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-5 w-16" />
+              <div className="flex shrink-0 items-center gap-3 sm:gap-6">
+                <Skeleton className="h-5 w-14 sm:w-24" />
+                <Skeleton className="h-5 w-12 sm:w-16" />
               </div>
             </div>
           ))}

@@ -118,7 +118,9 @@ describe("locale and time zone support (#841)", () => {
     const d = new Date("2023-12-25T10:30:00Z");
     expect(formatDeadline(d, "America/New_York", "en-US")).toContain("EST");
     expect(formatDeadline(d, "UTC", "en-US")).toContain("UTC");
-import { formatPercent, formatUsdc, formatXLM } from "../format";
+  });
+});
+
 
 describe("lib/format", () => {
   describe("formatXLM", () => {
@@ -141,7 +143,7 @@ describe("lib/format", () => {
 
     it("accepts strings and bigint", () => {
       expect(formatXLM("2500.1")).toBe("2,500.10 XLM");
-      expect(formatXLM(10n)).toBe("10.00 XLM");
+      expect(formatXLM(BigInt(10))).toBe("10.00 XLM");
     });
 
     it("falls back for invalid input", () => {

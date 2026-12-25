@@ -1,14 +1,16 @@
 import { InformationalPage } from "@/components/common/InformationalPage";
 
+export const metadata = { title: "About StellarState — StellarState" };
+
 export default function AboutPage() {
   return (
     <InformationalPage
-      title="About StellarSettle"
+      title="About StellarState"
       description="Open invoice financing on Stellar, with transparent fees and verifiable contracts."
       sections={[
         {
           heading: "What we do",
-          body: "StellarSettle connects businesses with investors by tokenising invoices as fractions on Stellar. Settlement is enforced by smart contracts rather than by a custodian.",
+          body: "StellarState connects businesses with investors by tokenising invoices as fractions on Stellar. Settlement is enforced by smart contracts rather than by a custodian.",
         },
         {
           heading: "Why transparency matters",
